@@ -5,4 +5,6 @@ cd "$(dirname "$0")"
 [ -d venv ] || python3 -m venv venv
 . venv/bin/activate
 pip install -q -r requirements.txt gunicorn
-exec gunicorn --bind "${HOST:-0.0.0.0}:${PORT:-8000}" --workers 2 --threads 4 --access-logfile - app:app
+# --preload: app.py wird einmal geladen, bevor die Worker starten. Sonst würfelt beim ersten
+# Start jeder Worker einen eigenen secret.key aus und Sitzungen fliegen zufällig raus.
+exec gunicorn --bind "${HOST:-0.0.0.0}:${PORT:-8000}" --workers 2 --threads 4 --preload --access-logfile - app:app

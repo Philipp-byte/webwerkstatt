@@ -1,0 +1,6 @@
+# Skripte und Serverdateien laufen auf Linux (z. B. Mittwald) und brauchen LF,
+# auch wenn das Repo unter Windows mit core.autocrlf=true ausgecheckt wird.
+*.sh text eol=lf
+server/*.py text eol=lf
+server/*.sql text eol=lf
+server/requirements.txt text eol=lf

@@ -16,7 +16,7 @@ Stand 13.10.2026, Branch `claude/awesome-ptolemy-hae4q1` im Repo `Philipp-byte/w
 3. SSH/SFTP-Zugang anlegen, Zip-Inhalt hochladen (dist/, server/, ANLEITUNG.md).
 4. App-Einstellungen: Startbefehl `sh server/start.sh`, Port wie von Mittwald vorgegeben (als `PORT`), Umgebungsvariable `WEBWERKSTATT_HTTPS=1`.
 5. Domain/Subdomain auf die App zeigen lassen (SSL macht Mittwald).
-6. Per SSH: `cd /html/webwerkstatt/server && . venv/bin/activate && python app.py create-admin admin <passwort>` – Passwort mit Philipp vereinbaren, nicht im Chat ausgeben; App neu starten.
+6. Per SSH: `cd /html/webwerkstatt/server && . venv/bin/activate && python app.py create-admin admin` – das Passwort fragt das Skript verdeckt ab, Philipp tippt es selbst; App neu starten.
 7. Im Browser testen: Login, Klasse anlegen, 3 Test-Accounts, mit einem anmelden, Spielstand prüfen. Dann Philipp die Adresse und die Bedienung zeigen.
 
 ## Regeln

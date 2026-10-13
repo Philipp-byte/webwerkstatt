@@ -7,7 +7,7 @@ in einer SQLite-Datei – kein Klarname, keine E-Mail.
 Start:
     cd server
     pip install -r requirements.txt
-    python app.py create-admin <pseudonym> <passwort>
+    python app.py create-admin <pseudonym>      (fragt das Passwort verdeckt ab)
     python app.py
 
 Umgebungsvariablen (alle optional):
@@ -222,34 +222,45 @@ def _account_anlegen(pseudonym, passwort, rolle, klasse=None):
         conn.close()
 
 
+def _passwort_abfragen():
+    """Fragt das Passwort verdeckt ab, damit es nicht in der Shell-History landet."""
+    import getpass
+    passwort = getpass.getpass("Passwort: ")
+    if passwort != getpass.getpass("Passwort wiederholen: "):
+        print("Die Passwörter stimmen nicht überein.", file=sys.stderr)
+        sys.exit(2)
+    return passwort
+
+
 @app.cli.command("create-admin")
 @click.argument("pseudonym")
-@click.argument("passwort")
+@click.argument("passwort", required=False)
 def cli_create_admin(pseudonym, passwort):
-    """Legt den ersten Admin-Account an."""
-    _account_anlegen(pseudonym, passwort, "admin")
+    """Legt den ersten Admin-Account an (ohne Passwort: verdeckte Abfrage)."""
+    _account_anlegen(pseudonym, passwort or _passwort_abfragen(), "admin")
 
 
 @app.cli.command("create-user")
 @click.argument("pseudonym")
-@click.argument("passwort")
+@click.argument("passwort", required=False)
 @click.option("--rolle", default="student", type=click.Choice(["student", "teacher", "admin"]))
 @click.option("--klasse", default=None, help="Klasse (wird angelegt, falls es sie noch nicht gibt).")
 def cli_create_user(pseudonym, passwort, rolle, klasse):
-    """Legt einen Account an, z. B. create-user HellerFunke17 geheim123 --klasse "1BK1T"."""
-    _account_anlegen(pseudonym, passwort, rolle, klasse)
+    """Legt einen Account an, z. B. create-user HellerFunke17 --klasse "1BK1T"."""
+    _account_anlegen(pseudonym, passwort or _passwort_abfragen(), rolle, klasse)
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args and args[0] in ("create-admin", "create-user"):
-        if len(args) < 3:
-            print("Aufruf: python app.py create-admin <pseudonym> <passwort>\n        python app.py create-user <pseudonym> <passwort> [student|teacher|admin] [Klasse]", file=sys.stderr)
+        if len(args) < 2:
+            print("Aufruf: python app.py create-admin <pseudonym> [passwort]\n        python app.py create-user <pseudonym> [passwort|-] [student|teacher|admin] [Klasse]\nOhne Passwort (oder mit -) wird es verdeckt abgefragt.", file=sys.stderr)
             sys.exit(2)
-        if len(args[2]) < MIN_PASSWORT:
+        passwort = args[2] if len(args) > 2 and args[2] != "-" else _passwort_abfragen()
+        if len(passwort) < MIN_PASSWORT:
             print(f"Das Passwort braucht mindestens {MIN_PASSWORT} Zeichen.", file=sys.stderr)
             sys.exit(2)
         rolle = "admin" if args[0] == "create-admin" else (args[3] if len(args) > 3 else "student")
-        ok = _account_anlegen(args[1], args[2], rolle, args[4] if len(args) > 4 else None)
+        ok = _account_anlegen(args[1], passwort, rolle, args[4] if len(args) > 4 else None)
         sys.exit(0 if ok else 1)
     app.run(host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "5000")), debug=False)

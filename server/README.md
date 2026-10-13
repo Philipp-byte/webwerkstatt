@@ -28,8 +28,8 @@ cd server
 python3 -m venv venv && source venv/bin/activate   # optional, aber empfohlen
 pip install -r requirements.txt
 
-# 3. Ersten Admin-Account anlegen (mindestens 6 Zeichen Passwort)
-python app.py create-admin admin <sicheres-passwort>
+# 3. Ersten Admin-Account anlegen (Passwort wird verdeckt abgefragt, mind. 6 Zeichen)
+python app.py create-admin admin            # fragt das Passwort verdeckt ab
 ```
 
 Unter Windows PowerShell statt `WEBWERKSTATT_BASE=/ npm run build`:
@@ -52,7 +52,7 @@ Für den Dauerbetrieb lieber einen WSGI-Server nehmen:
 
 ```bash
 pip install gunicorn
-gunicorn --bind 0.0.0.0:8000 --workers 2 --threads 4 app:app
+gunicorn --bind 0.0.0.0:8000 --workers 2 --threads 4 --preload app:app
 ```
 
 ## Docker
@@ -62,7 +62,7 @@ Im Projektordner liegt ein `Dockerfile`, das die App baut und den Server mit gun
 ```bash
 docker build -t webwerkstatt .
 docker run -d --name webwerkstatt -p 8000:8000 -v webwerkstatt-daten:/data webwerkstatt
-docker exec -it webwerkstatt python app.py create-admin admin <sicheres-passwort>
+docker exec -it webwerkstatt python app.py create-admin admin            # fragt das Passwort verdeckt ab
 ```
 
 Die Datenbank liegt im Volume `webwerkstatt-daten`.

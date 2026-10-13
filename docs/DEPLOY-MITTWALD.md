@@ -49,10 +49,10 @@ Per SSH auf den Server verbinden (Befehl steht in mStudio unter dem SSH-Zugang),
 ```
 cd /html/webwerkstatt/server
 . venv/bin/activate
-python app.py create-admin admin <sicheres-passwort>
+python app.py create-admin admin
 ```
 
-Danach in mStudio die App einmal **neu starten**.
+Das Passwort wird verdeckt abgefragt (zweimal). So erscheint es weder auf dem Bildschirm noch in der Befehls-History des Servers. Danach in mStudio die App einmal **neu starten**.
 
 ## 6. So benutzt du es im Browser
 

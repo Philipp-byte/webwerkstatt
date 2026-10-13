@@ -22,4 +22,4 @@ COPY --from=build /app/dist /app/dist
 ENV WEBWERKSTATT_INSTANCE=/data WEBWERKSTATT_DIST=/app/dist PORT=8000
 VOLUME /data
 EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--access-logfile", "-", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--preload", "--access-logfile", "-", "app:app"]
