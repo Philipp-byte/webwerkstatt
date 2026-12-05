@@ -22,6 +22,7 @@ Stand: 05.12.2026. Auftrag (Philipp): „Eine richtig schöne Spielumgebung: Fig
    - Meilensteine gibt es für 10 und 30 Entdeckungen und für 5 km Fußweg.
    - Gedenkorte und Stolpersteine sind bewusst keine Sammelobjekte.
    - Die Liste mit eigenen Texten steht in `src/stadt/entdeckungen.js`.
+   - Passanten sprechen dich an, wenn du sie antippst oder an ihnen vorbeigehst. Sie haben Alltagssätze, Tipps zu Heilbronn und kleine Web-Witze; ab drei befreiten Stationen merken sie, dass die Lichter wieder angehen. Die Stadtbahn klingelt, wenn sie an dir vorbeifährt.
 8. **Stadtplan** (🗺): Übersicht mit allen Stationen und dem Weg. Zu befreiten Stationen kann man direkt reisen.
 9. **Finale** an der JJWS (Station 18): die Funkenkrone und der Abschied von Seidra.
 

@@ -189,6 +189,45 @@ export async function renderStadt(app) {
   /* ------------------------------------------------------------ Passanten und Stadtbahnen */
   const N = W.netz;
   const passanten = [];
+  // Was Passanten sagen, wenn man sie antippt oder an ihnen vorbeiläuft
+  const SPRUECHE = [
+    'Grüß Gott! Schönes Wetter heute, oder?',
+    'Die S4 kommt heute wieder pünktlich. Fast.',
+    'Hast du schon das Käthchenhaus gesehen? Der Erker ist der Hammer.',
+    'Mein Lieblingsplatz? Am Neckar, wenn die Sonne untergeht.',
+    'Oben auf der Kilianskirche sitzt ein Männle. Schau mal hoch!',
+    'Schau dir mal die Kunstuhr am Rathaus an – da bewegt sich was.',
+    'Weißt du, wo es hier WLAN gibt?',
+    'Meine Website lädt seit zehn Minuten. Ich glaub, ein Bild ist zu groß.',
+    '404 – meinen Schlüssel finde ich auch nicht.',
+    'Alt-Text ist kein Text von früher. Der ist für alle, die das Bild nicht sehen.',
+    'Ich hab mein CSS mit !important repariert. Jetzt ist alles kaputt.',
+    'Komisch, seit heute flackern die Anzeigetafeln.',
+    'Hast du auch diese lila Fäden gesehen? Gruselig.',
+    'Ich geh noch schnell zum Neckar, Enten gucken.',
+    'Viel Glück an der Schule!',
+    'Eine Spinnenkönigin? Pff. Gibt’s doch gar nicht.',
+    'Heilbronn hat mehr Brunnen, als man denkt. Zähl mal mit!',
+    'Flexbox? Ist das nicht so ein Turnprogramm?',
+    'Ein Link ohne Ziel ist wie eine Brücke ins Nichts.',
+    'Mein Neffe macht irgendwas mit Websites. Mit Netzen. Oder so.',
+    'Am Wochenende ist hier Markt – frischer geht’s nicht.',
+    'Kennst du den Götzenturm? Götz von Berlichingen, genau der.',
+  ];
+  const SPRUECHE_FREI = [
+    'Die Lichter an den Stationen sind wieder an – warst du das?',
+    'Ich hab gehört, jemand löst Seidras Knoten. Respekt!',
+    'Seit gestern laden die Seiten wieder richtig. Endlich!',
+  ];
+  let spruchNr = Math.floor(Math.random() * SPRUECHE.length);
+  let plauderSperre = 0;
+  function sprich(p) {
+    const frei = stationen.filter((st) => status(st) === 'befreit').length;
+    const liste = frei >= 3 && spruchNr % 3 === 0 ? SPRUECHE_FREI : SPRUECHE;
+    p.sagt = liste[spruchNr++ % liste.length];
+    p.sagtBis = t + 4;
+    sound.plapper?.();
+  }
   function neuerPassant(nah) {
     for (let v = 0; v < 30; v++) {
       const a = zufall(t * 13 + v + passanten.length * 7) * Math.PI * 2;
@@ -369,6 +408,15 @@ export async function renderStadt(app) {
     if (bew > 12) return;
     const r = cv.getBoundingClientRect();
     const [wx, wy] = bild2welt(e.clientX - r.left, e.clientY - r.top);
+    // Passant angetippt? Dann sagt die Person etwas
+    for (const p of passanten) {
+      if (Math.abs(p.x - wx) < 3 && wy < p.y + 1.5 && wy > p.y - 11) {
+        if (Math.hypot(p.x - spieler.x, p.y - spieler.y) < 90) {
+          sprich(p);
+          return;
+        }
+      }
+    }
     // Station angetippt?
     for (const st of stationen) {
       if (Math.hypot(st.px - wx, st.py - wy) < 14 || Math.hypot(st.wx - wx, st.wy - 10 - wy) < 18) {
@@ -382,6 +430,9 @@ export async function renderStadt(app) {
     }
     laufeZu(wx, wy);
   });
+
+  // Nur im Entwicklungsserver: Zugriff für Tests
+  if (import.meta.env?.DEV) window.__stadt = { passanten, welt2bild, spieler, kamera, get dpr() { return dpr; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -820,6 +871,16 @@ export async function renderStadt(app) {
 
     // Passanten
     for (const p of passanten) {
+      // Wer gerade redet, bleibt stehen und schaut dich an
+      if (p.sagtBis > t) {
+        p.dir = Math.abs(spieler.x - p.x) > Math.abs(spieler.y - p.y) ? (spieler.x < p.x ? 'links' : 'rechts') : spieler.y < p.y ? 'hinten' : 'vorne';
+        continue;
+      }
+      // Ab und zu sagt jemand im Vorbeigehen etwas
+      if (t > plauderSperre && !dialogAktiv && !panelOffen && Math.hypot(p.x - spieler.x, p.y - spieler.y) < 3.5) {
+        plauderSperre = t + 12;
+        if (zufall(t * 7.3) < 0.5) sprich(p);
+      }
       const zx = N.xs[p.nach], zy = N.ys[p.nach];
       const dx = zx - p.x, dy = zy - p.y;
       const d = Math.hypot(dx, dy);
@@ -842,6 +903,11 @@ export async function renderStadt(app) {
       const zx = tram.xs[b.nach], zy = tram.ys[b.nach];
       const dx = zx - b.x, dy = zy - b.y;
       const d = Math.hypot(dx, dy);
+      // Klingeln, wenn die Bahn nah an dir vorbeifährt
+      if (!(b.bimmel > t) && Math.hypot(b.x - spieler.x, b.y - spieler.y) < 30) {
+        b.bimmel = t + 25;
+        sound.bimmel?.();
+      }
       if (d < 0.6) {
         bahnWeiter(b);
         if (zufall(b.nach + t) < 0.004) b.halt = 4;
@@ -1064,7 +1130,8 @@ export async function renderStadt(app) {
       if (p.x < x0 - 5 || p.x > x1 + 5 || p.y < y0 - 5 || p.y > y1 + 10) continue;
       dinge.push({ y: p.y, zeichne: () => {
         const [px, py] = welt2bild(p.x, p.y);
-        drawAvatar(ctx, p.cfg, { x: px, y: py, s: FIGUR * 0.92 * z, dir: p.dir, frame: Math.floor(p.phase) % 4 });
+        drawAvatar(ctx, p.cfg, { x: px, y: py, s: FIGUR * 0.92 * z, dir: p.dir, frame: p.sagtBis > t ? -1 : Math.floor(p.phase) % 4 });
+        if (p.sagtBis > t) blasen.push([px, py - 70 * FIGUR * 0.92 * z, p.sagt, Math.min(1, (p.sagtBis - t) * 2)]);
       } });
     }
     // Verbündete an der aktuellen Station und an der Schule
@@ -1119,8 +1186,10 @@ export async function renderStadt(app) {
       ctx.globalAlpha = 1;
       ctx.drawImage(robby.bild, px - w / 2, py - h - 3.5 * z + schweben, w, h);
     } });
+    const blasen = [];
     dinge.sort((p, q) => p.y - q.y);
     for (const d of dinge) d.zeichne();
+    for (const [bx, by, text, alpha] of blasen) sprechblase(bx, by, text, alpha);
 
     // Abendlicht-Vignette
     const g = ctx.createRadialGradient(breite / 2, hoehe / 2, Math.min(breite, hoehe) * 0.35, breite / 2, hoehe / 2, Math.max(breite, hoehe) * 0.75);
@@ -1155,6 +1224,45 @@ export async function renderStadt(app) {
       }
     }
     zeichneMini();
+  }
+
+  // Sprechblase über einer Figur (Bildkoordinaten, Spitze zeigt nach unten auf by)
+  function sprechblase(bx, by, text, alpha = 1) {
+    const fs = 12.5 * dpr;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `600 ${fs}px 'Atkinson Hyperlegible', sans-serif`;
+    const maxB = 190 * dpr;
+    const zeilen = [];
+    let zeile = '';
+    for (const wort of text.split(' ')) {
+      const probe = zeile ? `${zeile} ${wort}` : wort;
+      if (ctx.measureText(probe).width > maxB && zeile) {
+        zeilen.push(zeile);
+        zeile = wort;
+      } else zeile = probe;
+    }
+    if (zeile) zeilen.push(zeile);
+    const b = Math.max(...zeilen.map((z2) => ctx.measureText(z2).width)) + 20 * dpr;
+    const h = zeilen.length * fs * 1.3 + 14 * dpr;
+    const x = Math.max(6 * dpr, Math.min(cv.width - b - 6 * dpr, bx - b / 2));
+    const y = by - h - 10 * dpr;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = 'rgba(15,12,31,0.85)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.roundRect(x, y, b, h, 10 * dpr);
+    ctx.moveTo(bx - 7 * dpr, y + h);
+    ctx.lineTo(bx, y + h + 9 * dpr);
+    ctx.lineTo(bx + 7 * dpr, y + h);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(bx - 6 * dpr, y + h - 2.5 * dpr, 12 * dpr, 3 * dpr);
+    ctx.fillStyle = '#1a1630';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    zeilen.forEach((z2, i) => ctx.fillText(z2, x + 10 * dpr, y + 7 * dpr + i * fs * 1.3));
+    ctx.restore();
   }
 
   function zeichneStation(st, z) {
