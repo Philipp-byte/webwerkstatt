@@ -378,3 +378,88 @@ export function zeichneWahrzeichen(ctx, id, sx, sy, m, { t = 0, grau = false } =
   fn(ctx, m, t);
   ctx.restore();
 }
+
+/**
+ * Bühnenbild einer Station (z. B. im Stationsfenster, wenn kein Foto da ist):
+ * Himmel, Boden, das Wahrzeichen groß in der Mitte – unter dem Netz in Dämmerung und grau,
+ * befreit im Tageslicht.
+ */
+export function wahrzeichenBuehne(canvas, id, { befreit = false, t = 0 } = {}) {
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(200, Math.round(r.width || 400));
+  const h = Math.max(160, Math.round(r.height || 300));
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  // Himmel
+  const himmel = ctx.createLinearGradient(0, 0, 0, h);
+  if (befreit) {
+    himmel.addColorStop(0, '#7cc4ff');
+    himmel.addColorStop(0.75, '#d9efff');
+  } else {
+    himmel.addColorStop(0, '#1d1540');
+    himmel.addColorStop(0.75, '#4b2d6b');
+  }
+  ctx.fillStyle = himmel;
+  ctx.fillRect(0, 0, w, h);
+  // Sonne bzw. Mond
+  ctx.fillStyle = befreit ? 'rgba(255,230,140,0.9)' : 'rgba(255,255,255,0.18)';
+  ctx.beginPath();
+  ctx.arc(w * 0.82, h * 0.18, Math.min(w, h) * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  // Boden
+  // Hochformat: Boden höher, darunter ein Platz mit Pflasterfugen
+  const boden = h * (h > w * 1.1 ? 0.62 : 0.84);
+  ctx.fillStyle = befreit ? '#cfc6b4' : '#3a3150';
+  ctx.fillRect(0, boden, w, h - boden);
+  ctx.strokeStyle = befreit ? 'rgba(120,105,80,0.25)' : 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 1;
+  for (let y = boden + 14, k = 1; y < h; y += 10 + k * 5, k++) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  for (let i = -8; i <= 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(w / 2 + i * 26, boden);
+    ctx.lineTo(w / 2 + i * 26 * 3.2, h);
+    ctx.stroke();
+  }
+  ctx.fillStyle = befreit ? '#b9ae98' : '#2c2442';
+  ctx.fillRect(0, boden, w, 3);
+  // Wahrzeichen
+  const m = Math.min((h * 0.7) / (HOEHE[id] || 25), (w * 0.8) / 56);
+  zeichneWahrzeichen(ctx, id, w / 2, boden, m, { t, grau: !befreit });
+  // Schattennetz darüber
+  if (!befreit) {
+    const cx = w / 2;
+    const cy = boden - (HOEHE[id] || 25) * m * 0.55;
+    const R = Math.max(w, h) * 0.75;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226,60,255,0.38)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      ctx.stroke();
+    }
+    for (let k = 1; k <= 7; k++) {
+      const rr = k * 22 + k * k * 4;
+      ctx.beginPath();
+      for (let i = 0; i <= 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.2;
+        const px = cx + Math.cos(a) * rr;
+        const py = cy + Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.quadraticCurveTo(cx + Math.cos(a - Math.PI / 12) * rr * 0.86, cy + Math.sin(a - Math.PI / 12) * rr * 0.86, px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}

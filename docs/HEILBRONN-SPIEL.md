@@ -81,11 +81,6 @@ Die bisherige Karte von Hyperia bleibt als Stationsübersicht erhalten (`#/ueber
 
 ## 5. Offene Punkte
 
-- **Fotos:** Die Suche auf Wikimedia Commons lief in der Cloud-Sitzung fast nur in Ratenbegrenzungen (HTTP 429). Es gibt also noch keine Fotodatei im Repo. Bis dahin zeigt das Stationsfenster das generierte Ortsbild, falls vorhanden, sonst nur Text. Format für Fotos: `public/heilbronn/fotos/<id>.jpg` plus Eintrag in `public/heilbronn/fotos.json`:
-
-  ```json
-  { "hbf": { "datei": "fotos/hbf.jpg", "autor": "…", "lizenz": "CC BY-SA 4.0", "quelle": "https://commons.wikimedia.org/wiki/File:…" } }
-  ```
-
+- **Fotos:** `npm run fotos` lädt je Station ein frei lizenziertes Foto von Wikimedia Commons nach `public/heilbronn/fotos/<id>.jpg` und schreibt `public/heilbronn/fotos.json` (Autor, Lizenz, Link zur Quelle). Die Liste steht in `scripts/heilbronn/fotos-laden.mjs`. Die festen Dateien sind nach Titel, Lizenz und Autor ausgewählt. Als Vorschau angesehen habe ich bisher nur Hauptbahnhof, Neckarbogen und Bildungscampus, die übrigen bitte nach dem Laden kurz ansehen. Für Kilianskirche, Deutschhof, Hafenmarktturm, Theater und JJWS nimmt das Skript den ersten freien Suchtreffer, den bitte einmal ansehen. In der Cloud-Sitzung hat Wikimedia fast alle Abfragen gebremst (HTTP 429). Auf einem normalen Rechner läuft das Skript in wenigen Minuten. Solange ein Foto fehlt, zeigt das Stationsfenster das generierte Ortsbild oder das Sigil.
 - **Fakten gegenlesen:** Die Fakten zu den Stationen (Baujahre, Geschichten wie das Käthchen, Götz von Berlichingen, die Kunstuhr) bitte einmal prüfen. Das gilt besonders für die Angaben zur JJWS.
 - **Schulposition:** Die JJWS steht an der Position aus OpenStreetMap. Falls Eingang oder Gebäude anders liegen, wird `pos` in `heilbronn.json` angepasst.

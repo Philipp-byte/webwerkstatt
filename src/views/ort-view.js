@@ -8,6 +8,7 @@ import { escapeHtml } from '../engine/markdown.js';
 import { wegFuer } from '../engine/weg.js';
 import { ladeFiguren, blaseHtml, figur } from '../engine/figuren.js';
 import { sigilSvg } from '../engine/sigil.js';
+import { wahrzeichenBuehne } from '../stadt/wahrzeichen.js';
 import { sound } from '../gamification/sound.js';
 
 export async function renderOrt(app, chapterId) {
@@ -87,7 +88,7 @@ export async function renderOrt(app, chapterId) {
       </div>
 
       ${ort.station ? `<div class="karte ort-station">
-        ${foto ? `<figure class="ort-foto"><img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(ort.name)}" loading="lazy"><figcaption>Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · Wikimedia Commons</figcaption></figure>` : ''}
+        ${foto ? `<figure class="ort-foto"><img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(ort.name)}" loading="lazy"><figcaption>Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · ${foto.quelle ? `<a href="${escapeHtml(foto.quelle)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : 'Wikimedia Commons'}</figcaption></figure>` : `<figure class="ort-foto"><canvas class="ort-buehne" aria-label="${escapeHtml(ort.name)} (Zeichnung)"></canvas></figure>`}
         <div><div class="schritt-art">📍 ${escapeHtml(ort.station.art)} in Heilbronn</div><p><strong>Wusstest du?</strong> ${escapeHtml(ort.station.fakt)}</p>
         <button class="btn btn-sekundaer btn-klein" type="button" id="zur-station">🏙 In der Stadt zur Station</button></div>
       </div>` : ''}
@@ -113,6 +114,8 @@ export async function renderOrt(app, chapterId) {
       </div>
     </div>`;
 
+  const buehne = app.querySelector('.ort-buehne');
+  if (buehne) wahrzeichenBuehne(buehne, ort.station.id, { befreit: !!stand.abgenommen });
   app.querySelector('#zur-station')?.addEventListener('click', () => {
     const [x, y] = ort.station.pos;
     setStadtPos(x * 0.5, y * 0.5 + 6, { sofort: true });

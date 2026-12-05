@@ -120,7 +120,7 @@ import { sigilSvg } from '/src/engine/sigil.js';
 import { ladeWelt } from '/src/stadt/welt.js';
 import { zeichneBoden } from '/src/stadt/render.js';
 import { zeichneWahrzeichen } from '/src/stadt/wahrzeichen.js';
-import { drawAvatar, passant, STANDARD } from '/src/stadt/avatar.js';
+import { drawAvatar, passant, STANDARD, NPC } from '/src/stadt/avatar.js';
 
 const DAUER = 74;
 const BEAT = 60 / 100;
@@ -182,6 +182,22 @@ function setze(el, { x = 0, y = 0, s = 1, r = 0, o = null } = {}) {
 }
 const sterne = (n, h = 300, w = 1280) => Array.from({ length: n }, (_, i) => `<circle cx="${(i * 173) % w}" cy="${(i * 89) % h}" r="${0.6 + (i % 3) * 0.5}" fill="#fff" opacity="${0.15 + (i % 4) * 0.15}"/>`).join('');
 let manifest = new Set();
+// Figur aus dem Spiel als Brustbild im Kreis (Canvas)
+function portraitCanvas(cfg, groesse, farbe) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 300;
+  cv.style.cssText = `width:${groesse}px;height:${groesse}px;display:block`;
+  const c = cv.getContext('2d');
+  c.save();
+  c.beginPath();
+  c.arc(150, 150, 146, 0, Math.PI * 2);
+  c.clip();
+  c.fillStyle = farbe;
+  c.fillRect(0, 0, 300, 300);
+  drawAvatar(c, cfg, { x: 150, y: 350, s: 5.4, dir: 'vorne', frame: 0, schatten: false });
+  c.restore();
+  return cv;
+}
 function figurHtml(id, pose, groesse, klasse = '') {
   if (manifest.has(`${id}/${pose}`)) return `<img class="figur-bild ${klasse}" src="/public/figuren/${id}/${pose}.webp" alt="" style="height:${groesse}px">`;
   if (id === 'robby') return `<img class="figur-bild ${klasse}" src="/public/figuren/robby/${pose}.png" alt="" style="height:${groesse}px">`;
@@ -853,14 +869,25 @@ const bereit = (async () => {
     const m = document.createElement('div');
     m.className = 'mitglied';
     m.innerHTML = `<div class="bild">${figurHtml(id, pose, 150)}</div><strong>${name}</strong><span class="rolle">${rolle}</span>`;
+    // Ohne gezeichnetes Bild: die Figur aus dem Spiel statt Buchstabe
+    if (NPC[id] && !manifest.has(`${id}/${pose}`)) {
+      const bild = m.querySelector('.bild');
+      bild.innerHTML = '';
+      const cv = portraitCanvas(NPC[id], 150, FARBEN[id]);
+      cv.style.borderRadius = '50%';
+      cv.style.boxShadow = `0 0 40px ${FARBEN[id]}88`;
+      bild.appendChild(cv);
+    }
     team.appendChild(m);
     return m;
   });
   const du = document.createElement('div');
   du.className = 'mitglied';
-  du.innerHTML = `<div class="bild"><div class="du-rahmen"><span id="du-frage">?</span><span id="du-funke" style="position:absolute;inset:0;display:grid;place-items:center;opacity:0">${sigilSvg('funke', { groesse: 120, klasse: 'sigil-gross' })}</span></div></div><strong>Du</strong><span class="rolle">Lehrling · Station 1</span>`;
+  du.innerHTML = `<div class="bild"><div class="du-rahmen"><span id="du-frage">?</span><canvas id="du-funke" width="300" height="300" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></canvas></div></div><strong>Du</strong><span class="rolle">Lehrling · Station 1</span>`;
   team.appendChild(du);
   mitglieder.push(du);
+  // Die eigene Figur (wie im Spiel), im Kreis freigestellt
+  du.querySelector('#du-funke').getContext('2d').drawImage(portraitCanvas(STANDARD, 150, '#2a2147'), 0, 0);
   // Fadenlängen für S4
   s4.el.querySelectorAll('.sf').forEach((p, i) => (sfL[i] = p.getTotalLength()));
   // Gezeichnete Hintergründe, wenn vorhanden

@@ -7,7 +7,7 @@
 
 import { ladeWelt, gesperrt, freierPunkt, wegVonNach, naechsterKnoten, sichtfrei, punktInPoly, zufall, weglaenge, gebaeudeBei } from '../stadt/welt.js';
 import { KachelCache, baueUebersicht } from '../stadt/render.js';
-import { zeichneWahrzeichen, HOEHE } from '../stadt/wahrzeichen.js';
+import { zeichneWahrzeichen, HOEHE, wahrzeichenBuehne } from '../stadt/wahrzeichen.js';
 import { drawAvatar, avatarPortrait, NPC, passant, BELOHNUNGEN } from '../stadt/avatar.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
 import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle } from '../store.js';
@@ -488,7 +488,7 @@ export async function renderStadt(app) {
     elPanel.innerHTML = `
       <div class="panel-karte" role="dialog" aria-label="Station ${st.nr}: ${escapeHtml(st.name)}">
         <button class="panel-zu" type="button" id="panel-zu" aria-label="Schließen">✕</button>
-        <div class="panel-foto">${foto ? `<img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(st.name)}"><span class="panel-nachweis">Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · Wikimedia Commons</span>` : `${gezeichnet ? `<img src="${gezeichnet}" alt="${escapeHtml(st.name)}">` : `<div class="panel-foto-leer">${sigilSvg(stat === 'befreit' ? 'funke' : st.gespinst, { groesse: 96 })}</div>`}`}
+        <div class="panel-foto">${foto ? `<img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(st.name)}"><span class="panel-nachweis">Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · ${foto.quelle ? `<a href="${escapeHtml(foto.quelle)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : 'Wikimedia Commons'}</span>` : `${gezeichnet ? `<img src="${gezeichnet}" alt="${escapeHtml(st.name)}">` : `<canvas class="panel-buehne" aria-label="${escapeHtml(st.name)} (Zeichnung)"></canvas>`}`}
           <span class="panel-nr">Station ${st.nr} / ${stationen.length}</span></div>
         <div class="panel-inhalt">
           <div class="panel-kopf"><div><span class="chip" style="--f:${st.ort?.regionFarbe || '#9b8cff'}">${escapeHtml(st.ort?.regionName || '')} · ${escapeHtml(st.art)}</span><h2>${escapeHtml(st.name)}</h2></div>
@@ -506,6 +506,8 @@ export async function renderStadt(app) {
         </div>
       </div>`;
     elPanel.hidden = false;
+    const buehne = elPanel.querySelector('.panel-buehne');
+    if (buehne) wahrzeichenBuehne(buehne, st.id, { befreit: stat === 'befreit', t: performance.now() / 1000 });
     elPanel.querySelector('#panel-zu').addEventListener('click', panelZu);
     elPanel.addEventListener('click', (e) => e.target === elPanel && panelZu());
     elPanel.querySelector('#panel-szene')?.addEventListener('click', async () => {

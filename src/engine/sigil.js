@@ -4,6 +4,15 @@
 // wird es bevorzugt – das Manifest public/figuren/manifest.json sagt, welche es gibt.
 
 import { escapeHtml } from './markdown.js';
+import { avatarPortrait, NPC } from '../stadt/avatar.js';
+
+// Verbündete ohne gezeichnetes Bild: ihre Figur aus der Stadt als Porträt (einmal je Größe gezeichnet)
+const portraitCache = new Map();
+export function npcPortrait(id, px) {
+  const key = `${id}@${px}`;
+  if (!portraitCache.has(key)) portraitCache.set(key, avatarPortrait(NPC[id], px));
+  return portraitCache.get(key);
+}
 
 // Innenleben der Sigille (viewBox 0 0 100 100). currentColor = Figurenfarbe.
 const SIGILLE = {
@@ -75,6 +84,9 @@ export function figurBild(id, { pose = 'neutral', groesse = 64, klasse = '', tit
   if (hatBild(id, pose) || (id === 'robby' && hatBild('robby', 'erklaeren'))) {
     const p = hatBild(id, pose) ? pose : 'erklaeren';
     return `<img class="figur-bild ${klasse}" src="${bildUrl(id, p)}" alt="${escapeHtml(titel || id)}" style="width:${size};height:${size}" loading="lazy">`;
+  }
+  if (KURZ[id] && NPC[id] && typeof groesse === 'number') {
+    return `<span class="avatar avatar-npc ${klasse}" style="--f:${farbeVon(id)};width:${size};height:${size}" role="img" aria-label="${escapeHtml(titel || id)}"><img src="${npcPortrait(id, groesse)}" alt=""></span>`;
   }
   if (KURZ[id]) {
     return `<span class="avatar ${klasse}" style="--f:${farbeVon(id)};width:${size};height:${size}" role="img" aria-label="${escapeHtml(titel || id)}">${KURZ[id]}</span>`;

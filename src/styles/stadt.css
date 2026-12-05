@@ -314,11 +314,12 @@ body.stadt-aktiv .seitenfuss {
   height: 100%;
   object-fit: cover;
 }
-.panel-foto-leer {
+.panel-buehne {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .panel-nachweis {
   position: absolute;
@@ -761,7 +762,8 @@ a.pw-zeile:hover {
   border-radius: 12px;
   overflow: hidden;
 }
-.ort-foto img {
+.ort-foto img,
+.ort-buehne {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -830,4 +832,9 @@ a.profil-bild small {
   .hud-aktion kbd {
     display: none;
   }
+}
+.panel-nachweis a,
+.ort-foto figcaption a {
+  color: inherit;
+  text-decoration: underline;
 }

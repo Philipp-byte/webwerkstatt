@@ -13,6 +13,7 @@
     "intro:proben": "node scripts/intro-video/stichproben.mjs",
     "karte:osm": "sh scripts/heilbronn/osm-laden.sh",
     "karte": "python3 scripts/heilbronn/karte-bauen.py /tmp/heilbronn-osm/tiles",
+    "fotos": "node scripts/heilbronn/fotos-laden.mjs",
     "grafiken": "node scripts/grafiken-erzeugen.mjs",
     "grafiken:liste": "node scripts/grafiken-erzeugen.mjs --liste",
     "grafiken:manifest": "node scripts/grafiken-erzeugen.mjs --manifest"

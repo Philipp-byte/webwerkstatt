@@ -24,7 +24,7 @@ Zuletzt aktualisiert: 05.12.2026
 
 ## In Arbeit / wartet auf Philipp
 
-- **Fotos der Stationen:** Wikimedia Commons hat die Cloud-Sitzung stark gebremst (HTTP 429). Fotos mit Bildnachweis liegen unter `public/heilbronn/fotos/`, soweit sie heruntergeladen werden konnten. Für die übrigen Stationen zeigt das Stationsfenster nur Text oder das generierte Ortsbild.
+- **Fotos der Stationen:** `npm run fotos` lädt sie mit Bildnachweis von Wikimedia Commons. In der Cloud-Sitzung hat Wikimedia stark gebremst (HTTP 429), deshalb fehlen dort noch Fotos. Auf einem normalen Rechner einmal laufen lassen und committen.
 - **Fakten gegenlesen:** Fakten und Texte der Stationen in `public/content/story/heilbronn.json`, siehe `FRAGEN.md`.
 - **Mittwald:** Hochladen auf den Server ging aus der Cloud nicht. Anleitung für eine lokale Sitzung: `UEBERGABE-MITTWALD.md`.
 
