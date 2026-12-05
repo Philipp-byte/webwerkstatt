@@ -484,7 +484,8 @@ export async function renderLesson(app, chapterId, lessonId) {
       <div class="abschluss-buttons">
         ${fertigKapitel ? `<a class="btn btn-primaer" href="#/duell/${chapterId}">⚔️ Zum Duell →</a>` : hinterhalt && !hinterhaltGespielt ? `<a class="btn btn-primaer" href="#/hinterhalt/${chapterId}/${hinterhalt.id}/${knoten}">${hinterhalt.icon} Hinterhalt: ${escapeHtml(hinterhalt.titel)} →</a>` : naechste && naechste.chapterId === chapterId ? `<a class="btn btn-primaer" href="#/lektion/${naechste.chapterId}/${naechste.lessonId}">Nächste Lektion →</a>` : ''}
         ${steps.some((st) => st.etappe) ? '<a class="btn btn-sekundaer" href="#/projekt">🌐 Website ansehen</a>' : ''}
-        <a class="btn btn-sekundaer" href="#/ort/${chapterId}">Zum Ort</a>
+        <a class="btn btn-sekundaer" href="#/">🏙 Zur Stadt</a>
+        <a class="btn btn-geist" href="#/ort/${chapterId}">Zur Station</a>
         <button class="btn btn-geist abschluss-nochmal" type="button">← Nochmal ansehen</button>
       </div>`;
     seitenEl.appendChild(abschlussKarte);

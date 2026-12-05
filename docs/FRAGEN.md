@@ -2,6 +2,22 @@
 
 Antworten bitte einfach in den Chat – ich passe Konzept und Inhalte dann an. Bis dahin gelten die genannten Annahmen.
 
+## Spielwelt Heilbronn (seit 05.12.2026)
+
+A. **Google Maps:** Bilder und Kacheln aus Google Maps oder Street View dürfen laut deren Nutzungsbedingungen nicht in eine eigene App kopiert werden. Ich habe die Stadt deshalb aus OpenStreetMap gebaut (frei nutzbar mit Namensnennung) und Fotos von Wikimedia Commons genommen. Einverstanden?
+
+B. **Fakten prüfen:** Jede Station hat einen „echten Fakt“ und kurze Szenen (`public/content/story/heilbronn.json`). Bitte gegenlesen, besonders:
+   - die Jahreszahlen,
+   - Käthchen und Götz von Berlichingen,
+   - die Kunstuhr,
+   - alles zur JJWS.
+
+C. **Route:** Die 18 Stationen folgen dem Weg Hbf → Neckarbogen → Bildungscampus → Hagenbucher → Brücke → experimenta → Bollwerksturm → Altstadt (Käthchenhaus, Rathaus, Kilianskirche, Deutschhof, Götzenturm) → Allee (Hafenmarktturm, Kunsthalle, Harmonie, Theater-Haltestelle, Theater) → JJWS. Soll eine Station getauscht werden, z. B. eine, die eure Schüler besser kennen?
+
+D. **Pflicht-Reihenfolge:** In der Stadt öffnet sich eine Station erst, wenn die vorige befreit ist. Im Lehrkraft-Modus ist alles offen. Passt das, oder sollen Lernende frei herumlaufen und Stationen in beliebiger Reihenfolge machen dürfen?
+
+E. **Eigene Fotos:** Wenn ihr eigene Fotos der Stationen habt (z. B. aus einem Schülerprojekt), lassen sie sich einfach eintragen: `public/heilbronn/fotos/<id>.jpg` und `fotos.json`.
+
 ## SCHATTENNETZ (seit 11.10.2026)
 
 1. **Bilder erzeugen:** Die Grafik-Pipeline (`npm run grafiken`, 82 Bilder über die OpenAI-Bild-API) ist fertig, konnte in der Cloud-Sitzung aber nicht laufen: Es fehlen der Schlüssel und die Netzfreigabe. Bitte in den Einstellungen der Cloud-Umgebung (Umgebung → Bearbeiten) unter **Netzwerk** die Domain `api.openai.com` freigeben und unter **Umgebungsvariablen/Secrets** `OPENAI_API_KEY` hinterlegen – nicht in den Chat schreiben. In einer neuen Sitzung erzeuge ich dann alle Bilder und rendere den Vorspann mit den gezeichneten Szenen. Alternativ läuft `OPENAI_API_KEY=… npm run grafiken` auch auf deinem Rechner (ca. 20–40 Minuten, Kosten je nach Qualität; `--qualitaet low` zum Ausprobieren).

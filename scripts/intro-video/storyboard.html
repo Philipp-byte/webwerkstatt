@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>SCHATTENNETZ – Vorspann (Storyboard für den Video-Renderer)</title>
+<title>SCHATTENNETZ · Heilbronn – Vorspann (Storyboard für den Video-Renderer)</title>
 <!--
   Dieses Storyboard ist ein deterministischer Film: window.__intro.seek(t) stellt den Zustand
   für die Sekunde t her (keine CSS-Animationen, keine Zufallszahlen pro Frame). Der Renderer
@@ -14,15 +14,15 @@
 
   Szenen (welt.json → vorspann):
     S0  0,0– 4,4  WebWerkstatt präsentiert
-    S1  3,6–13,4  Die alte Weberei (Heilbronn, Neckar, Mitternacht, ein Fenster brennt)
-    S2 12,8–22,6  Der Große Webstuhl (Sam öffnet den Keller, das Tor nach Hyperia)
-    S3 22,2–34,4  Hyperia (fünf Regionen, Brücken aus Licht, Lichtfälle, Funken)
-    S4 34,0–50,6  Seidra (erwacht, Impact, das Schattennetz legt sich über die Karte, neun Gespinste)
-    S5 50,2–62,6  Die Werkstatt (Sam, Ayla, Jonas, Robby – und du)
-    S6 62,2–70,6  SCHATTENNETZ (Titel, Ort 1: Quellgrund, Los.)
+    S1  3,6–13,4  Heilbronn, Hauptbahnhof, Montag 7:42 Uhr (Sonnenaufgang, Stadtbahn, Leute)
+    S2 12,8–22,6  Die Anzeigetafeln flackern, Fäden kriechen über die Bildschirme, Robby im Handy
+    S3 22,2–34,4  Flug über die echte Karte (OpenStreetMap): 18 Stationen vom Bahnhof zur Schule
+    S4 34,0–50,6  Seidra erwacht, ihr Netz legt sich über Heilbronn, die Stationen erlöschen, neun Gespinste
+    S5 50,2–62,6  Die Werkstatt an der Johann-Jakob-Widmann-Schule (Sam, Ayla, Jonas, Robby – und du)
+    S6 62,2–70,6  SCHATTENNETZ · Heilbronn (Titel, Route, „Station 1: Hauptbahnhof. Los.“)
     S7 70,0–74,0  WebWerkstatt-Logo
   Liegen unter public/intro/szenen/<n>.webp gezeichnete Hintergründe (scripts/grafiken-erzeugen.mjs),
-  ersetzen sie die SVG-Kulissen der Szenen 1–6; sonst läuft alles mit den SVG-Kulissen hier.
+  ersetzen sie die Kulissen der Szenen 1, 2, 5 und 6.
 -->
 <style>
 @font-face { font-family: 'Unbounded Variable'; font-weight: 200 900; font-display: block; src: url('/node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2-variations'); }
@@ -44,6 +44,7 @@ body { width: 1280px; height: 720px; overflow: hidden; font-family: var(--text);
 #buehne { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #07051a; }
 .szene { position: absolute; inset: 0; display: none; opacity: 0; overflow: hidden; }
 .szene svg.kulisse { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; }
+.szene canvas.kulisse { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hintergrund { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
 .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(3,2,10,0.78) 100%); }
 .koernung { position: absolute; inset: 0; opacity: 0.07; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -116,7 +117,10 @@ body { width: 1280px; height: 720px; overflow: hidden; font-family: var(--text);
 <div id="buehne"></div>
 <script type="module">
 import { sigilSvg } from '/src/engine/sigil.js';
-import { karteSvg } from '/src/engine/karte.js';
+import { ladeWelt } from '/src/stadt/welt.js';
+import { zeichneBoden } from '/src/stadt/render.js';
+import { zeichneWahrzeichen } from '/src/stadt/wahrzeichen.js';
+import { drawAvatar, passant, STANDARD } from '/src/stadt/avatar.js';
 
 const DAUER = 74;
 const BEAT = 60 / 100;
@@ -218,202 +222,281 @@ s0.render = (l) => {
   faden0.style.opacity = 0.7 * (1 - tw(l, 3.4, 0.8, E.in));
 };
 
-/* ---------- S1 Die alte Weberei ---------- */
+/* ---------- S1 Heilbronn Hauptbahnhof ---------- */
 const s1 = szene('s1', 3.6, 13.4);
-const FENSTER = [];
-for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) FENSTER.push([40 + c * 62, 70 + r * 70, r === 1 && c === 5]);
-s1.el.innerHTML = `<svg class="kulisse" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="transform-origin:663px 410px">
-  <defs><linearGradient id="sk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030f"/><stop offset="0.6" stop-color="#140f2c"/><stop offset="1" stop-color="#1c1540"/></linearGradient>
-  <linearGradient id="fluss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0a1f"/><stop offset="1" stop-color="#040209"/></linearGradient>
-  <radialGradient id="mond1"><stop offset="0" stop-color="#e9e2ff"/><stop offset="1" stop-color="#e9e2ff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="warm"><stop offset="0" stop-color="#ffc53d" stop-opacity="0.75"/><stop offset="1" stop-color="#ffc53d" stop-opacity="0"/></radialGradient></defs>
-  <rect width="1280" height="720" fill="url(#sk1)"/>${sterne(120, 420)}
-  <circle cx="1040" cy="110" r="120" fill="url(#mond1)" opacity="0.25"/><circle cx="1040" cy="110" r="30" fill="#efe9ff"/>
-  <path d="M0 400 Q 200 340 420 390 T 900 380 T 1280 360 L1280 560 L0 560Z" fill="#0a0718"/>
-  <g transform="translate(300 300)">
-    <rect x="560" y="-120" width="34" height="180" fill="#120e24"/><rect x="556" y="-126" width="42" height="10" fill="#1a1433"/>
-    <path d="M0 60 L0 10 L62 60 L62 10 L124 60 L124 10 L186 60 L186 10 L248 60 L248 10 L310 60 L310 10 L372 60 L372 10 L434 60 L434 10 L496 60 L496 10 L558 60 L620 60 Z" fill="#1a1433"/>
-    <rect x="0" y="60" width="620" height="270" fill="#130f26"/>
-    ${Array.from({ length: 12 }, (_, i) => `<line x1="0" y1="${80 + i * 22}" x2="620" y2="${80 + i * 22}" stroke="#1d1736" stroke-width="1" opacity="0.5"/>`).join('')}
-    <circle id="warmglow" cx="${FENSTER[14][0] + 13}" cy="${FENSTER[14][1] + 22}" r="90" fill="url(#warm)"/>
-    ${FENSTER.map(([x, y, an]) => `<path d="M${x} ${y + 44} L${x} ${y + 8} Q ${x + 13} ${y - 6} ${x + 26} ${y + 8} L${x + 26} ${y + 44} Z" fill="${an ? '#ffc53d' : '#070516'}" ${an ? 'id="fenster-an"' : ''}/>`).join('')}
-    <text x="310" y="300" text-anchor="middle" fill="#2a2250" font-family="Unbounded Variable, sans-serif" font-weight="800" font-size="34" letter-spacing="12">WEBEREI</text>
-  </g>
-  <rect x="0" y="570" width="1280" height="150" fill="url(#fluss)"/>
-  <g opacity="0.35" transform="translate(300 840) scale(1 -1)"><rect x="0" y="0" width="620" height="270" fill="#130f26"/></g>
-  <g id="wellen" stroke="#2a2250" stroke-width="1" fill="none" opacity="0.6">${Array.from({ length: 9 }, (_, i) => `<path d="M0 ${585 + i * 15} q 40 -4 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0"/>`).join('')}</g>
-  <ellipse id="spiegel" cx="663" cy="640" rx="40" ry="60" fill="url(#warm)" opacity="0.7"/>
-  <g id="nebel" fill="#9b8cff" opacity="0.06"><ellipse cx="200" cy="560" rx="300" ry="30"/><ellipse cx="900" cy="575" rx="380" ry="26"/></g>
-</svg><div class="vignette"></div><div class="koernung"></div><div class="band"></div>`;
+s1.el.innerHTML = `<canvas class="kulisse" id="s1cv" width="1280" height="720"></canvas><div class="vignette"></div><div class="koernung"></div><div class="band"></div>`;
 const s1z = [
-  woerterZeile(s1.el, 'Heilbronn. Die alte Weberei am Neckar.', { top: 448, mittel: true, maxWidth: 1100 }),
-  woerterZeile(s1.el, 'Mitternacht.', { top: 508, maxWidth: 900 }),
-  woerterZeile(s1.el, 'Auf dem Gelände, wo FUNKEN steigen soll, brennt in einem Fenster Licht:', { top: 556, maxWidth: 1100 }),
-  woerterZeile(s1.el, 'die Werkstatt.', { top: 606, farbe: '#ffc53d', gross: true }),
+  woerterZeile(s1.el, 'Heilbronn, Hauptbahnhof.', { top: 448, mittel: true, maxWidth: 1100 }),
+  woerterZeile(s1.el, 'Montag, 7:42 Uhr.', { top: 508, maxWidth: 900 }),
+  woerterZeile(s1.el, 'Dein erster Tag an der Johann-Jakob-Widmann-Schule.', { top: 556, maxWidth: 1100 }),
+  woerterZeile(s1.el, 'Die Stadt hängt am Netz.', { top: 606, farbe: '#ffc53d', gross: true }),
 ];
-ut(4.4, 6.8, 'Heilbronn. Die alte Weberei am Neckar.');
-ut(6.8, 8.4, 'Mitternacht.');
-ut(8.4, 11.4, 'Auf dem Gelände, wo FUNKEN steigen soll, brennt in einem Fenster Licht:');
-ut(11.4, 13.2, 'die Werkstatt.');
+ut(4.4, 6.8, 'Heilbronn, Hauptbahnhof.');
+ut(6.8, 8.4, 'Montag, 7:42 Uhr.');
+ut(8.4, 11.4, 'Dein erster Tag an der Johann-Jakob-Widmann-Schule.');
+ut(11.4, 13.2, 'Die Stadt hängt am Netz.');
 s1.render = (l, T) => {
-  const z = 1.02 + 0.2 * tw(l, 0, 9.8, E.lin);
-  const k = s1.bild || s1.el.querySelector('svg');
-  k.style.transform = `scale(${z})`;
-  const flacker = 0.8 + 0.2 * Math.abs(Math.sin(T * 9) * Math.sin(T * 3.1));
-  const fa = s1.el.querySelector('#fenster-an');
-  fa.setAttribute('opacity', flacker);
-  s1.el.querySelector('#warmglow').setAttribute('opacity', 0.6 + 0.4 * flacker);
-  s1.el.querySelector('#spiegel').setAttribute('opacity', 0.45 + 0.3 * flacker);
-  s1.el.querySelector('#wellen').setAttribute('transform', `translate(${(T * 18) % 80} 0)`);
-  s1.el.querySelector('#nebel').setAttribute('transform', `translate(${-((T * 9) % 60)} 0)`);
+  const c = s1.el.querySelector('#s1cv').getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, 720);
+  g.addColorStop(0, '#1b1440');
+  g.addColorStop(0.42, '#5b3a8a');
+  g.addColorStop(0.68, '#ff8a5c');
+  g.addColorStop(0.82, '#ffc58f');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 1280, 720);
+  // Sonne geht auf
+  const sy = 430 - 70 * tw(l, 0, 9.8, E.lin);
+  const sg = c.createRadialGradient(1010, sy, 10, 1010, sy, 220);
+  sg.addColorStop(0, 'rgba(255,240,200,0.95)');
+  sg.addColorStop(0.2, 'rgba(255,200,120,0.6)');
+  sg.addColorStop(1, 'rgba(255,160,90,0)');
+  c.fillStyle = sg;
+  c.fillRect(0, 0, 1280, 720);
+  // Langsame Fahrt auf den Bahnhof zu
+  const z = 1 + 0.12 * tw(l, 0, 9.8, E.lin);
+  c.translate(640, 560);
+  c.scale(z, z);
+  c.translate(-640, -560);
+  // Silhouette der Stadt mit Kiliansturm
+  c.fillStyle = '#3a2758';
+  for (let i = 0; i < 28; i++) c.fillRect(i * 48 - 10, 360 + ((i * 37) % 70), 44, 220);
+  c.save();
+  c.filter = 'brightness(0.35) saturate(0.4)';
+  zeichneWahrzeichen(c, 'kilianskirche', 1080, 470, 3.6);
+  zeichneWahrzeichen(c, 'hafenmarktturm', 220, 470, 3.2);
+  c.restore();
+  // Platz
+  c.fillStyle = '#d9cdb8';
+  c.fillRect(-200, 470, 1700, 400);
+  c.fillStyle = 'rgba(0,0,0,0.06)';
+  for (let x = -200; x < 1500; x += 60) c.fillRect(x, 470, 2, 400);
+  // Bahnhof
+  zeichneWahrzeichen(c, 'hbf', 640, 476, 11.5);
+  // Stadtbahn fährt vorbei
+  const tx = 1600 - (l - 1.2) * 300;
+  if (tx > -900 && tx < 1700) {
+    c.save();
+    c.translate(tx, 0);
+    c.fillStyle = 'rgba(0,0,0,0.2)';
+    c.fillRect(8, 652, 560, 10);
+    c.fillStyle = '#f4f1ea';
+    c.beginPath();
+    c.roundRect(0, 570, 560, 84, 14);
+    c.fill();
+    c.fillStyle = '#e8a317';
+    c.fillRect(0, 570, 560, 16);
+    c.fillStyle = '#c0392b';
+    c.fillRect(0, 632, 560, 10);
+    c.fillStyle = '#3d5a80';
+    for (let k = 0; k < 9; k++) c.fillRect(24 + k * 60, 594, 40, 30);
+    c.restore();
+  }
+  // Leute
+  for (let i = 0; i < 9; i++) {
+    const r = rnd(i + 3);
+    const dirR = i % 2 ? 1 : -1;
+    const x = ((i * 160 + l * 45 * dirR) % 1500 + 1500) % 1500 - 100;
+    drawAvatar(c, passant(i * 7 + 2), { x, y: 690 + (i % 3) * 14, s: 1.05 + r * 0.1, dir: dirR > 0 ? 'rechts' : 'links', frame: Math.floor(T * 7 + i) % 4 });
+  }
   zeigeWoerter(s1z[0], l, 0.8, { proWort: 0.12 });
   zeigeWoerter(s1z[1], l, 3.2, { proWort: 0.12 });
-  zeigeWoerter(s1z[2], l, 4.8, { proWort: 0.09 });
-  zeigeWoerter(s1z[3], l, 7.8, { proWort: 0.2, dur: 0.5 });
+  zeigeWoerter(s1z[2], l, 4.8, { proWort: 0.08 });
+  zeigeWoerter(s1z[3], l, 7.8, { proWort: 0.16, dur: 0.5 });
 };
 
-/* ---------- S2 Der Große Webstuhl ---------- */
+/* ---------- S2 Die Tafeln flackern ---------- */
 const s2 = szene('s2', 12.8, 22.6);
-const FAEDEN = 28;
-s2.el.innerHTML = `<svg class="kulisse" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="transform-origin:640px 355px">
-  <defs><linearGradient id="keller" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07051a"/><stop offset="1" stop-color="#15112b"/></linearGradient>
-  <radialGradient id="tor"><stop offset="0" stop-color="#fff"/><stop offset="0.25" stop-color="#ffc53d"/><stop offset="0.6" stop-color="#e23cff" stop-opacity="0.75"/><stop offset="1" stop-color="#e23cff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="lampe"><stop offset="0" stop-color="#ffc53d" stop-opacity="0.35"/><stop offset="1" stop-color="#ffc53d" stop-opacity="0"/></radialGradient></defs>
-  <rect width="1280" height="720" fill="url(#keller)"/>
-  <g fill="none" stroke="#1f1838" stroke-width="1.2">${Array.from({ length: 14 }, (_, r) => Array.from({ length: 12 }, (_, c) => `<rect x="${(c * 110 + (r % 2) * 55) - 60}" y="${r * 52}" width="108" height="50"/>`).join('')).join('')}</g>
-  <rect x="0" y="600" width="1280" height="120" fill="#0a0718"/>
-  <ellipse cx="200" cy="130" rx="260" ry="160" fill="url(#lampe)"/>
-  <g id="webstuhl">
-    <rect x="296" y="110" width="30" height="500" fill="#2a1f45"/><rect x="954" y="110" width="30" height="500" fill="#2a1f45"/>
-    <rect x="296" y="110" width="688" height="30" fill="#352a55"/><rect x="296" y="556" width="688" height="30" fill="#352a55"/>
-    <rect x="330" y="140" width="620" height="12" fill="#1f1838"/><rect x="330" y="544" width="620" height="12" fill="#1f1838"/>
-    <g id="faeden-glow" stroke-width="7" stroke-linecap="round" opacity="0.5">${Array.from({ length: FAEDEN }, (_, i) => `<line x1="${344 + i * 22}" y1="152" x2="${344 + i * 22}" y2="544" stroke="${i % 2 ? '#e23cff' : '#ffc53d'}" opacity="0"/>`).join('')}</g>
-    <g id="faeden" stroke-width="2" stroke-linecap="round">${Array.from({ length: FAEDEN }, (_, i) => `<line x1="${344 + i * 22}" y1="152" x2="${344 + i * 22}" y2="544" stroke="#3a2d5c"/>`).join('')}</g>
-    <ellipse id="torkern" cx="640" cy="350" rx="0" ry="0" fill="url(#tor)"/>
-    <g id="strahlen" opacity="0">${Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return `<path d="M640 350 L${640 + Math.cos(a) * 760} ${350 + Math.sin(a) * 760} L${640 + Math.cos(a + 0.09) * 760} ${350 + Math.sin(a + 0.09) * 760}Z" fill="#ffc53d" opacity="0.12"/>`; }).join('')}</g>
-  </g>
-</svg><div class="vignette"></div>
-<div id="sam2" style="position:absolute;left:110px;top:400px;opacity:0">${figurHtml('sam', 'neutral', 150)}</div>
-<div class="blase lob" id="samblase2" style="left:280px;top:420px;max-width:420px"><span class="wer" style="color:#ffc53d">Sam · Meisterin der Werkstatt</span>Komm runter. Ich zeig dir, woraus das Netz gewoben ist.</div>
-<div class="koernung"></div><div class="flash" id="blitz2"></div>`;
+s2.el.innerHTML = `<canvas class="kulisse" id="s2cv" width="1280" height="720"></canvas><div class="vignette"></div>
+  <div id="handy" style="position:absolute;left:150px;top:720px;width:190px;height:330px;border-radius:30px;background:#151320;border:6px solid #2b2b38;box-shadow:0 30px 60px rgba(0,0,0,0.6);overflow:hidden">
+    <div style="position:absolute;inset:10px;border-radius:20px;background:radial-gradient(circle at 50% 40%,#2a2150,#0f0c1f 75%);display:grid;place-items:center"><img src="/public/figuren/robby/hallo-winken.png" alt="" style="width:150px"></div></div>
+  <div class="blase lob" id="robbyblase" style="left:380px;top:450px;max-width:560px"><span class="wer" style="color:#2ee59d">Robby · Der Funke</span>Psst! Hier unten, in deinem Handy. Ich bin Robby – aus Sams Werkstatt an deiner Schule.</div>
+  <div class="koernung"></div><div class="flash" id="blitz2" style="background:#e23cff"></div>`;
 const s2z = [
-  woerterZeile(s2.el, 'Sam öffnet den Keller.', { top: 60, maxWidth: 800 }),
-  woerterZeile(s2.el, 'Zwischen den Fäden des Großen Webstuhls öffnet sich ein Tor:', { top: 630, maxWidth: 1100 }),
-  woerterZeile(s2.el, 'HYPERIA', { top: 290, left: 0, gross: true, align: 'center', farbe: '#fff' }),
+  woerterZeile(s2.el, 'Die Anzeigetafeln flackern.', { top: 46, mittel: true, maxWidth: 1100 }),
+  woerterZeile(s2.el, 'Magentafarbene Fäden kriechen über jeden Bildschirm.', { top: 46, maxWidth: 1100, farbe: '#ff8ff0' }),
 ];
-s2z[2].style.fontSize = '96px';
-s2z[2].style.letterSpacing = '0.12em';
-s2z[2].style.textShadow = '0 0 40px rgba(255,197,61,0.8), 0 0 90px rgba(226,60,255,0.6)';
-ut(13.4, 15.4, 'Sam öffnet den Keller.');
-ut(15.6, 18.2, 'Sam: Komm runter. Ich zeig dir, woraus das Netz gewoben ist.');
-ut(18.4, 21.6, 'Zwischen den Fäden des Großen Webstuhls öffnet sich ein Tor: Hyperia.');
+ut(13.4, 16.0, 'Die Anzeigetafeln flackern.');
+ut(16.2, 19.6, 'Magentafarbene Fäden kriechen über jeden Bildschirm.');
+ut(20.4, 22.4, 'Robby: Psst! Hier unten, in deinem Handy. Ich bin Robby – aus Sams Werkstatt an deiner Schule.');
+const ABFAHRT = [['07:46', 'S4', 'Karlsruhe Hbf', '1'], ['07:51', 'RE 8', 'Stuttgart Hbf', '3'], ['07:55', 'S41', 'Eppingen', '2'], ['07:58', 'S4', 'Öhringen-Cappel', '4'], ['08:03', 'RB 18', 'Osterburken', '5'], ['08:09', 'S42', 'Sinsheim', '2']];
 s2.render = (l, T) => {
-  const k = s2.bild || s2.el.querySelector('svg');
-  const z = 1 + 0.35 * tw(l, 7.6, 2.2, E.in);
-  k.style.transform = `scale(${z})`;
-  const faeden = s2.el.querySelectorAll('#faeden line');
-  const glow = s2.el.querySelectorAll('#faeden-glow line');
-  faeden.forEach((f, i) => {
-    const p = tw(l, 1.2 + i * 0.09, 0.4);
-    f.setAttribute('stroke', p > 0.5 ? (i % 2 ? '#e23cff' : '#ffc53d') : '#3a2d5c');
-    f.setAttribute('stroke-width', 2 + 1.5 * p);
-    glow[i].setAttribute('opacity', p * (0.35 + 0.25 * Math.sin(T * 4 + i)));
+  const c = s2.el.querySelector('#s2cv').getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#0b0918';
+  c.fillRect(0, 0, 1280, 720);
+  const zoom = 1 + 0.18 * tw(l, 5.5, 1.6, E.in) + 0.3 * tw(l, 7.0, 0.6, E.out);
+  const shake = l >= 7.0 && l < 7.5 ? (0.5 - (l - 7.0)) * 22 : 0;
+  c.translate(640 + Math.sin(T * 90) * shake, 330 + Math.cos(T * 70) * shake);
+  c.scale(zoom, zoom);
+  c.translate(-640, -330);
+  // Tafel
+  c.fillStyle = '#1a2448';
+  c.beginPath();
+  c.roundRect(200, 140, 880, 380, 18);
+  c.fill();
+  c.strokeStyle = '#3a4a7a';
+  c.lineWidth = 6;
+  c.stroke();
+  c.fillStyle = '#0d1430';
+  c.fillRect(220, 160, 840, 44);
+  c.font = "700 22px 'JetBrains Mono Variable', monospace";
+  c.fillStyle = '#ffffff';
+  c.fillText('ABFAHRT     LINIE   ZIEL                 GLEIS', 240, 190);
+  const glitchStart = 3.0;
+  ABFAHRT.forEach((zeile, i) => {
+    const y = 250 + i * 44;
+    const kaputt = l > glitchStart + i * 0.55 && rnd(Math.floor(T * 9) + i * 13) < 0.25 + 0.6 * tw(l, glitchStart, 4);
+    const tot = l > 6.4 + i * 0.08;
+    c.fillStyle = tot ? '#e23cff' : kaputt ? '#ff4d6d' : '#ffd166';
+    const text = tot ? 'VERBINDUNG FEHLGESCHLAGEN' : kaputt ? `${zeile[0]}  ${zeile[1].padEnd(6)} ${'█▓▒░'.repeat(4).slice(0, 14)}   ?` : `${zeile[0]}  ${zeile[1].padEnd(6)}  ${zeile[2].padEnd(20)} ${zeile[3]}`;
+    c.fillText(text, 240 + (kaputt ? (rnd(T * 31 + i) - 0.5) * 12 : 0), y);
   });
-  const tor = tw(l, 4.6, 2.6, E.inout);
-  const kern = s2.el.querySelector('#torkern');
-  kern.setAttribute('rx', 300 * tor + 10 * Math.sin(T * 5) * tor);
-  kern.setAttribute('ry', 190 * tor + 6 * Math.cos(T * 4) * tor);
-  const st = s2.el.querySelector('#strahlen');
-  st.setAttribute('opacity', tw(l, 5.2, 1.6));
-  st.setAttribute('transform', `rotate(${T * 10} 640 350)`);
-  s2.el.querySelector('#blitz2').style.opacity = l >= 7.0 ? 0.85 * (1 - tw(l, 7.0, 0.5)) : 0;
-  const sam = s2.el.querySelector('#sam2');
-  const sp = tw(l, 0.4, 0.7, E.back);
-  setze(sam, { y: (1 - sp) * 30, o: sp * (1 - tw(l, 6.0, 0.5, E.in)) });
-  const bl = s2.el.querySelector('#samblase2');
-  bl.style.opacity = fadeIO(l, 2.6, 0.35, 6.0, 0.4);
-  bl.style.transform = `translateY(${(1 - tw(l, 2.6, 0.5, E.back)) * 12}px)`;
-  zeigeWoerter(s2z[0], l, 0.6, { proWort: 0.14, ende: 5.0 });
-  zeigeWoerter(s2z[1], l, 5.6, { proWort: 0.07, ende: 9.4 });
-  zeigeWoerter(s2z[2], l, 7.2, { dur: 0.6 });
+  // Fäden kriechen aus den Ecken
+  const f = tw(l, 4.2, 3.2, E.inout);
+  if (f > 0) {
+    c.strokeStyle = '#e23cff';
+    c.lineWidth = 2.2;
+    c.shadowColor = '#e23cff';
+    c.shadowBlur = 12;
+    for (let k = 0; k < 14; k++) {
+      const ecke = [[200, 140], [1080, 140], [200, 520], [1080, 520]][k % 4];
+      const zx = 260 + rnd(k) * 760, zy = 180 + rnd(k + 9) * 300;
+      c.beginPath();
+      c.moveTo(ecke[0], ecke[1]);
+      const ex = ecke[0] + (zx - ecke[0]) * f, ey = ecke[1] + (zy - ecke[1]) * f;
+      c.quadraticCurveTo((ecke[0] + zx) / 2 + (rnd(k + 3) - 0.5) * 200, (ecke[1] + zy) / 2, ex, ey);
+      c.stroke();
+    }
+    c.shadowBlur = 0;
+  }
+  // Nach dem Riss: Netz über der Tafel
+  if (l >= 7.0) {
+    c.globalAlpha = tw(l, 7.0, 0.8);
+    c.strokeStyle = 'rgba(226,60,255,0.8)';
+    c.lineWidth = 1.4;
+    for (let k = 0; k < 16; k++) {
+      const w = (k / 16) * Math.PI * 2;
+      c.beginPath();
+      c.moveTo(640, 330);
+      c.lineTo(640 + Math.cos(w) * 520, 330 + Math.sin(w) * 260);
+      c.stroke();
+    }
+    for (let r = 1; r <= 5; r++) {
+      c.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        const w = (k / 16) * Math.PI * 2;
+        const x = 640 + Math.cos(w) * r * 100, y = 330 + Math.sin(w) * r * 50;
+        if (k) c.lineTo(x, y);
+        else c.moveTo(x, y);
+      }
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  s2.el.querySelector('#blitz2').style.opacity = l >= 7.0 ? 0.7 * (1 - tw(l, 7.0, 0.5)) : 0;
+  const h = s2.el.querySelector('#handy');
+  const hp = tw(l, 7.5, 0.7, E.back);
+  h.style.transform = `translateY(${-330 * hp}px) rotate(${(1 - hp) * -8}deg)`;
+  const bl = s2.el.querySelector('#robbyblase');
+  bl.style.opacity = tw(l, 7.9, 0.35);
+  bl.style.transform = `translateY(${(1 - tw(l, 7.9, 0.5, E.back)) * 12}px)`;
+  zeigeWoerter(s2z[0], l, 0.6, { proWort: 0.12, ende: 3.3 });
+  zeigeWoerter(s2z[1], l, 3.4, { proWort: 0.09, ende: 7.4 });
 };
 
-/* ---------- S3 Hyperia ---------- */
+/* ---------- S3 Achtzehn Stationen (Flug über die echte Karte) ---------- */
 const s3 = szene('s3', 22.2, 34.4);
-const INSELN = [
-  { id: 'quelle', x: 210, y: 540, w: 260, f: '#9b8cff', name: 'Quelle' },
-  { id: 'runenmark', x: 470, y: 330, w: 300, f: '#ff6b35', name: 'Runenmark' },
-  { id: 'kaskadia', x: 770, y: 450, w: 320, f: '#3fb0ff', name: 'Kaskadia' },
-  { id: 'funkenland', x: 1010, y: 230, w: 280, f: '#ffd166', name: 'Funkenland' },
-  { id: 'festgelaende', x: 1150, y: 560, w: 220, f: '#2ee59d', name: 'Festgelände' },
-];
-function inselSvg({ x, y, w, f }, i) {
-  const h = 70 + (i % 2) * 30;
-  const tuerme = Array.from({ length: 3 + (i % 3) }, (_, k) => `<rect x="${-w / 2 + 30 + k * (w - 60) / (3 + (i % 3))}" y="${-20 - 30 * rnd(i * 9 + k)}" width="${14 + 10 * rnd(k + i)}" height="${22 + 30 * rnd(i * 9 + k)}" fill="#1a1433" stroke="${f}" stroke-opacity="0.6" stroke-width="1.5"/>`).join('');
-  return `<g class="insel" id="insel-${i}" transform="translate(${x} ${y})">
-    <path d="M${-w / 2} 0 Q ${-w / 2 + 30} ${h * 0.8} 0 ${h} Q ${w / 2 - 30} ${h * 0.8} ${w / 2} 0 Z" fill="#17122c"/>
-    <path d="M${-w / 2 + 10} 4 Q ${-w / 2 + 40} ${h * 0.55} 0 ${h * 0.7} Q ${w / 2 - 40} ${h * 0.55} ${w / 2 - 10} 4 Z" fill="${f}" opacity="0.12"/>
-    ${tuerme}
-    <ellipse cx="0" cy="0" rx="${w / 2}" ry="16" fill="${f}" opacity="0.85"/>
-    <ellipse cx="0" cy="-3" rx="${w / 2 - 20}" ry="9" fill="#fff" opacity="0.18"/>
-  </g>`;
-}
-const bruecken = INSELN.slice(1).map((b, i) => { const a = INSELN[i]; return `<line class="bruecke" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ffc53d" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 14"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#fff" stroke-width="1" opacity="0.5"/>`; }).join('');
-s3.el.innerHTML = `<svg class="kulisse" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-  <defs><linearGradient id="himmel3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#09061c"/><stop offset="0.55" stop-color="#1b1440"/><stop offset="1" stop-color="#2a1a4a"/></linearGradient>
-  <linearGradient id="fall-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb0ff"/><stop offset="1" stop-color="#3fb0ff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="fall-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e23cff"/><stop offset="1" stop-color="#e23cff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="fall-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></linearGradient>
-  <radialGradient id="sonne3"><stop offset="0" stop-color="#ffc53d" stop-opacity="0.5"/><stop offset="1" stop-color="#ffc53d" stop-opacity="0"/></radialGradient></defs>
-  <rect width="1280" height="720" fill="url(#himmel3)"/>${sterne(140, 500)}
-  <circle cx="1010" cy="120" r="260" fill="url(#sonne3)" opacity="0.5"/>
-  <g id="faelle" opacity="0.85"><rect x="700" y="470" width="14" height="230" fill="url(#fall-b)"/><rect x="740" y="470" width="10" height="200" fill="url(#fall-m)"/><rect x="780" y="470" width="16" height="240" fill="url(#fall-g)"/><rect x="830" y="470" width="10" height="210" fill="url(#fall-b)"/><ellipse cx="760" cy="690" rx="120" ry="18" fill="#3fb0ff" opacity="0.25"/></g>
-  <g id="bruecken">${bruecken}</g>
-  ${INSELN.map(inselSvg).join('')}
-  <g id="funken3">${Array.from({ length: 46 }, (_, i) => `<circle cx="0" cy="0" r="${1.5 + 1.5 * rnd(i)}" fill="#ffc53d" opacity="0.8"/>`).join('')}</g>
-</svg><div class="vignette"></div><div class="koernung"></div>
-${INSELN.map((o) => `<span class="chip region" id="chip-${o.id}" style="--f:${o.f};left:${o.x - 70}px;top:${o.y - 70}px">${esc(o.name)}</span>`).join('')}`;
+s3.el.innerHTML = `<canvas class="kulisse" id="s3cv" width="1280" height="720"></canvas><div class="vignette"></div><div class="koernung"></div>`;
 const s3z = [
-  woerterZeile(s3.el, 'Jede Seite ein Ort.', { top: 50, mittel: true, maxWidth: 700 }),
-  woerterZeile(s3.el, 'Jeder Link eine Brücke aus Licht.', { top: 112, maxWidth: 700 }),
-  woerterZeile(s3.el, 'Jede Farbe ein Strahl aus Kaskadia.', { top: 160, maxWidth: 700, farbe: '#3fb0ff' }),
-  woerterZeile(s3.el, 'Jeder Funke ein Stück Leben.', { top: 208, maxWidth: 700, farbe: '#ffd166' }),
-  woerterZeile(s3.el, 'Was im Netz gebaut wird, wird hier zu Land.', { top: 50, mittel: true, maxWidth: 760, farbe: '#ffc53d' }),
+  woerterZeile(s3.el, 'Jede Seite ein Ort.', { top: 50, mittel: true, maxWidth: 760 }),
+  woerterZeile(s3.el, 'Jeder Link eine Brücke.', { top: 112, maxWidth: 760 }),
+  woerterZeile(s3.el, 'Achtzehn Stationen zwischen Bahnhof und Schule.', { top: 160, maxWidth: 760, farbe: '#ffc53d' }),
+  woerterZeile(s3.el, 'Jede hängt am Netz.', { top: 208, maxWidth: 760, farbe: '#3fb0ff' }),
+  woerterZeile(s3.el, 'Was im Netz passiert, passiert hier.', { top: 50, mittel: true, maxWidth: 760, farbe: '#ffc53d' }),
 ];
 ut(23.0, 25.2, 'Jede Seite ein Ort.');
-ut(25.2, 27.6, 'Jeder Link eine Brücke aus Licht.');
-ut(27.6, 29.8, 'Jede Farbe ein Strahl aus Kaskadia.');
-ut(29.8, 31.6, 'Jeder Funke ein Stück Leben.');
-ut(31.6, 34.2, 'Was im Netz gebaut wird, wird hier zu Land.');
+ut(25.2, 27.6, 'Jeder Link eine Brücke.');
+ut(27.6, 29.8, 'Achtzehn Stationen zwischen Bahnhof und Schule.');
+ut(29.8, 31.6, 'Jede hängt am Netz.');
+ut(31.6, 34.2, 'Was im Netz passiert, passiert hier.');
+let KARTE = null; // { detail: canvas, ox, oy, z, uebersicht: canvas, uz, stationen: [{x, y, name, nr}] }
+function kamera(c, cx, cy, zoom) {
+  // zeichnet die Detailkarte so, dass (cx, cy) in Metern in der Bildmitte liegt
+  const k = KARTE;
+  const s = zoom / k.z;
+  c.drawImage(k.detail, 640 - (cx - k.ox) * zoom, 360 - (cy - k.oy) * zoom, k.detail.width * s, k.detail.height * s);
+  return (x, y) => [640 + (x - cx) * zoom, 360 + (y - cy) * zoom];
+}
 s3.render = (l, T) => {
-  const k = s3.bild || s3.el.querySelector('svg');
-  const p = tw(l, 0, 12.2, E.lin);
-  k.style.transform = `scale(${1.1 - 0.1 * p}) translateX(${-30 + 30 * p}px)`;
-  s3.el.querySelectorAll('.insel').forEach((g, i) => {
-    const o = INSELN[i];
-    g.setAttribute('transform', `translate(${o.x} ${o.y + Math.sin(T * 0.7 + i * 1.3) * 6})`);
+  const c = s3.el.querySelector('#s3cv').getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#e7e0d2';
+  c.fillRect(0, 0, 1280, 720);
+  if (!KARTE) return;
+  const st = KARTE.stationen;
+  // Kamera folgt der Route: Station 1 → 18
+  const p = tw(l, 0.4, 10.6, E.inout) * (st.length - 1);
+  const i0 = Math.floor(p), i1 = Math.min(st.length - 1, i0 + 1), f = p - i0;
+  const cx = st[i0].x + (st[i1].x - st[i0].x) * f, cy = st[i0].y + (st[i1].y - st[i0].y) * f;
+  const zoom = 1.35 - 0.35 * Math.sin(Math.PI * tw(l, 0.4, 10.6, E.lin));
+  const w2b = kamera(c, cx, cy, zoom);
+  // goldene Route
+  c.strokeStyle = 'rgba(255,183,3,0.9)';
+  c.lineWidth = 5;
+  c.setLineDash([10, 9]);
+  c.lineDashOffset = -T * 30;
+  c.beginPath();
+  st.forEach((s, i) => {
+    if (i > p + 1) return;
+    const [x, y] = w2b(s.x, s.y);
+    if (i) c.lineTo(x, y);
+    else c.moveTo(x, y);
   });
-  s3.el.querySelectorAll('.bruecke').forEach((b) => b.setAttribute('stroke-dashoffset', -((T * 60) % 24)));
-  s3.el.querySelector('#bruecken').setAttribute('opacity', 0.35 + 0.65 * tw(l, 2.8, 1.2));
-  s3.el.querySelector('#faelle').setAttribute('opacity', 0.4 + 0.5 * tw(l, 5.2, 1.0));
-  s3.el.querySelectorAll('#funken3 circle').forEach((c, i) => {
-    const x = (rnd(i) * 1280 + T * (6 + 8 * rnd(i + 5))) % 1280;
-    const y = 720 - ((rnd(i + 3) * 720 + T * (18 + 22 * rnd(i + 9))) % 760);
-    c.setAttribute('cx', x);
-    c.setAttribute('cy', y);
-    c.setAttribute('opacity', (0.3 + 0.7 * Math.abs(Math.sin(T * 2 + i))) * (0.3 + 0.7 * tw(l, 7.4, 1.0)));
+  c.stroke();
+  c.setLineDash([]);
+  // Stationen leuchten auf, wenn die Kamera vorbeikommt
+  st.forEach((s, i) => {
+    const an = tw(l, 0.4 + (i / (st.length - 1)) * 10.6 - 0.4, 0.45, E.back);
+    if (an <= 0) return;
+    const [x, y] = w2b(s.x, s.y);
+    c.save();
+    c.globalAlpha = Math.min(1, an * 1.3);
+    c.fillStyle = 'rgba(255,197,61,0.35)';
+    c.beginPath();
+    c.arc(x, y, 26 * an, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffc53d';
+    c.strokeStyle = '#231c3a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(x, y, 15, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#1a1200';
+    c.font = "800 14px 'Unbounded Variable', sans-serif";
+    c.textAlign = 'center';
+    c.fillText(String(s.nr), x, y + 5);
+    const nah = Math.abs(i - p) < 1.3;
+    if (nah) {
+      c.font = "700 17px 'Unbounded Variable', sans-serif";
+      const w = c.measureText(s.name).width + 22;
+      c.fillStyle = 'rgba(26,18,0,0.85)';
+      c.beginPath();
+      c.roundRect(x - w / 2, y + 22, w, 30, 15);
+      c.fill();
+      c.fillStyle = '#ffc53d';
+      c.fillText(s.name, x, y + 43);
+    }
+    c.restore();
   });
-  [['quelle', 0.8], ['runenmark', 1.5], ['kaskadia', 5.4], ['funkenland', 7.6], ['festgelaende', 9.6]].forEach(([id, a]) => {
-    const c = s3.el.querySelector(`#chip-${id}`);
-    const q = tw(l, a, 0.5, E.back);
-    c.style.opacity = q;
-    c.style.transform = `translateY(${(1 - q) * 14}px)`;
-  });
+  // Die eigene Figur läuft mit
+  drawAvatar(c, STANDARD, { x: 640, y: 372, s: 1.1, dir: st[i1].x >= st[i0].x ? 'rechts' : 'links', frame: Math.floor(T * 9) % 4 });
   zeigeWoerter(s3z[0], l, 0.8, { proWort: 0.14, ende: 9.4 });
-  zeigeWoerter(s3z[1], l, 3.0, { proWort: 0.1, ende: 9.4 });
-  zeigeWoerter(s3z[2], l, 5.4, { proWort: 0.1, ende: 9.4 });
+  zeigeWoerter(s3z[1], l, 3.0, { proWort: 0.12, ende: 9.4 });
+  zeigeWoerter(s3z[2], l, 5.4, { proWort: 0.08, ende: 9.4 });
   zeigeWoerter(s3z[3], l, 7.6, { proWort: 0.12, ende: 9.4 });
-  zeigeWoerter(s3z[4], l, 9.6, { proWort: 0.12 });
+  zeigeWoerter(s3z[4], l, 9.6, { proWort: 0.1 });
 };
 
 /* ---------- S4 Seidra ---------- */
@@ -428,29 +511,85 @@ s4.el.innerHTML = `<div style="position:absolute;inset:0;background:radial-gradi
     <g id="schattenfaeden" stroke="#e23cff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.9">${Array.from({ length: 14 }, (_, i) => { const tx = 760 + rnd(i) * 470; const ty = 70 + rnd(i + 20) * 560; return `<path class="sf" d="M${SEIDRA_X} ${SEIDRA_Y - 40} Q ${(SEIDRA_X + tx) / 2} ${Math.min(SEIDRA_Y, ty) - 120 - 80 * rnd(i + 3)} ${tx} ${ty}"/>`; }).join('')}</g>
   </svg>
   <div id="seidra4" style="position:absolute;left:${SEIDRA_X - 150}px;top:${SEIDRA_Y - 150}px;width:300px;height:300px;display:grid;place-items:center;opacity:0"></div>
-  <div class="kartenbox" id="karte4" style="left:745px;top:70px;width:490px;height:560px;opacity:0"></div>
+  <div class="kartenbox" id="karte4" style="left:735px;top:60px;width:510px;height:510px;opacity:0;border-radius:18px;overflow:hidden"><canvas id="karte4cv" width="510" height="510"></canvas></div>
   <div class="blase spott" id="seidrablase" style="left:120px;top:440px;max-width:600px;font-size:22px"><span class="wer" style="color:#e23cff">Seidra · Spinnenkönigin</span>Noch ein Lehrling. Noch ein Knoten, den ich lösen werde. Komm ruhig näher.</div>
   <div class="gespinst-reihe" id="gespinste"></div>
   <div class="vignette"></div><div class="koernung"></div><div class="flash" id="rot" style="background:#ff4d6d"></div>`;
 const s4z = [
-  woerterZeile(s4.el, 'In der Tiefe erwacht Seidra, die Spinnenkönigin.', { top: 50, mittel: true, maxWidth: 640 }),
+  woerterZeile(s4.el, 'In der Tiefe des Netzes erwacht Seidra, die Spinnenkönigin.', { top: 50, mittel: true, maxWidth: 640 }),
   woerterZeile(s4.el, 'Einst die beste Weberin der Werkstatt, bis sie Fallen wob statt Brücken.', { top: 50, maxWidth: 640 }),
-  woerterZeile(s4.el, 'Jetzt spinnt sie das Schattennetz:', { top: 50, mittel: true, maxWidth: 640, farbe: '#e23cff' }),
-  woerterZeile(s4.el, 'Brücken reißen.', { top: 120, maxWidth: 640, farbe: '#ff4d6d' }),
-  woerterZeile(s4.el, 'Farben verblassen.', { top: 168, maxWidth: 640, farbe: '#9a93b8' }),
-  woerterZeile(s4.el, 'Funken erlöschen.', { top: 216, maxWidth: 640, farbe: '#8b84ad' }),
-  woerterZeile(s4.el, 'Neun Gespinste besetzen die Orte.', { top: 50, mittel: true, maxWidth: 640 }),
+  woerterZeile(s4.el, 'Jetzt legt sie ihr Netz über Heilbronn:', { top: 50, mittel: true, maxWidth: 640, farbe: '#e23cff' }),
+  woerterZeile(s4.el, 'Tafeln erlöschen.', { top: 160, maxWidth: 640, farbe: '#ff4d6d' }),
+  woerterZeile(s4.el, 'Seiten verschwinden.', { top: 208, maxWidth: 640, farbe: '#9a93b8' }),
+  woerterZeile(s4.el, 'Bahnen stehen still.', { top: 256, maxWidth: 640, farbe: '#8b84ad' }),
+  woerterZeile(s4.el, 'Neun Gespinste besetzen die Stationen.', { top: 50, mittel: true, maxWidth: 640 }),
 ];
-ut(34.6, 37.0, 'In der Tiefe erwacht Seidra, die Spinnenkönigin.');
+ut(34.6, 37.0, 'In der Tiefe des Netzes erwacht Seidra, die Spinnenkönigin.');
 ut(37.6, 40.4, 'Einst die beste Weberin der Werkstatt, bis sie Fallen wob statt Brücken.');
-ut(40.6, 42.4, 'Jetzt spinnt sie das Schattennetz:');
-ut(42.4, 45.2, 'Brücken reißen. Farben verblassen. Funken erlöschen.');
-ut(45.4, 47.6, 'Neun Gespinste besetzen die Orte.');
+ut(40.6, 42.4, 'Jetzt legt sie ihr Netz über Heilbronn:');
+ut(42.4, 45.2, 'Tafeln erlöschen. Seiten verschwinden. Bahnen stehen still.');
+ut(45.4, 47.6, 'Neun Gespinste besetzen die Stationen.');
 ut(47.8, 50.4, 'Seidra: Noch ein Lehrling. Noch ein Knoten, den ich lösen werde. Komm ruhig näher.');
-let karte4Orte = [];
-let karte4Gold = null;
-let karte4Namen = [];
 let gespinstZellen = [];
+function zeichneKarte4(l, T) {
+  const cv = s4.el.querySelector('#karte4cv');
+  if (!KARTE || !cv) return;
+  const c = cv.getContext('2d');
+  const k = KARTE;
+  // Ausschnitt um alle Stationen
+  const [x0, y0, x1, y1] = k.rahmen;
+  const sk = 510 / Math.max(x1 - x0, y1 - y0);
+  c.drawImage(k.uebersicht, x0 * k.uz, y0 * k.uz, (x1 - x0) * k.uz, (y1 - y0) * k.uz, 0, 0, (x1 - x0) * sk, (y1 - y0) * sk);
+  // Die Stadt wird dunkler, je weiter das Netz kommt
+  const netz = tw(l, 7.0, 4.0, E.inout);
+  c.fillStyle = `rgba(20,8,40,${0.55 * netz})`;
+  c.fillRect(0, 0, 510, 510);
+  const p2 = (x, y) => [(x - x0) * sk, (y - y0) * sk];
+  k.stationen.forEach((s, i) => {
+    const aus = tw(l, 7.0 + (17 - i) * 0.21, 0.35);
+    const [x, y] = p2(s.x, s.y);
+    c.fillStyle = aus > 0.5 ? '#3a1550' : '#ffc53d';
+    c.strokeStyle = aus > 0.5 ? '#e23cff' : '#231c3a';
+    c.lineWidth = 2;
+    c.globalAlpha = aus > 0 && aus < 1 ? (Math.floor(T * 20) % 2 ? 0.4 : 1) : 1;
+    c.beginPath();
+    c.arc(x, y, 9, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.globalAlpha = 1;
+    c.fillStyle = aus > 0.5 ? '#e23cff' : '#1a1200';
+    c.font = "800 9px 'Unbounded Variable', sans-serif";
+    c.textAlign = 'center';
+    c.fillText(String(s.nr), x, y + 3);
+  });
+  // Seidras Netz über der Stadt
+  if (netz > 0) {
+    c.save();
+    c.globalAlpha = netz;
+    c.strokeStyle = 'rgba(226,60,255,0.75)';
+    c.lineWidth = 1.2;
+    const [mx, my] = p2(k.stationen[17].x, k.stationen[17].y);
+    for (let a = 0; a < 18; a++) {
+      const w = (a / 18) * Math.PI * 2;
+      c.beginPath();
+      c.moveTo(mx, my);
+      c.lineTo(mx + Math.cos(w) * 700, my + Math.sin(w) * 700);
+      c.stroke();
+    }
+    for (let r = 1; r <= 8; r++) {
+      c.beginPath();
+      for (let a = 0; a <= 18; a++) {
+        const w = (a / 18) * Math.PI * 2;
+        const rr = r * 70 * (0.94 + 0.06 * rnd(a + r * 5));
+        const x = mx + Math.cos(w) * rr, y = my + Math.sin(w) * rr;
+        if (a) c.lineTo(x, y);
+        else c.moveTo(x, y);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+}
 const sfL = [];
 s4.render = (l, T) => {
   const auf = tw(l, 0.8, 1.6, E.inout);
@@ -478,19 +617,7 @@ s4.render = (l, T) => {
     p.style.strokeDashoffset = `${(sfL[i] || 2000) * (1 - q)}`;
     p.setAttribute('opacity', 0.9 * (l >= 6.4 ? 1 : 0));
   });
-  karte4Orte.forEach((o, i) => {
-    const aus = tw(l, 7.0 + (17 - i) * 0.21, 0.35);
-    const kreis = o.querySelector('.ort-kreis');
-    if (kreis) {
-      kreis.style.fill = aus > 0.5 ? '#3a1550' : '#ffc53d';
-      kreis.style.stroke = aus > 0.5 ? '#e23cff' : '#ffc53d';
-      kreis.style.opacity = 1 - 0.4 * aus + 0.4 * aus * (aus >= 1 ? 1 : Math.floor(T * 20) % 2);
-    }
-    const nr = o.querySelector('.ort-nr');
-    if (nr) nr.style.fill = aus > 0.5 ? '#e23cff' : '#1a1200';
-  });
-  karte4Namen.forEach((n, i) => (n.style.opacity = 1 - tw(l, 7.0 + (17 - i) * 0.21, 0.4)));
-  if (karte4Gold) karte4Gold.style.opacity = 0.95 * (1 - tw(l, 7.4, 3.6, E.lin));
+  zeichneKarte4(l, T);
   // Neun Gespinste
   gespinstZellen.forEach((z, i) => {
     const q = tw(l, 11.4 + i * 0.26, 0.4, E.back);
@@ -516,24 +643,29 @@ s5.el.innerHTML = `<svg class="kulisse" viewBox="0 0 1280 720" preserveAspectRat
   <defs><radialGradient id="tor5" cx="0.5" cy="0.45"><stop offset="0" stop-color="#fff2c8"/><stop offset="0.2" stop-color="#ffc53d" stop-opacity="0.9"/><stop offset="0.55" stop-color="#e23cff" stop-opacity="0.35"/><stop offset="1" stop-color="#07051a" stop-opacity="0"/></radialGradient>
   <linearGradient id="keller5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07051a"/><stop offset="1" stop-color="#15112b"/></linearGradient></defs>
   <rect width="1280" height="720" fill="url(#keller5)"/>
-  <g fill="none" stroke="#1f1838" stroke-width="1.2">${Array.from({ length: 14 }, (_, r) => Array.from({ length: 12 }, (_, c) => `<rect x="${(c * 110 + (r % 2) * 55) - 60}" y="${r * 52}" width="108" height="50"/>`).join('')).join('')}</g>
   <ellipse id="tor5e" cx="640" cy="300" rx="420" ry="260" fill="url(#tor5)" opacity="0.8"/>
   <g id="strahlen5" opacity="0.5">${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return `<path d="M640 300 L${640 + Math.cos(a) * 820} ${300 + Math.sin(a) * 820} L${640 + Math.cos(a + 0.08) * 820} ${300 + Math.sin(a + 0.08) * 820}Z" fill="#ffc53d" opacity="0.08"/>`; }).join('')}</g>
   <rect x="0" y="600" width="1280" height="120" fill="#0a0718"/>
-</svg><div class="vignette"></div>
+</svg><canvas class="kulisse" id="schule5" width="1280" height="720"></canvas><div class="vignette"></div>
 <div class="team" id="team"></div>
 <div class="blase lob" id="samblase5" style="left:0;right:0;margin:0 auto;top:548px;max-width:900px;text-align:center;font-size:26px"><span class="wer" style="color:#ffc53d">Sam · Meisterin der Werkstatt</span>„Ein Netz hält, wenn jeder Knoten hält. Du lernst Knoten, die Seidra nicht lösen kann.“</div>
 <div class="koernung"></div>`;
 const s5z = [
-  woerterZeile(s5.el, 'Die Werkstatt.', { top: 60, left: 0, mittel: true, align: 'center' }),
+  woerterZeile(s5.el, 'Die Werkstatt – an deiner Schule.', { top: 60, left: 0, mittel: true, align: 'center' }),
   woerterZeile(s5.el, 'Und du, der neue Lehrling.', { top: 120, left: 0, align: 'center', farbe: '#ffc53d' }),
 ];
-ut(50.8, 52.4, 'Die Werkstatt.');
+ut(50.8, 52.4, 'Die Werkstatt – an der Johann-Jakob-Widmann-Schule.');
 ut(52.4, 56.6, 'Sam, die Meisterin. Ayla, die Lichtweberin. Jonas, der Brückenbauer. Robby, der Funke.');
 ut(56.8, 58.4, 'Und du, der neue Lehrling.');
 ut(58.6, 62.4, 'Sam: Ein Netz hält, wenn jeder Knoten hält. Du lernst Knoten, die Seidra nicht lösen kann.');
 let mitglieder = [];
 s5.render = (l, T) => {
+  const sc = s5.el.querySelector('#schule5').getContext('2d');
+  sc.clearRect(0, 0, 1280, 720);
+  sc.save();
+  sc.globalAlpha = 0.4;
+  zeichneWahrzeichen(sc, 'jjws', 640, 735, 11, { t: T });
+  sc.restore();
   s5.el.querySelector('#strahlen5').setAttribute('transform', `rotate(${T * 6} 640 300)`);
   s5.el.querySelector('#tor5e').setAttribute('ry', 260 + 8 * Math.sin(T * 2));
   mitglieder.forEach((m, i) => {
@@ -559,12 +691,12 @@ const s6 = szene('s6', 62.2, 70.6);
 s6.el.innerHTML = `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%, #1c0f36, #07051a 70%)"></div>
   <svg class="kulisse" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">${sterne(60, 720)}${netzSvg(640, 360, 9, 18, 980, '#e23cff', { opacity: 0.22, id: 'netz6' })}</svg>
   <div class="titel" id="titel">SCHATTENNETZ</div>
-  <div class="untertitel" id="titelsub">ACHTZEHN ORTE · NEUN GESPINSTE · EINE KÖNIGIN</div>
-  <div class="kartenbox" id="karte6" style="left:420px;top:150px;width:440px;height:500px;opacity:0"></div>
+  <div class="untertitel" id="titelsub">HEILBRONN · ACHTZEHN STATIONEN · EINE KÖNIGIN</div>
+  <div class="kartenbox" id="karte6" style="left:380px;top:170px;width:470px;height:470px;opacity:0;border-radius:18px;overflow:hidden"><canvas id="karte6cv" width="470" height="470"></canvas></div>
   <div id="funken6"></div>
   <div class="vignette"></div><div class="koernung"></div><div class="flash" id="blitz6"></div>`;
 const s6z = [
-  woerterZeile(s6.el, 'Ort 1: Quellgrund.', { top: 300, left: 880, mittel: true, maxWidth: 360 }),
+  woerterZeile(s6.el, 'Station 1: Hauptbahnhof.', { top: 300, left: 880, mittel: true, maxWidth: 380 }),
   woerterZeile(s6.el, 'Los.', { top: 380, left: 880, gross: true, farbe: '#ffc53d' }),
 ];
 s6z[1].style.fontSize = '110px';
@@ -578,8 +710,8 @@ const FUNKEN6 = Array.from({ length: 64 }, (_, i) => {
   return { el, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 420, life: 1.1 + rnd(i + 7) * 0.7, magenta: i % 3 === 0 };
 });
 FUNKEN6.forEach((f) => { if (f.magenta) { f.el.style.background = '#e23cff'; f.el.style.boxShadow = '0 0 10px #e23cff'; } });
-ut(63.2, 66.4, 'SCHATTENNETZ – achtzehn Orte, neun Gespinste, eine Königin.');
-ut(67.0, 69.0, 'Ort 1: Quellgrund.');
+ut(63.2, 66.4, 'SCHATTENNETZ · Heilbronn – achtzehn Stationen, neun Gespinste, eine Königin.');
+ut(67.0, 69.0, 'Station 1: Hauptbahnhof.');
 ut(69.2, 70.4, 'Los.');
 s6.render = (l, T) => {
   const impact = l >= 0.8;
@@ -608,11 +740,58 @@ s6.render = (l, T) => {
   const kp = tw(l, 4.6, 0.8, E.back);
   kb.style.opacity = clamp(kp * 1.3);
   kb.style.transform = `translateX(${(1 - kp) * -60}px) scale(${0.8 + 0.2 * kp})`;
-  const pulsKreis = s6.el.querySelector('#karte6 .ort-puls');
-  if (pulsKreis) { const q = (T * 0.8) % 1; pulsKreis.style.transform = `scale(${0.6 + 0.9 * q})`; pulsKreis.style.opacity = 0.7 * (1 - q); }
+  zeichneKarte6(T);
   zeigeWoerter(s6z[0], l, 4.9, { proWort: 0.16 });
   zeigeWoerter(s6z[1], l, 7.0, { dur: 0.45 });
 };
+
+function zeichneKarte6(T) {
+  const cv = s6.el.querySelector('#karte6cv');
+  if (!KARTE || !cv) return;
+  const c = cv.getContext('2d');
+  const k = KARTE;
+  const [x0, y0, x1, y1] = k.rahmen;
+  const sk = 470 / Math.max(x1 - x0, y1 - y0);
+  c.drawImage(k.uebersicht, x0 * k.uz, y0 * k.uz, (x1 - x0) * k.uz, (y1 - y0) * k.uz, 0, 0, (x1 - x0) * sk, (y1 - y0) * sk);
+  c.fillStyle = 'rgba(30,12,60,0.35)';
+  c.fillRect(0, 0, 470, 470);
+  const p2 = (x, y) => [(x - x0) * sk, (y - y0) * sk];
+  c.strokeStyle = '#ffb703';
+  c.lineWidth = 3;
+  c.setLineDash([8, 7]);
+  c.lineDashOffset = -T * 24;
+  c.beginPath();
+  k.stationen.forEach((s, i) => {
+    const [x, y] = p2(s.x, s.y);
+    if (i) c.lineTo(x, y);
+    else c.moveTo(x, y);
+  });
+  c.stroke();
+  c.setLineDash([]);
+  k.stationen.forEach((s, i) => {
+    const [x, y] = p2(s.x, s.y);
+    c.fillStyle = i === 0 ? '#ff6b35' : '#3a1550';
+    c.strokeStyle = i === 0 ? '#fff' : '#e23cff';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x, y, i === 0 ? 11 : 8, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    if (i === 0) {
+      const q = (T * 0.8) % 1;
+      c.strokeStyle = `rgba(255,107,53,${1 - q})`;
+      c.beginPath();
+      c.arc(x, y, 12 + q * 26, 0, Math.PI * 2);
+      c.stroke();
+    }
+  });
+  const [sx, sy] = p2(k.stationen[17].x, k.stationen[17].y);
+  c.font = "700 12px 'Unbounded Variable', sans-serif";
+  c.fillStyle = '#ffc53d';
+  c.fillText('JJWS', sx + 12, sy - 8);
+  const [hx, hy] = p2(k.stationen[0].x, k.stationen[0].y);
+  c.fillText('Hbf', hx - 34, hy + 22);
+}
 
 /* ---------- S7 Logo ---------- */
 const s7 = szene('s7', 70.0, DAUER);
@@ -635,18 +814,24 @@ const bereit = (async () => {
     fetch('/public/figuren/manifest.json').then((r) => (r.ok ? r.json() : { bilder: [] })).catch(() => ({ bilder: [] })),
   ]);
   manifest = new Set(mani.bilder || []);
-  // S2 Sam, S4 Seidra
-  s2.el.querySelector('#sam2').innerHTML = figurHtml('sam', 'neutral', 150);
   s4.el.querySelector('#seidra4').innerHTML = figurHtml('seidra', 'action', 250);
-  // S4: Karte, auf der noch alles leuchtet
-  const alleFrei = new Map(welt.orte.map((o) => [o.chapter, { befreit: true }]));
-  const k4 = s4.el.querySelector('#karte4');
-  k4.innerHTML = karteSvg(welt.orte, welt.regionen, alleFrei);
-  karte4Orte = [...k4.querySelectorAll('.ort')];
-  k4.querySelectorAll('.ort-name').forEach((n) => n.remove()); // Namen wären hier nur Gewimmel
-  karte4Namen = [];
-  karte4Gold = k4.querySelectorAll('svg > path')[1] || null;
-  k4.querySelectorAll('.ort-kreis').forEach((c) => (c.style.transition = 'none'));
+  // Echte Karte von Heilbronn (OpenStreetMap) vorrendern
+  const [W, hn] = await Promise.all([ladeWelt('/public/heilbronn/karte.json'), fetch('/public/content/story/heilbronn.json').then((r) => r.json())]);
+  const E2 = W.meta.einheit;
+  const stationen = hn.stationen.map((x) => ({ x: x.pos[0] * E2, y: x.pos[1] * E2, name: x.name, nr: x.nr }));
+  const rand = 120;
+  const rahmen = [Math.min(...stationen.map((x) => x.x)) - rand, Math.min(...stationen.map((x) => x.y)) - rand, Math.max(...stationen.map((x) => x.x)) + rand, Math.max(...stationen.map((x) => x.y)) + rand];
+  const zD = 1.35;
+  const detail = document.createElement('canvas');
+  detail.width = Math.round((rahmen[2] - rahmen[0] + 600) * zD);
+  detail.height = Math.round((rahmen[3] - rahmen[1] + 400) * zD);
+  zeichneBoden(W, detail.getContext('2d'), rahmen[0] - 300, rahmen[1] - 200, detail.width, detail.height, zD);
+  const uz = 0.6;
+  const uebersicht = document.createElement('canvas');
+  uebersicht.width = Math.round(W.breite * uz);
+  uebersicht.height = Math.round(W.hoehe * uz);
+  zeichneBoden(W, uebersicht.getContext('2d'), 0, 0, uebersicht.width, uebersicht.height, uz, { details: false });
+  KARTE = { detail, ox: rahmen[0] - 300, oy: rahmen[1] - 200, z: zD, uebersicht, uz, stationen, rahmen };
   // S4: neun Gespinste
   const reihe = s4.el.querySelector('#gespinste');
   gespinstZellen = GESPINSTE.map((id) => {
@@ -673,16 +858,13 @@ const bereit = (async () => {
   });
   const du = document.createElement('div');
   du.className = 'mitglied';
-  du.innerHTML = `<div class="bild"><div class="du-rahmen"><span id="du-frage">?</span><span id="du-funke" style="position:absolute;inset:0;display:grid;place-items:center;opacity:0">${sigilSvg('funke', { groesse: 120, klasse: 'sigil-gross' })}</span></div></div><strong>Du</strong><span class="rolle">Lehrling · Ort 1</span>`;
+  du.innerHTML = `<div class="bild"><div class="du-rahmen"><span id="du-frage">?</span><span id="du-funke" style="position:absolute;inset:0;display:grid;place-items:center;opacity:0">${sigilSvg('funke', { groesse: 120, klasse: 'sigil-gross' })}</span></div></div><strong>Du</strong><span class="rolle">Lehrling · Station 1</span>`;
   team.appendChild(du);
   mitglieder.push(du);
-  // S6: Karte mit Ort 1 als Ziel
-  const start = new Map([[welt.orte[0].chapter, { jetzt: true, frei: true }]]);
-  s6.el.querySelector('#karte6').innerHTML = karteSvg(welt.orte, welt.regionen, start);
   // Fadenlängen für S4
   s4.el.querySelectorAll('.sf').forEach((p, i) => (sfL[i] = p.getTotalLength()));
   // Gezeichnete Hintergründe, wenn vorhanden
-  await Promise.all([hintergrund(s1, 1), hintergrund(s2, 2), hintergrund(s3, 3), hintergrund(s4, 4), hintergrund(s5, 5), hintergrund(s6, 6)]);
+  await Promise.all([hintergrund(s5, 5), hintergrund(s6, 6)]);
   await document.fonts.ready;
   const bilder = [...document.images].filter((i) => !i.complete);
   await Promise.all(bilder.map((i) => new Promise((r) => { i.onload = r; i.onerror = r; })));

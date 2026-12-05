@@ -1,6 +1,6 @@
 {
   "titel": "SCHATTENNETZ",
-  "untertitel": "Hyperia · Achtzehn Orte unter dem Netz",
+  "untertitel": "Heilbronn · Achtzehn Stationen unter dem Netz",
   "werkstatt": {
     "name": "Die Werkstatt",
     "ort": "Alte Weberei am Neckar, Heilbronn",
@@ -704,33 +704,33 @@
   "vorspann": [
     {
       "bild": 1,
-      "titel": "Die alte Weberei",
-      "text": "Heilbronn, die alte Weberei am Neckar. Mitternacht. Auf dem Gelände, wo FUNKEN steigen soll, brennt in einem Fenster Licht: die Werkstatt."
+      "titel": "Heilbronn, Hauptbahnhof",
+      "text": "Montag, 7:42 Uhr. Dein erster Tag an der Johann-Jakob-Widmann-Schule. Die Sonne geht über der Stadt auf, die Stadtbahn rollt an. Heilbronn wacht auf – und hängt, wie jede Stadt, am Netz."
     },
     {
       "bild": 2,
-      "titel": "Der Große Webstuhl",
-      "text": "Sam öffnet den Keller. Zwischen den Fäden des Großen Webstuhls öffnet sich ein Tor: Hyperia, das Reich, das aus dem Netz gewoben ist."
+      "titel": "Die Tafeln flackern",
+      "text": "Kaum stehst du auf dem Bahnhofsvorplatz, flackern die Anzeigetafeln. Magentafarbene Fäden kriechen über jeden Bildschirm: „Verbindung fehlgeschlagen“. In deinem Handy meldet sich Robby, der Funke aus Sams Werkstatt."
     },
     {
       "bild": 3,
-      "titel": "Hyperia",
-      "text": "Jede Seite ein Ort. Jeder Link eine Brücke aus Licht. Jede Farbe ein Strahl aus Kaskadia. Jeder Funke ein Stück Leben. Was im Netz gebaut wird, wird hier zu Land."
+      "titel": "Achtzehn Stationen",
+      "text": "Zwischen Bahnhof und Schule liegen achtzehn Orte: Neckarbogen, experimenta, Rathaus, Kilianskirche, Theater … Jede Seite ein Ort, jeder Link eine Brücke. Was im Netz passiert, passiert hier."
     },
     {
       "bild": 4,
       "titel": "Seidra",
-      "text": "In der Tiefe erwacht Seidra, die Spinnenkönigin. Einst die beste Weberin der Werkstatt, bis sie Fallen wob statt Brücken. Jetzt spinnt sie das Schattennetz: Brücken reißen, Farben verblassen, Funken erlöschen. Neun Gespinste besetzen die Orte."
+      "text": "In der Tiefe des Netzes erwacht Seidra, die Spinnenkönigin. Einst die beste Weberin der Werkstatt, bis sie Fallen wob statt Brücken. Jetzt legt sie ihr Netz über Heilbronn. Neun Gespinste besetzen die Stationen."
     },
     {
       "bild": 5,
       "titel": "Die Werkstatt",
-      "text": "Sam, die Meisterin. Ayla, die Lichtweberin. Jonas, der Brückenbauer. Robby, der Funke. Und du, der neue Lehrling. Sam: „Ein Netz hält, wenn jeder Knoten hält. Du lernst Knoten, die Seidra nicht lösen kann.“"
+      "text": "Sam, Ayla, Jonas und Robby sitzen in der Werkstatt an deiner Schule fest. Sam: „Ein Netz hält, wenn jeder Knoten hält. Du lernst Knoten, die Seidra nicht lösen kann.“"
     },
     {
       "bild": 6,
       "titel": "Schattennetz",
-      "text": "Achtzehn Orte. Neun Gespinste. Eine Königin. Ort 1: Quellgrund. Los."
+      "text": "Achtzehn Stationen. Neun Gespinste. Eine Königin. Und eine Figur, die du selbst gestaltest. Station 1: Hauptbahnhof. Los."
     }
   ]
 }

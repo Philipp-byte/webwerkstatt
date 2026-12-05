@@ -1,0 +1,91 @@
+# Die Spielwelt Heilbronn
+
+Stand: 05.12.2026. Auftrag (Philipp): „Eine richtig schöne Spielumgebung: Figuren selbst erstellen mit Outfit, mit der Figur durch Heilbronn laufen, Start am Hauptbahnhof, Ziel die Schule. Es soll aussehen wie Heilbronn, man soll Teile wiedererkennen. Stopps an coolen Sehenswürdigkeiten mit Aufgaben, einem Weg folgen, eine richtige Storyline.“
+
+## 1. Was die Lernenden erleben
+
+1. **Vorspann** (Video, 74 s): Morgen am Hauptbahnhof, die Anzeigetafel flackert, Robby meldet sich, Flug über das echte Heilbronn mit den 18 Stationen, Seidra legt das Schattennetz über die Stadt und die Stationen gehen aus. Danach stehen Sam, Ayla, Jonas und Robby vor der JJWS. Zum Schluss kommt der Titel „Heilbronn · Achtzehn Stationen · Eine Königin“.
+2. **Figur erstellen** (`#/figur`): Hautton, Augen, 10 Frisuren mit Haarfarbe, Oberteil, Hose, Schuhe, Kopf, Brille, Hals, Rücken und Hand, jeweils mit Farben. Die Vorschau dreht sich und läuft. Ein Würfel stellt eine Zufallsfigur zusammen, dazu kommt ein Name. 18 Teile sind gesperrt, das sind Belohnungen der Stationen, mit der Nummer der Station, an der es sie gibt.
+3. **Heilbronn** (`#/`, Startseite): Die Figur steht vor dem Hauptbahnhof. Robby, Sam und Co. erzählen den Prolog. Ein goldener Pfad zeigt den Weg zur aktuellen Station.
+   - **Laufen**: WASD/Pfeile, Shift zum Rennen, Tippen/Klicken zum Hinlaufen. Am Handy gibt es Tipp-zum-Laufen und zwei Finger zum Zoomen.
+   - Die Karte zeigt **echte Straßen, Gebäude, den Neckar, Brücken, Bahngleise, Stadtbahn, Parks und Bäume** aus OpenStreetMap.
+   - Passanten laufen, die Stadtbahn fährt, Gebäude haben Wände und Schatten. Die 18 Sehenswürdigkeiten sind als eigene Illustrationen gezeichnet.
+4. **Netzknoten**: Auf dem Weg liegen bis zu drei Knoten des Schattennetzes. Wer darüberläuft, löst eine kurze Wiederholungsaufgabe (Quiz, Lücke oder Fehlersuche aus dem Pool, fällige Leitner-Fragen zuerst). Das gibt XP, das Gespinst spottet und die Verbündeten loben.
+5. **Station erreichen** (Taste E oder Antippen):
+   - Zuerst kommt die Ankunftsszene: Das Gespinst des Kapitels hält die Station besetzt.
+   - Dann öffnet sich das Stationsfenster. Es zeigt ein Foto mit Bildnachweis, sobald eins da ist, sonst das generierte Ortsbild. Dazu kommen ein echter Fakt über den Ort, der Weg (Lektionen, Hinterhalte, Duell) und die Belohnung.
+   - Von dort geht es in die Lektionen.
+6. **Station befreien**: Wer das Duell gewinnt (≥ 80 %), sieht beim Zurückkommen in die Stadt die Befreiungsszene. Die Station leuchtet, das Outfit-Teil wird freigeschaltet (z. B. Schaffnermütze am Hauptbahnhof) und das Ziel springt auf die nächste Station.
+7. **Stadtplan** (🗺): Übersicht mit allen Stationen und dem Weg. Zu befreiten Stationen kann man direkt reisen.
+8. **Finale** an der JJWS (Station 18): die Funkenkrone und der Abschied von Seidra.
+
+## 2. Die 18 Stationen
+
+| Nr | Station | Kapitel-Region | Belohnung |
+|---|---|---|---|
+| 1 | Hauptbahnhof | Ankunft | Schaffnermütze |
+| 2 | Neckarbogen | Ankunft | Blumenkranz |
+| 3 | Bildungscampus | Ankunft | Campus-Hoodie |
+| 4 | Hagenbucher | Neckar & Markt | Latzhose |
+| 5 | Friedrich-Ebert-Brücke | Neckar & Markt | Brückenschal |
+| 6 | experimenta | Neckar & Markt | Laborbrille |
+| 7 | Bollwerksturm | Neckar & Markt | Turmhelm |
+| 8 | Käthchenhaus | Altstadt | Erkerweste |
+| 9 | Rathaus mit Kunstuhr | Altstadt | Zylinder |
+| 10 | Kilianskirche | Altstadt | Männle-Fahne |
+| 11 | Deutschhof | Altstadt | Ordensumhang |
+| 12 | Götzenturm | Altstadt | Eiserne Hand |
+| 13 | Hafenmarktturm | An der Allee | Kutte |
+| 14 | Kunsthalle Vogelmann | An der Allee | Barett |
+| 15 | Harmonie | An der Allee | Fliege |
+| 16 | Haltestelle Theater (Stadtbahn) | An der Allee | Kopfhörer |
+| 17 | Theater Heilbronn | An der Allee | Glitzerjacke |
+| 18 | Johann-Jakob-Widmann-Schule | Die Schule | Funkenkrone |
+
+Texte (Ankunft, Befreiung, Fakt, Position) stehen in `public/content/story/heilbronn.json`. Der Validator prüft unter anderem:
+
+- Reihenfolge der Stationen
+- Positionen innerhalb der Karte
+- Sprecher
+- Belohnungen im Katalog
+- Regionen
+
+## 3. Warum OpenStreetMap statt Google Maps
+
+Google Maps und Street View dürfen laut Nutzungsbedingungen nicht als Grafik in eine eigene App übernommen werden. Kartenkacheln oder Screenshots ins Spiel zu kopieren, wäre ein Lizenzverstoß. Deshalb baut das Spiel die Stadt selbst aus **OpenStreetMap-Daten** (ODbL 1.0). Das sind dieselben Straßen und Gebäudeumrisse, aber frei nutzbar mit Namensnennung („© OpenStreetMap-Mitwirkende“, steht unten rechts in der Stadt).
+
+Fotos der Sehenswürdigkeiten kommen von **Wikimedia Commons**, nur mit freier Lizenz (CC BY, CC BY-SA, CC0 oder gemeinfrei), jeweils mit Autor und Lizenz im Stationsfenster.
+
+## 4. Technik
+
+| Teil | Datei | Inhalt |
+|---|---|---|
+| Kartendaten | `scripts/heilbronn/osm-laden.sh` | lädt 16 OSM-Kacheln (lon 9,1985–9,2335, lat 49,1355–49,1585) über die offizielle OSM-API |
+| | `scripts/heilbronn/karte-bauen.py` | projiziert auf Meter (0,5-m-Raster), vereinfacht (Douglas-Peucker, Kreuzungen bleiben), klassifiziert Gebäude/Straßen/Flächen/Wasser/Gleise/Bäume. Ergebnis: `public/heilbronn/karte.json` (≈ 670 KB, 240 KB gzip, 2,5 × 2,6 km) |
+| Welt | `src/stadt/welt.js` | Laden, Raster für Kollision (Gebäude, Wasser außer auf Brücken), Wegenetz aus den Straßen, A*-Wegsuche |
+| Zeichnen | `src/stadt/render.js` | Boden in 512-px-Kacheln mit LRU-Cache und fünf Zoomstufen: Straßen mit Rand, Gebäude mit Wänden und Schatten, Wasser, Gleise, Bäume |
+| Wahrzeichen | `src/stadt/wahrzeichen.js` | 18 gezeichnete Sehenswürdigkeiten, grau unter dem Netz und farbig nach der Befreiung |
+| Figuren | `src/stadt/avatar.js` | Katalog der Outfit-Teile, Paletten, Zeichnen in vier Richtungen mit Laufanimation, Passanten, NPCs |
+| Ansicht Stadt | `src/views/stadt-view.js` | Spielschleife, Steuerung, HUD, Minikarte, Dialoge, Stationsfenster, Netzknoten, Stadtplan |
+| Ansicht Figur | `src/views/figur-view.js` | Garderobe |
+| Spielstand | `src/store.js` | `avatar`, `stadt` (Position, gesehene Szenen, befreite Stationen, Belohnungen, Schritte, Knoten) |
+
+Die Karte neu bauen (z. B. wenn sich OSM ändert):
+
+```
+npm run karte:osm     # = sh scripts/heilbronn/osm-laden.sh /tmp/heilbronn-osm (braucht api.openstreetmap.org)
+npm run karte         # = python3 scripts/heilbronn/karte-bauen.py /tmp/heilbronn-osm/tiles
+```
+
+Die bisherige Karte von Hyperia bleibt als Stationsübersicht erhalten (`#/uebersicht`).
+
+## 5. Offene Punkte
+
+- **Fotos:** Die Suche auf Wikimedia Commons lief in der Cloud-Sitzung fast nur in Ratenbegrenzungen (HTTP 429). Es gibt also noch keine Fotodatei im Repo. Bis dahin zeigt das Stationsfenster das generierte Ortsbild, falls vorhanden, sonst nur Text. Format für Fotos: `public/heilbronn/fotos/<id>.jpg` plus Eintrag in `public/heilbronn/fotos.json`:
+
+  ```json
+  { "hbf": { "datei": "fotos/hbf.jpg", "autor": "…", "lizenz": "CC BY-SA 4.0", "quelle": "https://commons.wikimedia.org/wiki/File:…" } }
+  ```
+
+- **Fakten gegenlesen:** Die Fakten zu den Stationen (Baujahre, Geschichten wie das Käthchen, Götz von Berlichingen, die Kunstuhr) bitte einmal prüfen. Das gilt besonders für die Angaben zur JJWS.
+- **Schulposition:** Die JJWS steht an der Position aus OpenStreetMap. Falls Eingang oder Gebäude anders liegen, wird `pos` in `heilbronn.json` angepasst.

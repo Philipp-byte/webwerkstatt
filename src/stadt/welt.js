@@ -24,9 +24,9 @@ export const STRASSEN = [
 
 let weltPromise = null;
 
-export function ladeWelt() {
+export function ladeWelt(adresse = null) {
   if (!weltPromise) {
-    weltPromise = fetch(new URL('heilbronn/karte.json', document.baseURI))
+    weltPromise = fetch(adresse || new URL('heilbronn/karte.json', document.baseURI))
       .then((r) => {
         if (!r.ok) throw new Error('Karte fehlt');
         return r.json();

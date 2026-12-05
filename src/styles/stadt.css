@@ -27,6 +27,7 @@ body.stadt-aktiv .seitenfuss {
   display: block;
   outline: none;
   cursor: pointer;
+  touch-action: none; /* Zwei-Finger-Zoom übernimmt das Spiel */
 }
 
 /* Ziel oben links */
@@ -568,6 +569,9 @@ a.pw-zeile:hover {
     left: calc(50% + 50px);
     font-size: 0.82rem;
     padding: 10px 14px;
+    border-radius: 18px;
+    text-align: center;
+    line-height: 1.25;
   }
   .hud-hilfe {
     display: none;
@@ -803,4 +807,27 @@ a.pw-zeile:hover {
 }
 .knoten-aufgabe {
   margin: 0;
+}
+
+/* Ich: Figur als Profilbild */
+a.profil-bild {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--ink-2);
+}
+a.profil-bild img {
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 40%, #2a2150, #15112b 75%);
+}
+a.profil-bild small {
+  font-size: 0.75rem;
+}
+
+/* Touch-Geräte: keine Tastenhinweise */
+@media (pointer: coarse) {
+  .hud-aktion kbd {
+    display: none;
+  }
 }

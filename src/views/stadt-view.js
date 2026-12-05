@@ -31,6 +31,11 @@ const STATION_RADIUS = 16;
 const STUFEN = [1.2, 2, 3.2, 5, 8]; // Gerätepixel je Meter, in denen Kacheln gerendert werden
 
 let fotosCache = null;
+let manifestCache = null;
+async function ladeManifest() {
+  if (!manifestCache) manifestCache = fetch(new URL('figuren/manifest.json', document.baseURI)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  return manifestCache;
+}
 async function ladeFotos() {
   if (!fotosCache) fotosCache = fetch(new URL('heilbronn/fotos.json', document.baseURI)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return fotosCache;
@@ -57,7 +62,7 @@ export async function renderStadt(app) {
     return null;
   }
   app.innerHTML = '<p class="laden">Heilbronn lädt …</p>';
-  const [W, hn, kapitel, orte, figurenDaten, fotos] = await Promise.all([ladeWelt(), loadHeilbronn(), loadAlleKapitel(), alleOrte(), loadFiguren(), ladeFotos()]);
+  const [W, hn, kapitel, orte, figurenDaten, fotos, manifest] = await Promise.all([ladeWelt(), loadHeilbronn(), loadAlleKapitel(), alleOrte(), loadFiguren(), ladeFotos(), ladeManifest()]);
   const FIG = figurenDaten.figuren;
   const E = W.meta.einheit;
   document.body.classList.add('stadt-aktiv');
@@ -303,11 +308,44 @@ export async function renderStadt(app) {
 
   // Tippen/Klicken: hinlaufen (oder Station antippen)
   let zeigerStart = null;
+  // Zwei Finger: zoomen (Pinch)
+  const finger = new Map();
+  let pinchAbstand = 0;
+  const fingerAbstand = () => {
+    const [p, q] = [...finger.values()];
+    return Math.hypot(p.x - q.x, p.y - q.y);
+  };
   cv.addEventListener('pointerdown', (e) => {
-    zeigerStart = { x: e.clientX, y: e.clientY, zeit: performance.now() };
+    finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      cv.setPointerCapture(e.pointerId); // pointerup kommt auch außerhalb des Canvas an
+    } catch {
+      /* egal */
+    }
+    if (finger.size === 2) {
+      pinchAbstand = fingerAbstand();
+      zeigerStart = null;
+      return;
+    }
+    zeigerStart = finger.size === 1 ? { x: e.clientX, y: e.clientY, zeit: performance.now() } : null;
     cv.focus();
   });
+  cv.addEventListener('pointermove', (e) => {
+    if (!finger.has(e.pointerId)) return;
+    finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (finger.size === 2 && pinchAbstand > 0) {
+      const d = fingerAbstand();
+      if (d > 0) zoom(d / pinchAbstand);
+      pinchAbstand = d;
+    }
+  });
+  const fingerWeg = (e) => {
+    finger.delete(e.pointerId);
+    if (finger.size < 2) pinchAbstand = 0;
+  };
+  cv.addEventListener('pointercancel', fingerWeg);
   cv.addEventListener('pointerup', (e) => {
+    fingerWeg(e);
     if (!zeigerStart || dialogAktiv) return;
     const bew = Math.hypot(e.clientX - zeigerStart.x, e.clientY - zeigerStart.y);
     zeigerStart = null;
@@ -427,6 +465,9 @@ export async function renderStadt(app) {
     tasten.clear();
     const stat = status(st);
     const foto = fotos[st.id];
+    // Ohne Foto: gezeichnetes Bild der Station (Grafik-Pipeline), wenn vorhanden
+    const zustand = stat === 'befreit' ? 'frei' : 'netz';
+    const gezeichnet = !foto && manifest.orte?.[st.chapter]?.includes(zustand) ? new URL(`orte/${st.chapter}/${zustand}.webp`, document.baseURI).href : null;
     const g = FIG[st.gespinst];
     let wegHtml = '';
     let naechsteHref = null;
@@ -447,7 +488,7 @@ export async function renderStadt(app) {
     elPanel.innerHTML = `
       <div class="panel-karte" role="dialog" aria-label="Station ${st.nr}: ${escapeHtml(st.name)}">
         <button class="panel-zu" type="button" id="panel-zu" aria-label="Schließen">✕</button>
-        <div class="panel-foto">${foto ? `<img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(st.name)}"><span class="panel-nachweis">Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · Wikimedia Commons</span>` : `<div class="panel-foto-leer">${sigilSvg(stat === 'befreit' ? 'funke' : st.gespinst, { groesse: 96 })}</div>`}
+        <div class="panel-foto">${foto ? `<img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(st.name)}"><span class="panel-nachweis">Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · Wikimedia Commons</span>` : `${gezeichnet ? `<img src="${gezeichnet}" alt="${escapeHtml(st.name)}">` : `<div class="panel-foto-leer">${sigilSvg(stat === 'befreit' ? 'funke' : st.gespinst, { groesse: 96 })}</div>`}`}
           <span class="panel-nr">Station ${st.nr} / ${stationen.length}</span></div>
         <div class="panel-inhalt">
           <div class="panel-kopf"><div><span class="chip" style="--f:${st.ort?.regionFarbe || '#9b8cff'}">${escapeHtml(st.ort?.regionName || '')} · ${escapeHtml(st.art)}</span><h2>${escapeHtml(st.name)}</h2></div>
@@ -715,7 +756,7 @@ export async function renderStadt(app) {
       naheStation = nah;
       if (nah && !dialogAktiv) {
         const stat = status(nah);
-        elAktion.innerHTML = stat === 'gesperrt' ? `🕸️ ${escapeHtml(nah.name)} – noch unter dem Netz` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} Station ${nah.nr}: ${escapeHtml(nah.name)} betreten`;
+        elAktion.innerHTML = stat === 'gesperrt' ? `🕸️ ${escapeHtml(nah.name)} – noch unter dem Netz` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten`;
         elAktion.hidden = false;
         elAktion.classList.toggle('gesperrt', stat === 'gesperrt');
         if (stat === 'aktuell') sound.xp?.();
