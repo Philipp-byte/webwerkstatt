@@ -78,7 +78,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     buehne.innerHTML = `<section class="schritt auftritt hinterhalt-start">
       <div class="duell-buehne">${sigilSvg(stimme.gespinstId || 'knoten', { groesse: 110, klasse: 'sigil-gross', titel: gespinst.name })}
         <div><h3>${escapeHtml(gespinst.name)} ${escapeHtml(spiel.angriff)}.</h3>
-        <p>${escapeHtml(spiel.text)} <strong>${gesamt} Runden in ${spiel.zeit} Sekunden.</strong> ${istSturm ? 'Nur Aufgaben dieses Ortes, als Warm-up vor dem Duell.' : 'Aufgaben aus allen befreiten Orten, fällige zuerst.'}</p>
+        <p>${escapeHtml(spiel.text)} <strong>${gesamt} Runden in ${spiel.zeit} Sekunden.</strong> ${istSturm ? 'Nur Aufgaben dieser Station, als Warm-up vor dem Duell.' : 'Aufgaben aus allen befreiten Stationen, fällige zuerst.'}</p>
         <p style="color:var(--muted);font-size:0.9rem">Sterne: ab 40 % einer, ab 70 % zwei, ab 90 % drei. ${istKnoten && !schonGespielt ? `XP gibt es für diesen Hinterhalt einmal: ${XP.hinterhalt} + ${XP.hinterhaltStern} je Stern.` : 'Dieser Durchgang bringt Sterne und Rekorde, keine neuen XP.'}</p>
         <div class="schritt-buttons"><button class="btn btn-primaer btn-gross" type="button" id="los">Los →</button></div></div>
       </div></section>`;
@@ -213,9 +213,9 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
       ${erg.xp ? `<div class="abschluss-xp">+${erg.xp} XP</div>` : ''}
       ${verteidigt.length ? `<div class="merksaetze"><h3>🛡️ Das hast du verteidigt</h3><ul>${verteidigt.map((k) => `<li><b>${escapeHtml(k.titel)}:</b> ${escapeHtml(k.merke || k.kurz || '')} <button class="btn btn-geist btn-klein nachlesen-konzept" type="button" data-id="${escapeHtml(k.id)}">📖</button></li>`).join('')}</ul></div>` : ''}
       <div class="abschluss-buttons">
-        ${naechsteLektion ? `<a class="btn btn-primaer" href="#/lektion/${chapterId}/${naechsteLektion}">Weiter im Ort →</a>` : istSturm ? `<a class="btn btn-primaer" href="#/duell/${chapterId}">Zum Duell →</a>` : ''}
+        ${naechsteLektion ? `<a class="btn btn-primaer" href="#/lektion/${chapterId}/${naechsteLektion}">Weiter an der Station →</a>` : istSturm ? `<a class="btn btn-primaer" href="#/duell/${chapterId}">Zum Duell →</a>` : ''}
         <a class="btn btn-sekundaer" href="#/hinterhalt/${chapterId}/${spiel.id}${knotenId ? `/${knotenId}` : ''}" onclick="setTimeout(()=>location.reload(),0)">Nochmal</a>
-        <a class="btn btn-geist" href="#/ort/${chapterId}">Zum Ort</a>
+        <a class="btn btn-geist" href="#/ort/${chapterId}">Zur Station</a>
       </div>
     </section>`;
     buehne.querySelectorAll('.nachlesen-konzept').forEach((b) => b.addEventListener('click', () => oeffneNachschlagen({ tab: 'spickzettel', fokus: b.dataset.id, konzeptIds: [b.dataset.id] })));
@@ -244,7 +244,7 @@ async function auswahl(app, kapitel, ort, gespinst) {
     <div class="auftritt">
       <a class="zurueck" href="#/ort/${kapitel.id}">← ${escapeHtml(ort?.name || kapitel.title)}</a>
       <h1 style="margin-top:0.5rem">🕸 Hinterhalte</h1>
-      <p style="color:var(--ink-2);max-width:60ch">Fünf kurze Spiele gegen die Uhr, mit Aufgaben aus allen befreiten Orten. Fällige Wiederholungen kommen zuerst. Jederzeit, so oft du willst.</p>
+      <p style="color:var(--ink-2);max-width:60ch">Fünf kurze Spiele gegen die Uhr, mit Aufgaben aus allen befreiten Stationen. Fällige Wiederholungen kommen zuerst. Jederzeit, so oft du willst.</p>
       <div class="backstage-grid">
         ${SPIELE.map((sp) => `<div class="karte spiel-karte">
           <div class="icon">${sp.icon}</div>

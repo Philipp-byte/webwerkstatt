@@ -17,7 +17,7 @@ export async function renderOrt(app, chapterId) {
   const index = alle.findIndex((k) => k.id === chapterId);
   const frei = kapitelFrei(index, alle);
   if (!ort) {
-    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Heilbronn</a><div class="karte gesperrt-karte"><p>Diesen Ort gibt es nicht.</p></div></div>`;
+    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Heilbronn</a><div class="karte gesperrt-karte"><p>Diese Station gibt es nicht.</p></div></div>`;
     return;
   }
 
@@ -26,7 +26,7 @@ export async function renderOrt(app, chapterId) {
     const vorherOrt = welt.orte.find((o) => o.chapter === vorher?.id);
     app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Heilbronn</a>
       <div class="karte gesperrt-karte">${sigilSvg(ort.gespinst, { groesse: 72 })}<h2>🕸 ${escapeHtml(ort.name)} liegt unter dem Netz</h2>
-      <p>Erst wenn ${escapeHtml(vorherOrt?.name || 'der Ort davor')} befreit ist, öffnet sich der Weg hierher.</p>
+      <p>Erst wenn ${escapeHtml(vorherOrt?.name || 'die Station davor')} befreit ist, öffnet sich der Weg hierher.</p>
       ${vorher ? `<a class="btn btn-sekundaer" href="#/ort/${vorher.id}">Zu ${escapeHtml(vorherOrt?.name || vorher.title)}</a>` : ''}</div></div>`;
     return;
   }
@@ -67,9 +67,9 @@ export async function renderOrt(app, chapterId) {
 
   const befreitHtml = stand.abgenommen
     ? `<div class="karte ort-befreit">
-        <div class="ort-befreit-kopf">${sigilSvg('funke', { groesse: 48 })}<div><span class="chip chip-gold">Ort befreit</span><h2>${escapeHtml(ort.name)} leuchtet</h2></div></div>
+        <div class="ort-befreit-kopf">${sigilSvg('funke', { groesse: 48 })}<div><span class="chip chip-gold">Station befreit</span><h2>${escapeHtml(ort.name)} leuchtet</h2></div></div>
         ${ort.befreit ? blaseHtml(ort.befreit.wer, ort.befreit.text, { art: 'rede' }) : ''}
-        <div class="ort-regel"><div class="schritt-art">📜 Die Regel dieses Ortes</div><p>${escapeHtml(ort.regel)}</p>${ort.beispiel ? `<pre class="codeblock lang-${escapeHtml(ort.sprache || 'text')}"><code>${escapeHtml(ort.beispiel)}</code></pre>` : ''}</div>
+        <div class="ort-regel"><div class="schritt-art">📜 Die Regel dieser Station</div><p>${escapeHtml(ort.regel)}</p>${ort.beispiel ? `<pre class="codeblock lang-${escapeHtml(ort.sprache || 'text')}"><code>${escapeHtml(ort.beispiel)}</code></pre>` : ''}</div>
       </div>`
     : '';
 

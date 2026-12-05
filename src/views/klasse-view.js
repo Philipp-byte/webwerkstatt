@@ -73,7 +73,7 @@ export async function renderKlasse(app) {
       <p style="color:var(--muted);font-size:0.9rem">Neue Accounts bekommen ein Pseudonym und ein Startpasswort. Die Liste erscheint einmal zum Drucken; danach siehst du nur noch die Pseudonyme. Welches Pseudonym zu wem gehört, bleibt auf deiner gedruckten Liste.</p>
       <div id="neu-liste"></div>
       <table class="bericht-tabelle klasse-tabelle">
-        <thead><tr><th>Pseudonym</th><th>Orte</th><th>Lektionen</th><th>Sterne</th><th>XP</th><th>Zuletzt aktiv</th><th></th></tr></thead>
+        <thead><tr><th>Pseudonym</th><th>Stationen</th><th>Lektionen</th><th>Sterne</th><th>XP</th><th>Zuletzt aktiv</th><th></th></tr></thead>
         <tbody>${fortschritt.map((sch) => `<tr><td><strong>${escapeHtml(sch.pseudonym)}</strong></td><td>${sch.orte} / ${orte.length}</td><td>${sch.lektionen}</td><td>${sch.sterne}</td><td>${sch.xp}</td><td>${datum(sch.zuletzt)}</td><td><button class="btn btn-geist btn-klein reset" type="button" data-id="${sch.id}" title="Neues Startpasswort">🔑</button></td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">Noch keine Accounts.</td></tr>'}</tbody>
       </table>`;
     detail.querySelector('#accounts').addEventListener('submit', async (e) => {

@@ -59,7 +59,7 @@ export async function renderSpickzettel(app) {
             ${liste.map((k) => {
               if (gelernt(k.id)) return `<div class="konzept-zelle ${sicher(k.id) ? 'sicher' : ''}">${konzeptKarteHtml(k)}${sicher(k.id) ? '<span class="konzept-status">✔ sitzt</span>' : '<span class="konzept-status">gelernt</span>'}</div>`;
               const e = einfuehrung[k.id];
-              return `<div class="konzept-zelle gesperrt"><article class="konzept-karte" style="--farbe:${b.farbe}"><div class="konzept-kopf"><span class="chip">🔒</span><h4>${escapeHtml(k.titel)}</h4></div><p class="nachschlagen-leer">${e ? `Kommt in Ort ${e.runde} · <a href="#/kapitel/${e.kapitel.id}">${escapeHtml(e.kapitel.title)}</a>, Lektion „${escapeHtml(e.titel)}“.` : 'Wird in einer späteren Runde eingeführt.'}</p></article></div>`;
+              return `<div class="konzept-zelle gesperrt"><article class="konzept-karte" style="--farbe:${b.farbe}"><div class="konzept-kopf"><span class="chip">🔒</span><h4>${escapeHtml(k.titel)}</h4></div><p class="nachschlagen-leer">${e ? `Kommt an Station ${e.runde} · <a href="#/kapitel/${e.kapitel.id}">${escapeHtml(e.kapitel.title)}</a>, Lektion „${escapeHtml(e.titel)}“.` : 'Wird in einer späteren Runde eingeführt.'}</p></article></div>`;
             }).join('')}
           </div>
         </section>`;

@@ -98,7 +98,7 @@ export async function renderIch(app) {
       <div class="sektion karte">
         <h2>🕯 Befreite Stationen <span class="chip">${befreit.length} / ${orte.length}</span></h2>
         <div class="orte-sigille">${orte.map((o) => `<span class="ort-sigil ${s.boss[o.chapter]?.passed ? 'frei' : ''}" title="${escapeHtml(o.name)} · ${escapeHtml(o.gespinstName)}">${sigilSvg(s.boss[o.chapter]?.passed ? 'funke' : o.gespinst, { groesse: 40, titel: o.name })}<small>${o.nr}</small></span>`).join('')}</div>
-        <p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0 0">Die Regel jedes befreiten Ortes steht auf seiner Seite und in jeder Aufgabe unter „Nachlesen“.</p>
+        <p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0 0">Die Regel jeder befreiten Station steht auf ihrer Seite und in jeder Aufgabe unter „Nachlesen“.</p>
       </div>
 
       <div class="sektion karte">

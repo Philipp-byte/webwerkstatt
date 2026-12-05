@@ -35,7 +35,7 @@ export async function renderKarte(app) {
       <div>
         <span class="chip chip-gold">Heilbronn ist frei</span>
         <h2>Das Funkenfest kann beginnen.</h2>
-        <p>Alle achtzehn Orte leuchten. Seidra ist in der Tiefe. Zeig allen deine Website.</p>
+        <p>Alle achtzehn Stationen leuchten. Seidra ist in der Tiefe. Zeig allen deine Website.</p>
         <a class="btn btn-primaer" href="#/showtime">Zur Showtime →</a>
       </div></div>`;
   } else if (schritt) {
@@ -53,7 +53,7 @@ export async function renderKarte(app) {
     weiterHtml = `<div class="karte weiter-karte">
       ${sigilSvg(ort.gespinst, { groesse: 72, titel: ort.gespinstName })}
       <div>
-        <span class="chip chip-gespinst">Ort ${ort.nr} · ${escapeHtml(ort.name)} · ${escapeHtml(ort.regionName)}</span>
+        <span class="chip chip-gespinst">Station ${ort.nr} · ${escapeHtml(ort.name)} · ${escapeHtml(ort.regionName)}</span>
         <h2>${escapeHtml(titel)}</h2>
         <p>${unter}</p>
         ${erstesMal && zitat ? `<div class="gespinst-zeile">${escapeHtml(ort.gespinstName.toUpperCase())} › „${escapeHtml(zitat)}“</div>` : ''}
@@ -101,14 +101,14 @@ export async function renderKarte(app) {
           ${seidra ? `<div class="seidra-auftritt" id="seidra">${blaseHtml('seidra', seidra.text, { art: 'spott' })}<button class="btn btn-geist btn-klein" type="button" id="seidra-weg">Weiter ohne sie</button></div>` : ''}
           <div class="orte-liste">${regionHtml}</div>
           <div class="schnellzugriff">
-            <a class="schnell-karte" href="#/projekt"><span class="icon">🌐</span><span><strong>Deine Website</strong><small>Die FUNKEN-Seite wächst mit jedem Ort</small></span></a>
+            <a class="schnell-karte" href="#/projekt"><span class="icon">🌐</span><span><strong>Deine Website</strong><small>Die FUNKEN-Seite wächst mit jeder Station</small></span></a>
             <a class="schnell-karte" href="#/spickzettel"><span class="icon">📖</span><span><strong>Spickzettel</strong><small>Alle Regeln als Karten</small></span></a>
           </div>
         </div>
         <div class="karte karte-hyperia">
           <h3>Stationen · ${befreit} von ${kapitel.length} befreit</h3>
           ${karteSvg(orte, welt.regionen, staende)}
-          <div class="stand">${alleFrei ? 'Das Netz ist zerrissen. Heilbronn leuchtet.' : 'Jeder befreite Ort leuchtet. Das Netz zieht sich zurück.'}</div>
+          <div class="stand">${alleFrei ? 'Das Netz ist zerrissen. Heilbronn leuchtet.' : 'Jede befreite Station leuchtet. Das Netz zieht sich zurück.'}</div>
         </div>
       </div>
     </div>`;

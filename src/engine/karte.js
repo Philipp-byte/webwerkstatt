@@ -71,7 +71,7 @@ export function karteSvg(orte, regionen, staende, { klein = false } = {}) {
       } else {
         kern = `<circle cx="${x}" cy="${y}" r="${r}" class="ort-kreis"/><text x="${x}" y="${y + (st.jetzt ? 4.5 : 3.6)}" text-anchor="middle" class="ort-nr" font-size="${st.jetzt ? 12 : 10}">${o.nr}</text>`;
       }
-      return `<g class="ort ${klasse}" data-chapter="${o.chapter}" tabindex="${st.frei || st.befreit ? 0 : -1}" role="${st.frei || st.befreit ? 'link' : 'img'}" aria-label="Ort ${o.nr}: ${escapeHtml(o.name)}${st.befreit ? ' (befreit)' : st.jetzt ? ' (jetzt)' : ' (unter dem Netz)'}">
+      return `<g class="ort ${klasse}" data-chapter="${o.chapter}" tabindex="${st.frei || st.befreit ? 0 : -1}" role="${st.frei || st.befreit ? 'link' : 'img'}" aria-label="Station ${o.nr}: ${escapeHtml(o.name)}${st.befreit ? ' (befreit)' : st.jetzt ? ' (jetzt)' : ' (unter dem Netz)'}">
         ${st.jetzt ? `<circle cx="${x}" cy="${y}" r="26" class="ort-puls"/>` : ''}
         ${kern}
         ${nameZeigen ? `<text x="${labelX}" y="${y + 4}" text-anchor="${labelAnchor}" class="ort-name" font-size="${st.jetzt ? 11 : 10}">${escapeHtml(o.name)}</text>` : ''}
