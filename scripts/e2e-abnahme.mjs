@@ -38,6 +38,7 @@ async function startePreview() {
 }
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 import { loeseSchritt, schliesseOverlays } from './lib/spieler.mjs';
 
 const chapterId = process.argv[2];
@@ -45,7 +46,7 @@ const preview = await startePreview();
 const base = preview.base;
 const boss = JSON.parse(fs.readFileSync(`public/content/chapters/${chapterId}/boss.json`, 'utf8'));
 let exit = 0;
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const fehler = [];
 // Fehler aus dem Vorschau-Iframe (absichtlich kaputter Starter-Code bei Fehlerjagden) zählen nicht – nur Fehler der App selbst

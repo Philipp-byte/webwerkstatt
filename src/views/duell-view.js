@@ -215,7 +215,7 @@ export async function renderDuell(app, chapterId) {
         ${passed && naechstes ? `<a class="btn btn-primaer" href="#/ort/${naechstes.id}">Ort ${idx + 2}: ${escapeHtml(naechsterOrt?.name || naechstes.title)} →</a>` : ''}
         ${!passed ? `<a class="btn btn-primaer" href="#/duell/${chapterId}" onclick="location.reload()">Nochmal</a>` : ''}
         <a class="btn btn-sekundaer" href="#/ort/${chapterId}">Zum Ort</a>
-        <a class="btn btn-geist" href="#/">Hyperia</a>
+        <a class="btn btn-geist" href="#/">🏙 Zur Stadt</a>
       </div>
     </section>`;
     if (passed) {

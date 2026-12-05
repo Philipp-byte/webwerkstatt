@@ -2,7 +2,7 @@
 // Hinterhalte, Sturm, Duell) und nach dem Sieg die Regel dieses Ortes.
 
 import { loadChapter, loadAlleKapitel, loadWelt, ortFuer } from '../content.js';
-import { einleitungGesehen, setEinleitungGesehen, seidraGesehen, setSeidraGesehen, istLehrkraft } from '../store.js';
+import { einleitungGesehen, setEinleitungGesehen, seidraGesehen, setSeidraGesehen, istLehrkraft, setStadtPos } from '../store.js';
 import { kapitelFrei, sterneHtml } from '../progress.js';
 import { escapeHtml } from '../engine/markdown.js';
 import { wegFuer } from '../engine/weg.js';
@@ -16,14 +16,14 @@ export async function renderOrt(app, chapterId) {
   const index = alle.findIndex((k) => k.id === chapterId);
   const frei = kapitelFrei(index, alle);
   if (!ort) {
-    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Hyperia</a><div class="karte gesperrt-karte"><p>Diesen Ort gibt es nicht.</p></div></div>`;
+    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Heilbronn</a><div class="karte gesperrt-karte"><p>Diesen Ort gibt es nicht.</p></div></div>`;
     return;
   }
 
   if (!frei) {
     const vorher = alle[index - 1];
     const vorherOrt = welt.orte.find((o) => o.chapter === vorher?.id);
-    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Hyperia</a>
+    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Heilbronn</a>
       <div class="karte gesperrt-karte">${sigilSvg(ort.gespinst, { groesse: 72 })}<h2>🕸 ${escapeHtml(ort.name)} liegt unter dem Netz</h2>
       <p>Erst wenn ${escapeHtml(vorherOrt?.name || 'der Ort davor')} befreit ist, öffnet sich der Weg hierher.</p>
       ${vorher ? `<a class="btn btn-sekundaer" href="#/ort/${vorher.id}">Zu ${escapeHtml(vorherOrt?.name || vorher.title)}</a>` : ''}</div></div>`;
@@ -72,25 +72,32 @@ export async function renderOrt(app, chapterId) {
       </div>`
     : '';
 
+  const fotos = await fetch(new URL('heilbronn/fotos.json', document.baseURI)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const foto = ort.station ? fotos[ort.station.id] : null;
   app.innerHTML = `
     <div class="lektion-seite ort-seite auftritt">
-      <a class="zurueck" href="#/">← Hyperia</a>
+      <a class="zurueck" href="#/">← Heilbronn</a>
       <div class="ort-kopf" style="--f:${ort.regionFarbe}">
         ${sigilSvg(stand.abgenommen ? 'funke' : ort.gespinst, { groesse: 84, klasse: stand.abgenommen ? '' : 'sigil-gross', titel: ort.gespinstName })}
         <div>
-          <span class="chip" style="--f:${ort.regionFarbe}">${escapeHtml(ort.regionName)} · Ort ${ort.nr} von ${alle.length}</span>
+          <span class="chip" style="--f:${ort.regionFarbe}">${escapeHtml(ort.regionName)} · Station ${ort.nr} von ${alle.length}</span>
           <h1>${escapeHtml(ort.name)}</h1>
           <p>${escapeHtml(kapitel.title)} · ${escapeHtml(kapitel.description || '')}</p>
         </div>
       </div>
 
+      ${ort.station ? `<div class="karte ort-station">
+        ${foto ? `<figure class="ort-foto"><img src="${new URL(`heilbronn/fotos/${foto.datei}`, document.baseURI).href}" alt="${escapeHtml(ort.name)}" loading="lazy"><figcaption>Foto: ${escapeHtml(foto.autor)} · ${escapeHtml(foto.lizenz)} · Wikimedia Commons</figcaption></figure>` : ''}
+        <div><div class="schritt-art">📍 ${escapeHtml(ort.station.art)} in Heilbronn</div><p><strong>Wusstest du?</strong> ${escapeHtml(ort.station.fakt)}</p>
+        <button class="btn btn-sekundaer btn-klein" type="button" id="zur-station">🏙 In der Stadt zur Station</button></div>
+      </div>` : ''}
       ${seidra ? `<div class="seidra-auftritt" id="seidra">${blaseHtml('seidra', seidra.text, { art: 'spott' })}<button class="btn btn-geist btn-klein" type="button" id="seidra-weg">Weiter ohne sie</button></div>` : ''}
       ${stand.abgenommen ? befreitHtml : einleitungHtml}
 
       <div class="karte ort-stand">
         <div class="balken" style="--f:${ort.regionFarbe}"><span style="width:${Math.round((stand.erledigt / stand.gesamt) * 100)}%"></span></div>
         <div>${stand.erledigt} / ${stand.gesamt} Lektionen · ${stand.sterne} / ${stand.maxSterne} Sterne</div>
-        ${naechste ? `<a class="btn btn-primaer btn-klein" href="${naechste.href}">Weiter: ${escapeHtml(naechste.titel)} →</a>` : stand.abgenommen && alle[index + 1] && kapitelFrei(index + 1, alle) ? `<a class="btn btn-primaer btn-klein" href="#/ort/${alle[index + 1].id}">Nächster Ort →</a>` : ''}
+        ${naechste ? `<a class="btn btn-primaer btn-klein" href="${naechste.href}">Weiter: ${escapeHtml(naechste.titel)} →</a>` : stand.abgenommen && alle[index + 1] && kapitelFrei(index + 1, alle) ? `<a class="btn btn-primaer btn-klein" href="#/ort/${alle[index + 1].id}">Nächste Station →</a>` : ''}
       </div>
 
       <div class="block-titel">Der Weg durch ${escapeHtml(ort.name)} · ${eintraege.filter((e) => e.art === 'lektion').length} Lektionen, ${eintraege.filter((e) => e.art === 'hinterhalt').length} Hinterhalte, 1 Duell</div>
@@ -106,6 +113,11 @@ export async function renderOrt(app, chapterId) {
       </div>
     </div>`;
 
+  app.querySelector('#zur-station')?.addEventListener('click', () => {
+    const [x, y] = ort.station.pos;
+    setStadtPos(x * 0.5, y * 0.5 + 6, { sofort: true });
+    location.hash = '#/';
+  });
   const einleitung = app.querySelector('#einleitung');
   app.querySelector('#einleitung-toggle')?.addEventListener('click', (e) => {
     einleitung.classList.toggle('zu');

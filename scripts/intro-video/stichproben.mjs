@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { chromiumPfad } from '../lib/chromium.mjs';
 
 const WURZEL = path.join(import.meta.dirname, '..', '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -22,7 +23,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(datei).pipe(res);
 });
 await new Promise((r) => server.listen(port, '127.0.0.1', r));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 let fehler = 0;
 page.on('pageerror', (e) => { fehler++; console.error('Seitenfehler:', e.message); });

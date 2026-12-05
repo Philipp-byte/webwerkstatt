@@ -33,7 +33,7 @@ export async function renderKarte(app) {
     weiterHtml = `<div class="karte weiter-karte frei">
       ${sigilSvg('funke', { groesse: 72, titel: 'Funkenfest' })}
       <div>
-        <span class="chip chip-gold">Hyperia ist frei</span>
+        <span class="chip chip-gold">Heilbronn ist frei</span>
         <h2>Das Funkenfest kann beginnen.</h2>
         <p>Alle achtzehn Orte leuchten. Seidra ist in der Tiefe. Zeig allen deine Website.</p>
         <a class="btn btn-primaer" href="#/showtime">Zur Showtime →</a>
@@ -60,7 +60,7 @@ export async function renderKarte(app) {
         <a class="btn btn-primaer" href="${href}">${escapeHtml(knopf)}</a>
       </div></div>`;
   } else {
-    weiterHtml = `<div class="karte weiter-karte"><div><h2>Hyperia wartet.</h2><a class="btn btn-primaer" href="#/ort/${kapitel[0].id}">Quellgrund betreten →</a></div></div>`;
+    weiterHtml = `<div class="karte weiter-karte"><div><h2>Heilbronn wartet.</h2><a class="btn btn-primaer" href="#/ort/${kapitel[0].id}">Zum Hauptbahnhof →</a></div></div>`;
   }
 
   // Seidras Auftritt beim aktuellen Ort (einmal, bis weggeklickt)
@@ -106,9 +106,9 @@ export async function renderKarte(app) {
           </div>
         </div>
         <div class="karte karte-hyperia">
-          <h3>Hyperia · ${befreit} von ${kapitel.length} Orten befreit</h3>
+          <h3>Stationen · ${befreit} von ${kapitel.length} befreit</h3>
           ${karteSvg(orte, welt.regionen, staende)}
-          <div class="stand">${alleFrei ? 'Das Netz ist zerrissen. Hyperia leuchtet.' : 'Jeder befreite Ort leuchtet. Das Netz zieht sich zurück.'}</div>
+          <div class="stand">${alleFrei ? 'Das Netz ist zerrissen. Heilbronn leuchtet.' : 'Jeder befreite Ort leuchtet. Das Netz zieht sich zurück.'}</div>
         </div>
       </div>
     </div>`;

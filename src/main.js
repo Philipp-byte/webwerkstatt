@@ -9,6 +9,7 @@ import './styles/werkbank.css';
 import './styles/views.css';
 import './styles/intro.css';
 import './styles/hyperia.css';
+import './styles/stadt.css';
 
 import { initRouter } from './router.js';
 import { startBackground } from './background.js';
@@ -36,7 +37,7 @@ function renderTopbar() {
   el.innerHTML = `
     ${istLehrkraft() ? '<a class="chip chip-gold" href="#/lehrkraft" title="Lehrkraft-Modus aktiv">🔓 Lehrkraft</a>' : ''}
     ${nutzer?.rolle === 'teacher' || nutzer?.rolle === 'admin' ? '<a class="chip chip-gold" href="#/klasse" title="Klassen und Fortschritt">🧑‍🏫 Klassen</a>' : ''}
-    <a class="orte-pille" href="#/" title="Befreite Orte"><b>${befreit} / 18</b><span>Orte</span></a>
+    <a class="orte-pille" href="#/uebersicht" title="Befreite Stationen – Übersicht"><b>${befreit} / 18</b><span>Stationen</span></a>
     <a class="xp-pille" href="#/ich" title="Level ${lf.level} · ${s.xp} XP${nutzer ? ` · ${nutzer.pseudonym}` : ''}">
       <span class="level-kreis">${lf.level}</span>
       <span class="xp-balken"><span style="width:${Math.round(lf.anteil * 100)}%"></span></span>
@@ -52,7 +53,7 @@ function renderTopbar() {
 
 function markiereNav() {
   const teil = location.hash.replace(/^#\/?/, '').split('/')[0] || '';
-  const gruppe = ['ort', 'kapitel', 'lektion', 'duell', 'abnahme', 'hinterhalt', 'backstage'].includes(teil) ? '' : ['keycard', 'lehrkraft', 'bericht', 'spickzettel', 'klasse'].includes(teil) ? 'ich' : teil;
+  const gruppe = ['ort', 'kapitel', 'lektion', 'duell', 'abnahme', 'hinterhalt', 'backstage', 'stadt'].includes(teil) ? '' : ['keycard', 'lehrkraft', 'bericht', 'spickzettel', 'klasse'].includes(teil) ? 'ich' : teil;
   document.querySelectorAll('#topbar-nav a').forEach((a) => {
     a.classList.toggle('aktiv', a.dataset.route === gruppe);
   });

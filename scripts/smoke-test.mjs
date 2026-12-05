@@ -9,6 +9,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 
 async function freierPort() {
   return new Promise((resolve) => {
@@ -41,7 +42,7 @@ const ordner = dirArg >= 0 ? process.argv[dirArg + 1] : '/tmp/ww-shots';
 if (shots) fs.mkdirSync(ordner, { recursive: true });
 
 const preview = await startePreview();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 const fehler = [];
 page.on('pageerror', (e) => fehler.push(`pageerror: ${e.message}`));

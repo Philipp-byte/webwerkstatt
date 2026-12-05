@@ -46,7 +46,7 @@ export async function renderIch(app) {
 
   app.innerHTML = `
     <div class="auftritt ich-seite">
-      <a class="zurueck" href="#/">← Hyperia</a>
+      <a class="zurueck" href="#/">← Heilbronn</a>
       <div class="karte profil">
         <div class="profil-bild">${figurBild('robby', { pose: lf.level >= 10 ? 'erfolg-pokal' : 'hallo-winken', groesse: 110 })}</div>
         <div class="profil-mitte">
@@ -68,7 +68,7 @@ export async function renderIch(app) {
         <div class="stat-kachel"><strong>${genauigkeit} %</strong><small>Treffsicherheit</small></div>
         <div class="stat-kachel"><strong>${s.stats.soundcheckCorrect}</strong><small>Soundcheck-Fragen richtig</small></div>
         <div class="stat-kachel"><strong>${s.hinterhalte.runden || 0}</strong><small>Hinterhalte gespielt</small></div>
-        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Funkenfest'}</strong><small>${naechsterOrt ? `nächster Ort · Gespinst ${escapeHtml(naechsterOrt.gespinstName)}` : 'Hyperia ist frei'}</small></div>
+        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächster Ort · Gespinst ${escapeHtml(naechsterOrt.gespinstName)}` : 'Hyperia ist frei'}</small></div>
       </div>
 
       <div class="sektion">

@@ -13,6 +13,7 @@ import path from 'node:path';
 import net from 'node:net';
 import os from 'node:os';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 import { erzeugeSoundtrack } from './intro-video/musik.mjs';
 
 const WURZEL = path.join(import.meta.dirname, '..');
@@ -69,7 +70,7 @@ const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
 fs.mkdirSync(ZIEL_DIR, { recursive: true });
 const server = await starteServer();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none', '--hide-scrollbars'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none', '--hide-scrollbars'] });
 const page = await browser.newPage({ viewport: { width: BREITE, height: HOEHE }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('Seitenfehler:', e.message));
 page.on('console', (m) => m.type() === 'error' && console.error('Konsole:', m.text()));

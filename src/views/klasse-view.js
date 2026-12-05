@@ -14,7 +14,7 @@ function datum(iso) {
 export async function renderKlasse(app) {
   const nutzer = aktuellerNutzer();
   if (!nutzer || !['teacher', 'admin'].includes(nutzer.rolle)) {
-    app.innerHTML = `<div class="lektion-seite"><div class="karte gesperrt-karte"><h2>Nur für Lehrkräfte</h2><p><a href="#/">Nach Hyperia</a></p></div></div>`;
+    app.innerHTML = `<div class="lektion-seite"><div class="karte gesperrt-karte"><h2>Nur für Lehrkräfte</h2><p><a href="#/">Nach Heilbronn</a></p></div></div>`;
     return;
   }
   const orte = await alleOrte();

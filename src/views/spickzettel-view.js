@@ -38,7 +38,7 @@ export async function renderSpickzettel(app) {
 
   app.innerHTML = `
     <div class="auftritt spickzettel-seite">
-      <a class="zurueck" href="#/">← Hyperia</a>
+      <a class="zurueck" href="#/">← Heilbronn</a>
       <div class="spickzettel-kopf">
         <div>
           <span class="chip chip-farbe" style="--farbe: var(--spark)">Werkstatt-Handbuch</span>

@@ -7,7 +7,7 @@ import { sound } from '../gamification/sound.js';
 
 export async function renderLogin(app) {
   if (!istSchulmodus()) {
-    app.innerHTML = `<div class="lektion-seite"><div class="karte gesperrt-karte"><h2>Kein Schulserver</h2><p>Diese Fassung läuft ohne Konto: Dein Spielstand bleibt im Browser. <a href="#/">Nach Hyperia</a></p></div></div>`;
+    app.innerHTML = `<div class="lektion-seite"><div class="karte gesperrt-karte"><h2>Kein Schulserver</h2><p>Diese Fassung läuft ohne Konto: Dein Spielstand bleibt im Browser. <a href="#/">Nach Heilbronn</a></p></div></div>`;
     return;
   }
   app.innerHTML = `
