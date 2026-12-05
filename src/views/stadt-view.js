@@ -87,6 +87,37 @@ export async function renderStadt(app) {
   }
   const aktuelle = () => stationen.find((st) => status(st) === 'aktuell') || null;
 
+  /* ------------------------------------------------------------ Robbys Tipps */
+  function robbyTipp() {
+    const a = aktuelle();
+    const tipps = [];
+    if (a) {
+      const d = leit ? weglaenge(leit) : Math.hypot(a.px - spieler.x, a.py - spieler.y);
+      if (d < 20) tipps.push(`Wir sind da! Drück E (oder tipp auf die Station), dann geht’s los.`);
+      else tipps.push(`Folge der goldenen Spur – noch etwa ${Math.round(d / 10) * 10} m bis ${a.name}.`);
+      const offen = (getStadt().knoten?.[a.id] || []).filter((k) => !k.geloest).length;
+      if (offen) tipps.push(`Auf dem Weg liegen noch ${offen === 1 ? 'ein Knoten' : `${offen} Knoten`} von Seidra. Lauf drüber, dann lösen wir sie!`);
+    } else tipps.push('Alle Stationen leuchten. Lust, noch ein paar Orte zu entdecken?');
+    let nah = null, nd = 70;
+    for (const e of entdeckungen) {
+      if (istEntdeckt(e)) continue;
+      const d = Math.hypot(e.tx - spieler.x, e.ty - spieler.y);
+      if (d < nd) {
+        nd = d;
+        nah = e;
+      }
+    }
+    if (nah) {
+      const w = Math.atan2(nah.ty - spieler.y, nah.tx - spieler.x);
+      const richtung = ['Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten', 'Norden', 'Nordosten'][(Math.round(w / (Math.PI / 4)) + 8) % 8];
+      tipps.push(`Mein Sensor piept: Richtung ${richtung} gibt’s was zu entdecken. Siehst du das Fragezeichen?`);
+    }
+    const neu = getStadt().belohnungen.length;
+    if (neu) tipps.push('Schon die Garderobe (👕) ausprobiert? Deine Belohnungen warten dort.');
+    tipps.push('Sprich Leute in der Stadt an – manche wissen echt was über Heilbronn.');
+    return tipps[robbyTippNr++ % tipps.length];
+  }
+
   /* ------------------------------------------------------------ Entdeckungen */
   const entdeckungen = entdeckungenAus(W);
   // Liegt der Ort in einem Gebäude (Museum, Bühne), zählt der nächste begehbare Punkt davor
@@ -156,6 +187,10 @@ export async function renderStadt(app) {
   let naheStation = null;
   let knotenOffen = false;
   let knotenSperre = 0;
+  let stillZeit = 0;
+  let robbyNaechster = 25;
+  let robbyLetzter = 0;
+  let robbyTippNr = 0;
 
   const cache = new KachelCache(W, 70);
   const uebersicht = baueUebersicht(W, 640);
@@ -432,7 +467,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { passanten, welt2bild, spieler, kamera, get dpr() { return dpr; } };
+  if (import.meta.env?.DEV) window.__stadt = { passanten, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -823,6 +858,19 @@ export async function renderStadt(app) {
     robby.x += (rx - robby.x) * Math.min(1, dt * 3);
     robby.y += (ry - robby.y) * Math.min(1, dt * 3);
 
+    // Robby gibt ab und zu einen Tipp (nach 20 s Stillstand oder alle 90 s)
+    stillZeit = spieler.laeuft ? 0 : stillZeit + dt;
+    if (!dialogAktiv && !panelOffen && elPlan.hidden && t > robbyNaechster && (stillZeit > 20 || t - robbyLetzter > 90)) {
+      const tipp = robbyTipp();
+      if (tipp) {
+        robby.sagt = tipp;
+        robby.sagtBis = t + 6;
+        robbyLetzter = t;
+      }
+      robbyNaechster = t + 30;
+      stillZeit = 0;
+    }
+
     // Kamera
     kamera.x += (spieler.x - kamera.x) * Math.min(1, dt * 6);
     kamera.y += (spieler.y - kamera.y) * Math.min(1, dt * 6);
@@ -1185,6 +1233,7 @@ export async function renderStadt(app) {
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.drawImage(robby.bild, px - w / 2, py - h - 3.5 * z + schweben, w, h);
+      if (robby.sagtBis > t) blasen.push([px, py - h - 3.5 * z + schweben, robby.sagt, Math.min(1, (robby.sagtBis - t) * 2)]);
     } });
     const blasen = [];
     dinge.sort((p, q) => p.y - q.y);
