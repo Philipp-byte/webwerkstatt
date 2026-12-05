@@ -9,8 +9,12 @@ import { ladeWelt, gesperrt, freierPunkt, wegVonNach, naechsterKnoten, sichtfrei
 import { KachelCache, baueUebersicht } from '../stadt/render.js';
 import { zeichneWahrzeichen, HOEHE } from '../stadt/wahrzeichen.js';
 import { drawAvatar, avatarPortrait, NPC, passant, BELOHNUNGEN } from '../stadt/avatar.js';
-import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren } from '../content.js';
-import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte } from '../store.js';
+import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
+import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle } from '../store.js';
+import { renderStep } from '../engine/steps.js';
+import { antwort as leitnerAntwort, faellig } from '../gamification/leitner.js';
+import { stimmeFuer, blaseEinhaengen } from '../engine/figuren.js';
+import { verarbeiteXp } from './lesson-view.js';
 import { kapitelFrei, kapitelStand } from '../progress.js';
 import { wegFuer } from '../engine/weg.js';
 import { sigilSvg, farbeVon } from '../engine/sigil.js';
@@ -85,6 +89,7 @@ export async function renderStadt(app) {
       <div class="hud-knoepfe">
         <button class="hud-knopf" type="button" id="k-karte" title="Stadtplan (M)">🗺️</button>
         <a class="hud-knopf" href="#/figur" title="Figur und Outfit">👕</a>
+        <a class="hud-knopf" href="#/projekt" title="Deine FUNKEN-Website">🌐</a>
         <button class="hud-knopf" type="button" id="k-plus" title="Näher (+)">＋</button>
         <button class="hud-knopf" type="button" id="k-minus" title="Weiter weg (−)">－</button>
       </div>
@@ -127,6 +132,8 @@ export async function renderStadt(app) {
   let letzteSpeicherung = 0;
   let schritteSeitSpeichern = 0;
   let naheStation = null;
+  let knotenOffen = false;
+  let knotenSperre = 0;
 
   const cache = new KachelCache(W, 70);
   const uebersicht = baueUebersicht(W, 640);
@@ -541,6 +548,98 @@ export async function renderStadt(app) {
     cv.focus();
   }
 
+  /* ------------------------------------------------------------ Netzknoten unterwegs */
+  // Auf dem Weg zur nächsten Station liegen bis zu drei Knoten aus Seidras Netz. Wer
+  // drüberläuft, löst eine kurze Aufgabe aus dem, was schon gelernt ist (Wiederholung).
+  function legeKnoten(st, pfadListe) {
+    const lang = weglaenge(pfadListe);
+    if (lang < 140) return setStadtKnoten(st.id, []);
+    const anteile = lang > 450 ? [0.3, 0.55, 0.8] : lang > 260 ? [0.4, 0.75] : [0.55];
+    const liste = anteile.map((f) => {
+      let rest = lang * f;
+      for (let i = 1; i < pfadListe.length; i++) {
+        const [x0, y0] = pfadListe[i - 1], [x1, y1] = pfadListe[i];
+        const d = Math.hypot(x1 - x0, y1 - y0);
+        if (rest <= d) {
+          const t = d ? rest / d : 0;
+          return { x: Math.round((x0 + (x1 - x0) * t) * 10) / 10, y: Math.round((y0 + (y1 - y0) * t) * 10) / 10, geloest: false };
+        }
+        rest -= d;
+      }
+      return null;
+    }).filter(Boolean);
+    setStadtKnoten(st.id, liste);
+  }
+
+  async function knotenAufgabe(st, index) {
+    if (knotenOffen || t < knotenSperre) return;
+    knotenOffen = true;
+    tasten.clear();
+    pfad = null;
+    const s = getState();
+    const ids = kapitel.filter((k) => s.boss[k.id]?.passed || k.lessons.some((l) => s.lessons[`${k.id}/${l}`]?.done)).map((k) => k.id);
+    const pool = (await poolFuer(ids.length ? ids : [kapitel[0].id])).filter((f) => ['quiz', 'fill', 'bug'].includes(f.type));
+    const dringend = new Set(faellig(s));
+    const kandidaten = pool.filter((f) => !s.recentQuestions.includes(f.id));
+    const vorne = kandidaten.filter((f) => dringend.has(f.konzept));
+    const auswahl = (vorne.length ? vorne : kandidaten.length ? kandidaten : pool);
+    const a = auswahl[Math.floor(Math.random() * auswahl.length)];
+    if (!a) {
+      knotenLoesen(st.id, index);
+      knotenOffen = false;
+      return;
+    }
+    const stimme = await stimmeFuer(st.chapter);
+    const g = FIG[st.gespinst];
+    elPanel.innerHTML = `<div class="panel-karte knoten-karte" role="dialog" aria-label="Netzknoten">
+      <div class="knoten-kopf">${sigilSvg(st.gespinst, { groesse: 48 })}<div><span class="chip">Netzknoten · auf dem Weg zu ${escapeHtml(st.name)}</span><h2>${escapeHtml(g?.name || 'Ein Gespinst')} versperrt den Weg</h2></div>
+        <button class="btn btn-geist btn-klein" type="button" id="knoten-spaeter">Später</button></div>
+      <div class="karte schritt knoten-aufgabe" id="knoten-aufgabe"></div>
+    </div>`;
+    elPanel.hidden = false;
+    panelOffen = true;
+    const karte = elPanel.querySelector('#knoten-aufgabe');
+    let versucht = false;
+    let fehler = 0;
+    const schliessen = () => {
+      panelZu();
+      knotenOffen = false;
+      knotenSperre = t + 2.5;
+    };
+    elPanel.querySelector('#knoten-spaeter').addEventListener('click', () => {
+      // ein Stück zurücktreten, damit der Knoten nicht sofort wieder auslöst
+      schliessen();
+    });
+    renderStep(karte, a, {
+      hints: false,
+      allowSolution: false,
+      solved: () => {
+        frageGestellt(a.id);
+        if (a.konzept) leitnerAntwort(getState(), a.konzept, !versucht);
+        if (!versucht) zaehle('soundcheckCorrect');
+        knotenLoesen(st.id, index);
+        const erg = vergibXp(versucht ? 5 : 15, { key: `knoten:${st.id}:${index}` });
+        verarbeiteXp(erg, karte);
+        sound.richtig?.();
+        const lob = stimme.erfolg();
+        if (lob) blaseEinhaengen(karte, lob.id, lob.text, { art: 'lob', pose: lob.pose, klein: true });
+        setTimeout(() => {
+          schliessen();
+          const rest = (getStadt().knoten?.[st.id] || []).filter((k) => !k.geloest).length;
+          toast({ titel: 'Knoten gelöst!', text: rest ? `Noch ${rest} auf dem Weg zu ${st.name}.` : `Der Weg zu ${st.name} ist frei.`, icon: '🧵', art: 'ok' });
+        }, 1400);
+      },
+      wrong: () => {
+        versucht = true;
+        fehler++;
+        zaehle('wrong');
+        sound.falsch?.();
+        const spott = stimme.fehler(fehler);
+        if (spott) blaseEinhaengen(karte, spott.id, spott.text, { art: 'spott', klein: true });
+      },
+    });
+  }
+
   /* ------------------------------------------------------------ Ziel-Anzeige */
   let zielText = '';
   function zeigeZiel() {
@@ -612,7 +711,7 @@ export async function renderStadt(app) {
     // Station in der Nähe?
     let nah = null;
     for (const st of stationen) if (Math.hypot(st.px - spieler.x, st.py - spieler.y) < STATION_RADIUS) nah = st;
-    if (nah !== naheStation) {
+    if (nah !== naheStation || (nah && elAktion.hidden && !dialogAktiv)) {
       naheStation = nah;
       if (nah && !dialogAktiv) {
         const stat = status(nah);
@@ -630,6 +729,14 @@ export async function renderStadt(app) {
       leitZeit = 1.2;
       leitVon = [spieler.x, spieler.y];
       leit = Math.hypot(a.px - spieler.x, a.py - spieler.y) < 12 ? null : wegVonNach(W, spieler.x, spieler.y, a.px, a.py);
+      if (leit && a.i > 0 && !getStadt().knoten?.[a.id]) legeKnoten(a, leit);
+    }
+    // Netzknoten berühren
+    if (!dialogAktiv && !panelOffen && !knotenOffen && a) {
+      const liste = getStadt().knoten?.[a.id] || [];
+      liste.forEach((k, i) => {
+        if (!k.geloest && Math.hypot(k.x - spieler.x, k.y - spieler.y) < 4.5) knotenAufgabe(a, i);
+      });
     }
 
     // Passanten
@@ -781,6 +888,7 @@ export async function renderStadt(app) {
       ctx.stroke();
     }
 
+    const a0 = aktuelle();
     // Stationsböden
     for (const st of stationen) {
       const [px, py] = welt2bild(st.px, st.py);
@@ -805,6 +913,33 @@ export async function renderStadt(app) {
       ctx.restore();
     }
 
+    // Netzknoten auf dem Weg
+    if (a0) {
+      for (const k of getStadt().knoten?.[a0.id] || []) {
+        if (k.geloest || k.x < x0 - 10 || k.x > x1 + 10 || k.y < y0 - 10 || k.y > y1 + 10) continue;
+        const [px, py] = welt2bild(k.x, k.y);
+        const p = 0.5 + 0.5 * Math.sin(t * 3 + k.x);
+        ctx.save();
+        ctx.fillStyle = `rgba(226,60,255,${0.18 + 0.12 * p})`;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 5 * z, 3 * z, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e23cff';
+        ctx.lineWidth = Math.max(1, 0.18 * z);
+        for (let s2 = 0; s2 < 8; s2++) {
+          const w = (s2 / 8) * Math.PI * 2 + t * 0.4;
+          ctx.beginPath();
+          ctx.moveTo(px, py - 2 * z);
+          ctx.lineTo(px + Math.cos(w) * 5 * z, py - 2 * z + Math.sin(w) * 3 * z);
+          ctx.stroke();
+        }
+        const img = sigille.knoten;
+        const gr = Math.max(18 * dpr, 4.5 * z);
+        if (img.complete) ctx.drawImage(img, px - gr / 2, py - gr - 1.5 * z - p * 0.6 * z, gr, gr);
+        ctx.restore();
+      }
+    }
+
     // Tiefensortierte Dinge: Wahrzeichen, Figuren
     const dinge = [];
     for (const st of stationen) {
@@ -826,14 +961,22 @@ export async function renderStadt(app) {
       if (wer) helfer.push([wer, a.px + 6, a.py - 1]);
     }
     const schule = stationen[stationen.length - 1];
-    for (const [wer, dx] of [['sam', -7], ['ayla', -2], ['jonas', 3]]) if (!helfer.some((h) => h[0] === wer) || a !== schule) helfer.push([wer, schule.px + dx, schule.py - 6]);
+    for (const [wer, dx] of [['sam', -10], ['ayla', 0], ['jonas', 10]]) if (!helfer.some((h) => h[0] === wer)) helfer.push([wer, schule.px + dx, schule.py + 5]);
+    let naechsterHelfer = null, nd = 25;
+    for (const [wer, hx, hy] of helfer) {
+      const d = Math.hypot(spieler.x - hx, spieler.y - hy);
+      if (d < nd) {
+        nd = d;
+        naechsterHelfer = wer;
+      }
+    }
     for (const [wer, hx, hy] of helfer) {
       if (hx < x0 - 5 || hx > x1 + 5 || hy < y0 - 5 || hy > y1 + 10) continue;
       dinge.push({ y: hy, zeichne: () => {
         const [px, py] = welt2bild(hx, hy);
         const blick = spieler.x < hx - 2 ? 'links' : spieler.x > hx + 2 ? 'rechts' : 'vorne';
         drawAvatar(ctx, NPC[wer], { x: px, y: py, s: FIGUR * z, dir: blick, frame: -1 });
-        if (Math.hypot(spieler.x - hx, spieler.y - hy) < 25) {
+        if (wer === naechsterHelfer) {
           ctx.font = `700 ${11 * dpr}px 'Atkinson Hyperlegible', sans-serif`;
           ctx.textAlign = 'center';
           ctx.fillStyle = 'rgba(15,12,31,0.75)';

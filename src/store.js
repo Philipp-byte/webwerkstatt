@@ -35,7 +35,7 @@ function leerer() {
     // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
     avatar: null,
     // Heilbronn: Position (Meter), gesehene Szenen, erhaltene Belohnungen
-    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0 },
+    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0 },
   };
 }
 
@@ -432,6 +432,23 @@ export function belohnungErhalten(id) {
   const st = load().stadt;
   if (st.belohnungen.includes(id)) return false;
   st.belohnungen.push(id);
+  save();
+  return true;
+}
+
+// Netzknoten auf dem Weg zu einer Station: [{ x, y, geloest }]
+export function setStadtKnoten(stationId, liste) {
+  const st = load().stadt;
+  st.knoten = { ...(st.knoten || {}), [stationId]: liste };
+  save();
+}
+
+export function knotenLoesen(stationId, index) {
+  const st = load().stadt;
+  const l = st.knoten?.[stationId];
+  if (!l?.[index] || l[index].geloest) return false;
+  l[index].geloest = true;
+  st.knotenGeloest = (st.knotenGeloest || 0) + 1;
   save();
   return true;
 }

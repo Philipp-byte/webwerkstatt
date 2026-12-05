@@ -781,3 +781,26 @@ a.pw-zeile:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Netzknoten-Aufgabe */
+.knoten-karte {
+  display: block;
+  padding: 18px;
+  width: min(720px, 100%);
+}
+.knoten-kopf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.knoten-kopf > div {
+  flex: 1;
+}
+.knoten-kopf h2 {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+}
+.knoten-aufgabe {
+  margin: 0;
+}

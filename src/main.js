@@ -10,6 +10,7 @@ import './styles/views.css';
 import './styles/intro.css';
 import './styles/hyperia.css';
 import './styles/stadt.css';
+import './styles/wiederhergestellt.css';
 
 import { initRouter } from './router.js';
 import { startBackground } from './background.js';
