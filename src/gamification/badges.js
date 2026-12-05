@@ -1,4 +1,4 @@
-// Acht Meilensteine auf dem Weg durch Heilbronn. Die Bedingungen werten den Spielstand
+// Meilensteine auf dem Weg durch Heilbronn. Die Bedingungen werten den Spielstand
 // aus; `ctx` liefert das auslösende Ereignis.
 
 const RUNENMARK = ['02-html-erste-schritte', '03-text', '04-listen', '05-links', '06-bilder-und-medien', '07-tabellen', '08-struktur-und-attribute', '09-formulare'];
@@ -12,6 +12,9 @@ export const MEILENSTEINE = [
   { id: 'kaskadia', icon: '🟦', titel: 'Die Altstadt leuchtet', text: 'Alle sechs Stationen von der Kilianskirche bis zur Harmonie befreit – CSS sitzt.', check: (s) => befreit(s, KASKADIA) },
   { id: 'funkenland', icon: '🟨', titel: 'Strom an der Allee', text: 'Stadtbahn und Theater befreit – JavaScript bewegt die Seite.', check: (s) => befreit(s, FUNKENLAND) },
   { id: 'funkenfest', icon: '🎆', titel: 'Funkenfest', text: 'Seidra an der Schule besiegt – das Netz hält, die Website geht live.', check: (s) => befreit(s, ['18-showtime']) },
+  { id: 'entdecker-10', icon: '🔍', titel: 'Entdecker', text: '10 Orte in Heilbronn entdeckt – Brunnen, Kunstwerke, Bühnen.', check: (s) => Object.keys(s.stadt?.entdeckt || {}).length >= 10 },
+  { id: 'stadtkenner-30', icon: '🧭', titel: 'Stadtprofi', text: '30 Orte in Heilbronn entdeckt. Dir zeigt keiner mehr den Weg.', check: (s) => Object.keys(s.stadt?.entdeckt || {}).length >= 30 },
+  { id: 'wanderer-5', icon: '👟', titel: 'Fünf Kilometer', text: '5 km zu Fuß durch Heilbronn gelaufen.', check: (s) => (s.stadt?.schritte || 0) >= 5000 },
   { id: 'soundcheck-100', icon: '🎚️', titel: 'Hundert Mal sicher', text: '100 Soundcheck-Fragen richtig beantwortet.', check: (s) => (s.stats.soundcheckCorrect || 0) >= 100 },
   { id: 'hinterhalt-50', icon: '⭐', titel: 'Fünfzig Sterne', text: '50 Sterne in Hinterhalten gesammelt.', check: (s) => (s.stats.hinterhaltSterne || 0) >= 50 },
   { id: 'erster-versuch-3', icon: '🥇', titel: 'Beim ersten Mal', text: 'Drei Duelle beim ersten Versuch gewonnen.', check: (s) => Object.values(s.boss).filter((b) => b.ersterVersuch).length >= 3 },

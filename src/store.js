@@ -35,7 +35,7 @@ function leerer() {
     // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
     avatar: null,
     // Heilbronn: Position (Meter), gesehene Szenen, erhaltene Belohnungen
-    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0 },
+    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0, entdeckt: {} },
   };
 }
 
@@ -56,6 +56,7 @@ function migriere(s) {
   out.story = { ...basis.story, ...(s?.story || {}) };
   out.stadt = { ...basis.stadt, ...(s?.stadt || {}) };
   if (!Array.isArray(out.stadt.belohnungen)) out.stadt.belohnungen = [];
+  if (!out.stadt.entdeckt || typeof out.stadt.entdeckt !== 'object') out.stadt.entdeckt = {};
   out.avatar = s?.avatar && typeof s.avatar === 'object' ? s.avatar : null;
   delete out.story.gesehen;
   delete out.story.karten;
@@ -441,6 +442,15 @@ export function setStadtKnoten(stationId, liste) {
   const st = load().stadt;
   st.knoten = { ...(st.knoten || {}), [stationId]: liste };
   save();
+}
+
+// Entdeckung (benannter Ort in der Stadt) gefunden: true, wenn sie neu ist
+export function entdecken(name) {
+  const st = load().stadt;
+  if (st.entdeckt[name]) return false;
+  st.entdeckt[name] = Date.now();
+  save();
+  return true;
 }
 
 export function knotenLoesen(stationId, index) {

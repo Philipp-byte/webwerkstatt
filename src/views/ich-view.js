@@ -60,6 +60,7 @@ export async function renderIch(app) {
           <div><strong>${befreit.length}/${orte.length}</strong><small>Stationen befreit</small></div>
           <div><strong>${(getStadt().belohnungen || []).length}</strong><small>Outfit-Teile</small></div>
           <div><strong>${(Math.round((getStadt().schritte || 0) / 100) / 10).toLocaleString('de-DE')} km</strong><small>durch Heilbronn</small></div>
+          <div><strong>${Object.keys(getStadt().entdeckt || {}).length}</strong><small>Orte entdeckt</small></div>
           <div><strong>${sterne}</strong><small>Sterne</small></div>
           <div><strong>${s.stats.hinterhaltSterne || 0}</strong><small>Hinterhalt-Sterne</small></div>
         </div>

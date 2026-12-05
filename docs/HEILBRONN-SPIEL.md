@@ -16,8 +16,14 @@ Stand: 05.12.2026. Auftrag (Philipp): „Eine richtig schöne Spielumgebung: Fig
    - Dann öffnet sich das Stationsfenster. Es zeigt ein Foto mit Bildnachweis, sobald eins da ist, sonst das generierte Ortsbild. Dazu kommen ein echter Fakt über den Ort, der Weg (Lektionen, Hinterhalte, Duell) und die Belohnung.
    - Von dort geht es in die Lektionen.
 6. **Station befreien**: Wer das Duell gewinnt (≥ 80 %), sieht beim Zurückkommen in die Stadt die Befreiungsszene. Die Station leuchtet, das Outfit-Teil wird freigeschaltet (z. B. Schaffnermütze am Hauptbahnhof) und das Ziel springt auf die nächste Station.
-7. **Stadtplan** (🗺): Übersicht mit allen Stationen und dem Weg. Zu befreiten Stationen kann man direkt reisen.
-8. **Finale** an der JJWS (Station 18): die Funkenkrone und der Abschied von Seidra.
+7. **Entdeckungen**: In der Stadt warten 59 weitere echte Orte aus OpenStreetMap, z. B. Brunnen, Kunstwerke, Bühnen, Museen, die Robert-Mayer-Sternwarte und die Weiße Flotte.
+   - Unentdeckte Orte zeigen ein blaues Fragezeichen.
+   - Wer auf etwa 11 m herankommt, entdeckt den Ort. Das gibt 5 XP und einen kurzen Text, danach stehen Symbol und Name auf der Karte.
+   - Meilensteine gibt es für 10 und 30 Entdeckungen und für 5 km Fußweg.
+   - Gedenkorte und Stolpersteine sind bewusst keine Sammelobjekte.
+   - Die Liste mit eigenen Texten steht in `src/stadt/entdeckungen.js`.
+8. **Stadtplan** (🗺): Übersicht mit allen Stationen und dem Weg. Zu befreiten Stationen kann man direkt reisen.
+9. **Finale** an der JJWS (Station 18): die Funkenkrone und der Abschied von Seidra.
 
 ## 2. Die 18 Stationen
 
@@ -66,6 +72,7 @@ Fotos der Sehenswürdigkeiten kommen von **Wikimedia Commons**, nur mit freier L
 | Zeichnen | `src/stadt/render.js` | Boden in 512-px-Kacheln mit LRU-Cache und fünf Zoomstufen: Straßen mit Rand, Gebäude mit Wänden und Schatten, Wasser, Gleise, Bäume |
 | Wahrzeichen | `src/stadt/wahrzeichen.js` | 18 gezeichnete Sehenswürdigkeiten, grau unter dem Netz und farbig nach der Befreiung |
 | Figuren | `src/stadt/avatar.js` | Katalog der Outfit-Teile, Paletten, Zeichnen in vier Richtungen mit Laufanimation, Passanten, NPCs |
+| Entdeckungen | `src/stadt/entdeckungen.js` | Auswahl der benannten OSM-Orte, Symbole, Texte |
 | Ansicht Stadt | `src/views/stadt-view.js` | Spielschleife, Steuerung, HUD, Minikarte, Dialoge, Stationsfenster, Netzknoten, Stadtplan |
 | Ansicht Figur | `src/views/figur-view.js` | Garderobe |
 | Spielstand | `src/store.js` | `avatar`, `stadt` (Position, gesehene Szenen, befreite Stationen, Belohnungen, Schritte, Knoten) |

@@ -46,6 +46,7 @@ Story-Bibel mit Mockups: [`docs/VORSCHLAG-SCHATTENNETZ.md`](docs/VORSCHLAG-SCHAT
   - Begehbare Stadtkarte aus OpenStreetMap: Laufen per Tastatur oder Tippen, Kollision mit Gebäuden und Wasser, Wegsuche, Minikarte, Stadtplan mit Schnellreise.
   - Passanten und Stadtbahn, 18 gezeichnete Wahrzeichen.
   - Ankunfts- und Befreiungsszenen, Netzknoten mit Wiederholungsaufgaben, Finale an der Schule.
+  - 59 Entdeckungen (Brunnen, Kunstwerke, Bühnen, Museen), die man beim Herumlaufen findet.
 - **18 Orte** (= Kapitel) in 5 Regionen, 86 Lektionen, 889 Schritte, 266 Code-Aufgaben (davon 82 Etappen und 42 Fehlerjagden), 340 Fragen im Wiederholungspool, 18 Duelle – alles selbstkorrigierend (DOM, berechnete CSS-Werte, Konsole, Klick-Simulation).
 - **Hinterhalte:** fünf Minispiele mit Zeitdruck, Sternen und Leitner-Priorität – Knotenjagd (Fehler finden), Brückenbau (Zeilen ordnen), Wahr oder Lüge, Runenpaare, Fäden flicken (Lücken füllen). Nach jeder zweiten Lektion schaltet ein Hinterhalt die nächste frei; außerdem frei spielbar mit Rekorden.
 - **Figuren im Spiel:** Spott-Reihen der Gespinste bei Fehlern, Lob der Verbündeten bei Lösungen, Vorstellung beim ersten Auftritt, Rückzug nach dem Duell, Seidras Auftritte an Schlüsselorten und das Finale beim Funkenfest.

@@ -9,12 +9,13 @@ import { ladeWelt, gesperrt, freierPunkt, wegVonNach, naechsterKnoten, sichtfrei
 import { KachelCache, baueUebersicht } from '../stadt/render.js';
 import { zeichneWahrzeichen, HOEHE, wahrzeichenBuehne } from '../stadt/wahrzeichen.js';
 import { drawAvatar, avatarPortrait, NPC, passant, BELOHNUNGEN } from '../stadt/avatar.js';
+import { entdeckungenAus } from '../stadt/entdeckungen.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
-import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle } from '../store.js';
+import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen } from '../store.js';
 import { renderStep } from '../engine/steps.js';
 import { antwort as leitnerAntwort, faellig } from '../gamification/leitner.js';
 import { stimmeFuer, blaseEinhaengen } from '../engine/figuren.js';
-import { verarbeiteXp } from './lesson-view.js';
+import { verarbeiteXp, meldeMeilensteine } from './lesson-view.js';
 import { kapitelFrei, kapitelStand } from '../progress.js';
 import { wegFuer } from '../engine/weg.js';
 import { sigilSvg, farbeVon } from '../engine/sigil.js';
@@ -85,6 +86,22 @@ export async function renderStadt(app) {
     return 'gesperrt';
   }
   const aktuelle = () => stationen.find((st) => status(st) === 'aktuell') || null;
+
+  /* ------------------------------------------------------------ Entdeckungen */
+  const entdeckungen = entdeckungenAus(W);
+  // Liegt der Ort in einem Gebäude (Museum, Bühne), zählt der nächste begehbare Punkt davor
+  for (const e of entdeckungen) [e.tx, e.ty] = freierPunkt(W, e.x, e.y, 40);
+  const istEntdeckt = (e) => !!getStadt().entdeckt?.[e.name];
+  const anzahlEntdeckt = () => entdeckungen.filter(istEntdeckt).length;
+  let entdeckSperre = 0;
+  function entdecke(e) {
+    if (!entdecken(e.name)) return;
+    const n = anzahlEntdeckt();
+    vergibXp(5, { key: `entdeckt:${e.name}` });
+    sound.xp?.();
+    toast({ titel: `Entdeckt: ${e.name}`, text: `${e.artName} · ${e.text} (+5 XP · ${n} / ${entdeckungen.length})`, icon: e.icon, art: 'ok', dauer: 4500 });
+    meldeMeilensteine(meilensteinePruefen({ ereignis: 'entdeckt' }));
+  }
 
   /* ------------------------------------------------------------ DOM */
   app.innerHTML = `
@@ -531,7 +548,7 @@ export async function renderStadt(app) {
     const s = getState();
     const zm = 1 / (W.breite / 640);
     elPlan.innerHTML = `<div class="plan-karte">
-      <div class="plan-kopf"><h2>🗺️ Stadtplan Heilbronn</h2><button class="panel-zu" type="button" id="plan-zu" aria-label="Schließen">✕</button></div>
+      <div class="plan-kopf"><h2>🗺️ Stadtplan Heilbronn</h2><span class="chip plan-entdeckt">🔍 ${anzahlEntdeckt()} / ${entdeckungen.length} entdeckt</span><button class="panel-zu" type="button" id="plan-zu" aria-label="Schließen">✕</button></div>
       <div class="plan-flaeche"><canvas id="plan-cv" width="${uebersicht.canvas.width}" height="${uebersicht.canvas.height}"></canvas>
         ${stationen.map((st) => {
           const stat = status(st);
@@ -556,6 +573,14 @@ export async function renderStadt(app) {
     stationen.forEach((st, i) => (i ? pctx.lineTo(st.px * zm, st.py * zm) : pctx.moveTo(st.px * zm, st.py * zm)));
     pctx.stroke();
     pctx.setLineDash([]);
+    // Entdeckungen: gefunden = gold, offen = kleiner blauer Punkt
+    for (const e of entdeckungen) {
+      const da = istEntdeckt(e);
+      pctx.fillStyle = da ? '#ffc53d' : 'rgba(63,176,255,0.75)';
+      pctx.beginPath();
+      pctx.arc(e.x * zm, e.y * zm, da ? 4.5 : 3, 0, Math.PI * 2);
+      pctx.fill();
+    }
     elPlan.hidden = false;
     elPlan.querySelector('#plan-zu').addEventListener('click', planZu);
     elPlan.addEventListener('click', (e) => e.target === elPlan && planZu());
@@ -782,6 +807,17 @@ export async function renderStadt(app) {
       });
     }
 
+    // Entdeckungen in der Nähe
+    if (t > entdeckSperre && !dialogAktiv && !panelOffen && !knotenOffen) {
+      entdeckSperre = t + 0.3;
+      for (const e of entdeckungen) {
+        if (Math.abs(e.tx - spieler.x) < 11 && Math.abs(e.ty - spieler.y) < 11 && Math.hypot(e.tx - spieler.x, e.ty - spieler.y) < 11 && !istEntdeckt(e)) {
+          entdecke(e);
+          break;
+        }
+      }
+    }
+
     // Passanten
     for (const p of passanten) {
       const zx = N.xs[p.nach], zy = N.ys[p.nach];
@@ -982,6 +1018,41 @@ export async function renderStadt(app) {
         ctx.restore();
       }
     }
+
+    // Entdeckungen: gefundene mit Symbol und Namen, unentdeckte als leuchtendes Fragezeichen
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const e of entdeckungen) {
+      if (e.x < x0 - 10 || e.x > x1 + 10 || e.y < y0 - 10 || e.y > y1 + 10) continue;
+      const [px, py] = welt2bild(e.x, e.y);
+      const r = Math.max(11 * dpr, 3 * z);
+      const da = istEntdeckt(e);
+      const hub = da ? 0 : Math.sin(t * 2.4 + e.x) * 0.5 * z;
+      ctx.fillStyle = 'rgba(30,20,50,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, r * 0.8, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = da ? '#fff8e6' : `rgba(63,176,255,${0.75 + 0.2 * Math.sin(t * 3 + e.y)})`;
+      ctx.strokeStyle = da ? '#ffc53d' : '#ffffff';
+      ctx.lineWidth = Math.max(1.5 * dpr, 0.3 * z);
+      ctx.beginPath();
+      ctx.arc(px, py - r * 1.4 + hub, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = `${da ? r * 1.15 : r * 1.25}px ${da ? 'sans-serif' : 'Unbounded Variable, sans-serif'}`;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(da ? e.icon : '?', px, py - r * 1.35 + hub);
+      if (da && z > 2.6 * dpr) {
+        ctx.font = `600 ${Math.max(10 * dpr, 1.9 * z)}px Atkinson Hyperlegible, sans-serif`;
+        const w = ctx.measureText(e.name).width;
+        ctx.fillStyle = 'rgba(15,12,31,0.72)';
+        ctx.fillRect(px - w / 2 - 4 * dpr, py + r * 0.2, w + 8 * dpr, Math.max(14 * dpr, 2.6 * z));
+        ctx.fillStyle = '#fff';
+        ctx.fillText(e.name, px, py + r * 0.2 + Math.max(7 * dpr, 1.3 * z));
+      }
+    }
+    ctx.restore();
 
     // Tiefensortierte Dinge: Wahrzeichen, Figuren
     const dinge = [];

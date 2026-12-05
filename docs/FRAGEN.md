@@ -4,7 +4,7 @@ Antworten bitte einfach in den Chat – ich passe Konzept und Inhalte dann an. B
 
 ## Spielwelt Heilbronn (seit 05.12.2026)
 
-A. **Google Maps:** Bilder und Kacheln aus Google Maps oder Street View dürfen laut deren Nutzungsbedingungen nicht in eine eigene App kopiert werden. Ich habe die Stadt deshalb aus OpenStreetMap gebaut (frei nutzbar mit Namensnennung) und Fotos von Wikimedia Commons genommen. Einverstanden?
+A. ~~**Google Maps:**~~ Erledigt: Die Stadt bleibt aus OpenStreetMap gebaut, die Fotos kommen von Wikimedia Commons (Philipp, 05.12.2026: „OpenStreetMap passt“).
 
 B. **Fakten prüfen:** Jede Station hat einen „echten Fakt“ und kurze Szenen (`public/content/story/heilbronn.json`). Bitte gegenlesen, besonders:
    - die Jahreszahlen,
