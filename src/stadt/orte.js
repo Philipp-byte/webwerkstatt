@@ -34,7 +34,7 @@ export function baueOrte(W, roh) {
     const mx = x * E, my = y * E;
     const g = gebaeudeBei(W, mx, my);
     const art = arten[a];
-    return { x: mx, y: my, dach: g ? g.h * WAND_FAKTOR : 0, art, name, rang: RANG[art.gruppe] ?? 5 };
+    return { x: mx, y: my, dach: g ? g.h * WAND_FAKTOR : 0, art, name, rang: RANG[art.gruppe] ?? 5, key: `${art.key}@${Math.round(mx)}:${Math.round(my)}` };
   });
   // Wichtiges zuerst: Kultur/Bildung vor Läden, Benanntes vor Unbenanntem
   punkte.sort((p, q) => p.rang - q.rang || (q.name ? 1 : 0) - (p.name ? 1 : 0));
@@ -115,7 +115,7 @@ export function baueOrte(W, roh) {
   /**
    * Schilder an den Gebäuden. Bei wenig Zoom nur das Wichtigste, Namen erst aus der Nähe.
    */
-  function zeichnePunkte(ctx, { welt2bild, kz, dpr, breite, hoehe }) {
+  function zeichnePunkte(ctx, { welt2bild, kz, dpr, breite, hoehe, besucht = null }) {
     gezeichnet = [];
     if (kz < 1.5) return;
     const maxRang = kz < 2.2 ? 1 : kz < 3.2 ? 3 : 9;
@@ -145,6 +145,26 @@ export function baueOrte(W, roh) {
       const bild = sprite(p.art, r);
       ctx.drawImage(bild, px - bild.width / 2, py - bild.height + 3);
       gezeichnet.push([cx, cy, r, p]);
+      // Schon im Orte-Album? Dann ein goldener Haken am Schild
+      if (besucht?.(p)) {
+        const hx = cx + r * 0.78, hy = cy - r * 0.72, hr = Math.max(4.5 * dpr, r * 0.42);
+        ctx.fillStyle = '#ffc53d';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#3a2600';
+        ctx.lineWidth = Math.max(1.4 * dpr, hr * 0.32);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hx - hr * 0.45, hy + hr * 0.02);
+        ctx.lineTo(hx - hr * 0.1, hy + hr * 0.38);
+        ctx.lineTo(hx + hr * 0.48, hy - hr * 0.35);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
       if (namen && p.name) {
         const text = p.name.length > 26 ? `${p.name.slice(0, 25)}…` : p.name;
         const w = ctx.measureText(text).width;

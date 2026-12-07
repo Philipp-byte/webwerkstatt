@@ -35,7 +35,7 @@ function leerer() {
     // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
     avatar: null,
     // Heilbronn: Position (Meter), gesehene Szenen, erhaltene Belohnungen
-    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0, entdeckt: {} },
+    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0, entdeckt: {}, pakete: {}, orte: {} },
   };
 }
 
@@ -449,6 +449,16 @@ export function entdecken(name) {
   const st = load().stadt;
   if (st.entdeckt[name]) return false;
   st.entdeckt[name] = Date.now();
+  save();
+  return true;
+}
+
+// Gesammeltes in der Stadt (Datenpakete, Stempel im Orte-Album): true, wenn es neu ist
+export function stadtSammeln(bereich, key) {
+  const st = load().stadt;
+  if (!st[bereich] || typeof st[bereich] !== 'object') st[bereich] = {};
+  if (st[bereich][key]) return false;
+  st[bereich][key] = 1;
   save();
   return true;
 }

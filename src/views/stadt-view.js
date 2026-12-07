@@ -11,9 +11,11 @@ import { KachelCache, baueUebersicht } from '../stadt/render.js';
 import { zeichneWahrzeichen, HOEHE, wahrzeichenBuehne } from '../stadt/wahrzeichen.js';
 import { drawAvatar, avatarPortrait, NPC, passant, BELOHNUNGEN } from '../stadt/avatar.js';
 import { entdeckungenAus } from '../stadt/entdeckungen.js';
-import { ladeOrte, baueOrte } from '../stadt/orte.js';
+import { ladeOrte, baueOrte, GRUPPEN } from '../stadt/orte.js';
+import { baueLeben } from '../stadt/leben.js';
+import { baueLicht } from '../stadt/licht.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
-import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen } from '../store.js';
+import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln } from '../store.js';
 import { renderStep } from '../engine/steps.js';
 import { antwort as leitnerAntwort, faellig } from '../gamification/leitner.js';
 import { stimmeFuer, blaseEinhaengen } from '../engine/figuren.js';
@@ -119,6 +121,9 @@ export async function renderStadt(app) {
     }
     const neu = getStadt().belohnungen.length;
     if (neu) tipps.push('Schon die Garderobe (👕) ausprobiert? Deine Belohnungen warten dort.');
+    const restPakete = pakete.filter((p) => !paketDa(p)).length;
+    if (restPakete) tipps.push(`Glitch hat Datenpakete verstreut – die leuchtenden Würfel. Noch ${restPakete} liegen in der Stadt. Einsammeln!`);
+    if (echteOrte) tipps.push(`Jeder echte Ort, an dem du vorbeiläufst, kommt ins Orte-Album (im Stadtplan). Schon ${anzahlOrte()} von ${echteOrte.punkte.length}!`);
     if (!roller) tipps.push('Zu weit zu Fuß? Drück R (oder den Roller-Knopf rechts) – mit dem E-Roller bist du ruckzuck da.');
     tipps.push('Sprich Leute in der Stadt an – manche wissen echt was über Heilbronn.');
     return tipps[robbyTippNr++ % tipps.length];
@@ -340,6 +345,57 @@ export async function renderStadt(app) {
     b.nach = liste[Math.floor(zufall(b.von * 2.3 + t) * liste.length)] ?? b.von;
   }
 
+  /* ------------------------------------------------------------ Autos, Enten, Tauben, Wolken */
+  const leben = baueLeben(W, { sound });
+  const licht = baueLicht(W); // Tageszeit nach echter Uhr, Laternen
+  let zeit = licht.tageszeit();
+  let zeitPruefen = 0;
+
+  /* ------------------------------------------------------------ Datenpakete */
+  // Glitch hat Datenpakete über die Stadt verstreut: etwa eins je 170 × 170 m, immer auf einem Weg.
+  const pakete = [];
+  {
+    const ZE = 170;
+    const zellen = new Map();
+    for (let i = 0; i < N.xs.length; i++) {
+      const x = N.xs[i], y = N.ys[i];
+      const gx = Math.floor(x / ZE), gy = Math.floor(y / ZE);
+      const k = gx * 1000 + gy;
+      const mx = (gx + 0.3 + zufall(k * 1.37) * 0.4) * ZE, my = (gy + 0.3 + zufall(k * 2.11 + 5) * 0.4) * ZE;
+      const d = Math.hypot(x - mx, y - my);
+      const alt = zellen.get(k);
+      if (!alt || d < alt.d) zellen.set(k, { d, x, y });
+    }
+    for (const { x, y, d } of zellen.values()) {
+      if (d > ZE * 0.45 || gesperrt(W, x, y)) continue;
+      pakete.push({ x, y, key: `${Math.round(x)}:${Math.round(y)}`, phase: zufall(x + y) * 6.28 });
+    }
+  }
+  const paketDa = (p) => !!getStadt().pakete?.[p.key];
+  const anzahlPakete = () => pakete.filter(paketDa).length;
+
+  /* ------------------------------------------------------------ Orte-Album */
+  const anzahlOrte = () => (echteOrte ? echteOrte.punkte.filter((p) => getStadt().orte?.[p.key]).length : 0);
+  const ortBesucht = (p) => !!getStadt().orte?.[p.key];
+  let stempelSperre = 0;
+
+  /* ------------------------------------------------------------ Kleine Effekte */
+  const funken = []; // { x, y, h, vx, vy, vh, farbe, bis }
+  const popups = []; // { x, y, text, farbe, ab }
+  function funkenBei(x, y, farben, n = 14) {
+    for (let i = 0; i < n; i++) {
+      const w = (i / n) * Math.PI * 2 + zufall(t + i) * 0.5;
+      const v = 4 + zufall(i * 3.3 + t) * 6;
+      funken.push({ x, y, h: 2, vx: Math.cos(w) * v, vy: Math.sin(w) * v * 0.6, vh: 6 + zufall(i + t * 2) * 8, farbe: farben[i % farben.length], bis: t + 0.9 });
+    }
+  }
+  function popup(x, y, text, farbe) {
+    // gleichzeitig erscheinende Popups stapeln sich
+    const stapel = popups.filter((p) => t - p.ab < 0.5).length;
+    popups.push({ x, y, text, farbe, ab: t, stapel });
+    if (popups.length > 12) popups.shift();
+  }
+
   /* ------------------------------------------------------------ Größe */
   let dpr = 1;
   function groesse() {
@@ -502,7 +558,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { passanten, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
+  if (import.meta.env?.DEV) window.__stadt = { passanten, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -669,7 +725,7 @@ export async function renderStadt(app) {
     const s = getState();
     const zm = 1 / (W.breite / 640);
     elPlan.innerHTML = `<div class="plan-karte">
-      <div class="plan-kopf"><h2>🗺️ Stadtplan Heilbronn</h2><span class="chip plan-entdeckt">🔍 ${anzahlEntdeckt()} / ${entdeckungen.length} entdeckt</span><button class="panel-zu" type="button" id="plan-zu" aria-label="Schließen">✕</button></div>
+      <div class="plan-kopf"><h2>🗺️ Stadtplan Heilbronn</h2><span class="plan-chips"><span class="chip plan-entdeckt">🔍 ${anzahlEntdeckt()} / ${entdeckungen.length} entdeckt</span><span class="chip">💠 ${anzahlPakete()} / ${pakete.length} Datenpakete</span>${echteOrte ? `<span class="chip">📒 ${anzahlOrte()} / ${echteOrte.punkte.length} Orte</span>` : ''}</span><button class="panel-zu" type="button" id="plan-zu" aria-label="Schließen">✕</button></div>
       <div class="plan-flaeche"><canvas id="plan-cv" width="${uebersicht.canvas.width}" height="${uebersicht.canvas.height}"></canvas>
         ${stationen.map((st) => {
           const stat = status(st);
@@ -678,6 +734,7 @@ export async function renderStadt(app) {
         <span class="plan-ich" style="left:${(spieler.x * zm * 100) / 640}%;top:${(spieler.y * zm * 100) / uebersicht.canvas.height}%"></span>
       </div>
       <p class="plan-hinweis">Schnellreise mit der Stadtbahn: Befreite Stationen und die Station, die jetzt dran ist, antippen und hinspringen. Gold = befreit, orange = jetzt dran, lila = noch offline.</p>
+      ${albumHtml()}
       <ol class="plan-liste">${stationen.map((st) => {
         const stat = status(st);
         return `<li class="plan-${stat}"><button type="button" data-i="${st.i}"><b>${st.nr}</b> ${escapeHtml(st.name)} <small>${stat === 'befreit' ? '✨' : stat === 'aktuell' ? '◀ jetzt' : stat === 'gesperrt' ? '📡' : ''}</small></button></li>`;
@@ -730,6 +787,31 @@ export async function renderStadt(app) {
       })
     );
     void s;
+  }
+  // Orte-Album: wie viele echte Orte je Gruppe und Art schon besucht sind
+  function albumHtml() {
+    if (!echteOrte) return '';
+    const jeArt = new Map();
+    const jeGruppe = {};
+    for (const p of echteOrte.punkte) {
+      const a = jeArt.get(p.art) || { gesamt: 0, da: 0 };
+      a.gesamt++;
+      const g = (jeGruppe[p.art.gruppe] ||= { gesamt: 0, da: 0 });
+      g.gesamt++;
+      if (ortBesucht(p)) {
+        a.da++;
+        g.da++;
+      }
+      jeArt.set(p.art, a);
+    }
+    const arten = [...jeArt.entries()].sort((x, y) => (GRUPPEN[x[0].gruppe] ? Object.keys(GRUPPEN).indexOf(x[0].gruppe) : 9) - (GRUPPEN[y[0].gruppe] ? Object.keys(GRUPPEN).indexOf(y[0].gruppe) : 9) || y[1].gesamt - x[1].gesamt);
+    return `<section class="plan-album"><h3>📒 Orte-Album <small>${anzahlOrte()} von ${echteOrte.punkte.length} echten Orten besucht – lauf einfach vorbei</small></h3>
+      <div class="album-gruppen">${Object.entries(GRUPPEN).map(([id, g]) => {
+        const z = jeGruppe[id] || { gesamt: 0, da: 0 };
+        return `<div class="album-gruppe"><span>${escapeHtml(g.name)}</span><small>${z.da} / ${z.gesamt}</small><div class="balken"><i style="width:${z.gesamt ? (z.da * 100) / z.gesamt : 0}%;background:${g.farbe}"></i></div></div>`;
+      }).join('')}</div>
+      <div class="album-arten">${arten.map(([art, z]) => `<span class="album-art${z.da ? ' da' : ''}" style="--f:${art.farbe}" title="${escapeHtml(art.name)}: ${z.da} von ${z.gesamt}">${art.icon}<small>${z.da ? z.da : ''}</small></span>`).join('')}</div>
+    </section>`;
   }
   function planZu() {
     elPlan.hidden = true;
@@ -1011,6 +1093,62 @@ export async function renderStadt(app) {
       }
     }
 
+    // Autos, Enten, Tauben
+    leben.update(dt, t, spieler);
+    if (t > zeitPruefen) {
+      zeitPruefen = t + 5;
+      zeit = licht.tageszeit();
+    }
+
+    // Datenpakete einsammeln
+    if (!dialogAktiv && !panelOffen && !knotenOffen) {
+      for (const p of pakete) {
+        if (Math.abs(p.x - spieler.x) > 4.5 || Math.abs(p.y - spieler.y) > 4.5 || paketDa(p)) continue;
+        if (!stadtSammeln('pakete', p.key)) continue;
+        const n = anzahlPakete();
+        vergibXp(2, { key: `paket:${p.key}` });
+        sound.paket?.();
+        funkenBei(p.x, p.y, ['#2fe6ff', '#9ff4ff', '#ffffff', '#c13cff']);
+        popup(p.x, p.y, '+2 XP', '#2fe6ff');
+        if (n === 1) toast({ titel: 'Datenpaket gefunden!', text: `Glitch hat ${pakete.length} davon in der Stadt verstreut. Sammle sie ein – jedes bringt 2 XP.`, icon: '💠', art: 'ok', dauer: 5000 });
+        else if (n % 10 === 0 || n === pakete.length) toast({ titel: `${n} / ${pakete.length} Datenpakete`, text: n === pakete.length ? 'Alle eingesammelt! Glitch hat nichts mehr zu verstecken.' : 'Weiter so – die Stadt kommt wieder online.', icon: '💠', art: 'ok' });
+        meldeMeilensteine(meilensteinePruefen({ ereignis: 'paket' }));
+      }
+    }
+
+    // Echte Orte in der Nähe kommen ins Orte-Album
+    if (echteOrte && t > stempelSperre && !dialogAktiv && !panelOffen) {
+      stempelSperre = t + 0.3;
+      for (const p of echteOrte.punkte) {
+        if (Math.abs(p.x - spieler.x) > 16 || Math.abs(p.y - spieler.y) > 16 || ortBesucht(p)) continue;
+        if (Math.hypot(p.x - spieler.x, p.y - spieler.y) > 16) continue;
+        if (!stadtSammeln('orte', p.key)) continue;
+        sound.stempel?.();
+        popup(p.x, p.y - p.dach, `✓ ${p.art.icon} ${p.name || p.art.name}`, p.art.farbe);
+        const n = anzahlOrte();
+        if (n % 25 === 0) {
+          vergibXp(10, { key: `album:${n}` });
+          toast({ titel: `Orte-Album: ${n} Orte`, text: `Du kennst Heilbronn immer besser (+10 XP). Das Album findest du im Stadtplan.`, icon: '📒', art: 'ok' });
+          meldeMeilensteine(meilensteinePruefen({ ereignis: 'album' }));
+        }
+        break;
+      }
+    }
+
+    // Funken und Popups
+    for (let i = funken.length - 1; i >= 0; i--) {
+      const f = funken[i];
+      if (t > f.bis) {
+        funken.splice(i, 1);
+        continue;
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.h = Math.max(0, f.h + f.vh * dt);
+      f.vh -= 30 * dt;
+    }
+    while (popups.length && t - popups[0].ab > 1.6) popups.shift();
+
     // Speichern
     if (t - letzteSpeicherung > 10 && schritteSeitSpeichern > 2) {
       letzteSpeicherung = t;
@@ -1065,6 +1203,9 @@ export async function renderStadt(app) {
       ctx.fillRect(px - 2.5 * z * 0.5, py, 5 * z * 0.5, Math.max(1, 0.35 * z));
     }
     ctx.globalAlpha = 1;
+
+    const ansicht = { welt2bild, kz: kamera.zoom, z, dpr, breite, hoehe, x0, y0, x1, y1, besucht: ortBesucht };
+    leben.zeichneBoden(ctx, ansicht, t);
 
     // Stadtbahnen (von oben, als Schlange entlang der Spur)
     for (const b of bahnen) {
@@ -1121,7 +1262,6 @@ export async function renderStadt(app) {
       ctx.stroke();
     }
 
-    const ansicht = { welt2bild, kz: kamera.zoom, dpr, breite, hoehe };
     echteOrte?.zeichneStrassen(ctx, ansicht);
 
     const a0 = aktuelle();
@@ -1221,6 +1361,13 @@ export async function renderStadt(app) {
         if (p.sagtBis > t) blasen.push([px, py - 70 * FIGUR * 0.92 * z, p.sagt, Math.min(1, (p.sagtBis - t) * 2)]);
       } });
     }
+    const schiebe = (d) => dinge.push({ y: d.y, zeichne: () => d.zeichne(ctx) });
+    leben.dinge(ansicht, t, schiebe);
+    licht.dinge(ansicht, t, schiebe, zeit.dunkel);
+    for (const p of pakete) {
+      if (p.x < x0 - 5 || p.x > x1 + 5 || p.y < y0 - 5 || p.y > y1 + 10 || paketDa(p)) continue;
+      dinge.push({ y: p.y, zeichne: () => zeichnePaket(p, z) });
+    }
     // Verbündete an der aktuellen Station und an der Schule
     const a = aktuelle();
     const helfer = [];
@@ -1295,6 +1442,48 @@ export async function renderStadt(app) {
     const blasen = [];
     dinge.sort((p, q) => p.y - q.y);
     for (const d of dinge) d.zeichne();
+    leben.zeichneWolken(ctx, ansicht, t);
+    // Abend und Nacht: Lichtquellen schneiden Licht in die Dunkelheit
+    if (zeit.dunkel > 0.02 || zeit.gold > 0.01) {
+      const quellen = [{ x: spieler.x, y: spieler.y, r: 22, stark: 0.95, farbe: '255,230,190' }];
+      for (const st of stationen) {
+        const stat = status(st);
+        const flacker = stat === 'befreit' ? 1 : 0.75 + 0.25 * Math.sin(t * 13 + st.i) * Math.sin(t * 3.1 + st.i);
+        quellen.push({ x: st.wx, y: st.wy - 6, r: 34, stark: 0.9 * flacker, farbe: stat === 'befreit' ? '255,197,61' : stat === 'aktuell' ? '255,120,60' : '226,60,255' });
+      }
+      for (const p of pakete) if (!paketDa(p) && p.x > x0 - 10 && p.x < x1 + 10 && p.y > y0 - 10 && p.y < y1 + 10) quellen.push({ x: p.x, y: p.y, r: 8, stark: 0.8, farbe: '47,230,255' });
+      for (const a of leben.autos) {
+        if (a.x < x0 - 20 || a.x > x1 + 20 || a.y < y0 - 20 || a.y > y1 + 20) continue;
+        const ox = -Math.sin(a.w) * 1.7 + Math.cos(a.w) * 8, oy = Math.cos(a.w) * 1.7 + Math.sin(a.w) * 8;
+        quellen.push({ x: a.x + ox, y: a.y + oy, r: 9, stark: 0.75, farbe: '255,240,200' });
+      }
+      licht.zeichneNacht(ctx, ansicht, t, zeit, quellen);
+    }
+    for (const f of funken) {
+      const [px, py] = welt2bild(f.x, f.y);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (f.bis - t) * 2));
+      ctx.fillStyle = f.farbe;
+      const s = Math.max(2 * dpr, 0.6 * z);
+      ctx.fillRect(px - s / 2, py - f.h * z * 0.6 - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (const p of popups) {
+      const a = (t - p.ab) / 1.6;
+      const [px, py] = welt2bild(p.x, p.y);
+      const y = py - (9 + a * 7 + p.stapel * 4) * z * 0.6 - 30 * dpr;
+      ctx.globalAlpha = a < 0.15 ? a / 0.15 : a > 0.7 ? (1 - a) / 0.3 : 1;
+      ctx.font = `800 ${13 * dpr}px 'Atkinson Hyperlegible', sans-serif`;
+      ctx.strokeStyle = 'rgba(15,12,31,0.85)';
+      ctx.lineWidth = 4 * dpr;
+      ctx.strokeText(p.text, px, y);
+      ctx.fillStyle = p.farbe;
+      ctx.fillText(p.text, px, y);
+    }
+    ctx.restore();
     for (const [bx, by, text, alpha] of blasen) sprechblase(bx, by, text, alpha);
 
     // Abendlicht-Vignette
@@ -1380,6 +1569,59 @@ export async function renderStadt(app) {
   }
 
   // Sprechblase über einer Figur (Bildkoordinaten, Spitze zeigt nach unten auf by)
+  // Datenpaket: schwebender, leuchtender Würfel
+  function zeichnePaket(p, z) {
+    const [px, py] = welt2bild(p.x, p.y);
+    const s = Math.max(9 * dpr, 2.3 * z);
+    const hub = (3.2 + Math.sin(t * 2.6 + p.phase) * 0.6) * z;
+    ctx.save();
+    // Lichtfleck am Boden
+    const g = ctx.createRadialGradient(px, py, 0, px, py, s * 2.2);
+    g.addColorStop(0, 'rgba(47,230,255,0.45)');
+    g.addColorStop(1, 'rgba(47,230,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(px, py, s * 2.2, s * 1.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Würfel: drei Flächen, langsam drehend (Breite der Seiten wechselt)
+    const cy = py - hub;
+    const d = Math.sin(t * 1.8 + p.phase) * 0.35;
+    const lx = s * (1 + d), rx = s * (1 - d);
+    ctx.shadowColor = 'rgba(47,230,255,0.9)';
+    ctx.shadowBlur = 10 * dpr;
+    ctx.fillStyle = '#9ff4ff'; // oben
+    ctx.beginPath();
+    ctx.moveTo(px, cy - s * 0.55);
+    ctx.lineTo(px + rx, cy - s * 0.05);
+    ctx.lineTo(px, cy + s * 0.45);
+    ctx.lineTo(px - lx, cy - s * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#2fe6ff'; // links
+    ctx.beginPath();
+    ctx.moveTo(px - lx, cy - s * 0.05);
+    ctx.lineTo(px, cy + s * 0.45);
+    ctx.lineTo(px, cy + s * 1.45);
+    ctx.lineTo(px - lx, cy + s * 0.95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#16a3c4'; // rechts
+    ctx.beginPath();
+    ctx.moveTo(px + rx, cy - s * 0.05);
+    ctx.lineTo(px, cy + s * 0.45);
+    ctx.lineTo(px, cy + s * 1.45);
+    ctx.lineTo(px + rx, cy + s * 0.95);
+    ctx.closePath();
+    ctx.fill();
+    // Pixel-Muster auf der linken Seite
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    const q = s * 0.2;
+    if (Math.sin(t * 5 + p.phase) > 0) ctx.fillRect(px - lx * 0.6, cy + s * 0.45, q, q);
+    ctx.fillRect(px - lx * 0.35, cy + s * 0.75, q, q);
+    ctx.restore();
+  }
+
   function sprechblase(bx, by, text, alpha = 1) {
     const fs = 12.5 * dpr;
     ctx.save();
@@ -1522,6 +1764,12 @@ export async function renderStadt(app) {
         else mctx.moveTo(px, py);
       });
       mctx.stroke();
+    }
+    mctx.fillStyle = '#2fe6ff';
+    for (const p of pakete) {
+      if (Math.abs(p.x - spieler.x) > 450 || Math.abs(p.y - spieler.y) > 450 || paketDa(p)) continue;
+      const [px, py] = m2(p.x, p.y);
+      mctx.fillRect(px - 2, py - 2, 4, 4);
     }
     for (const st of stationen) {
       const [px, py] = m2(st.px, st.py);

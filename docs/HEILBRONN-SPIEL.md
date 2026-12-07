@@ -15,6 +15,10 @@ Stand: 07.12.2026. Auftrag (Philipp, 05.12.2026): „Eine richtig schöne Spielu
    - Passanten laufen, die Stadtbahn fährt. Gebäude haben Wände, Schatten und Fenster; Wohnhäuser und Kirchen tragen Satteldächer mit First und Ziegelreihen, große Bauten Flachdächer mit Attika und Lüftungskästen, die Dachfarben wechseln. Auf dem Neckar laufen Wellen, in Parks wachsen Grasbüschel und Blumen. Die 18 Sehenswürdigkeiten sind als eigene Illustrationen gezeichnet.
    - **Echte Orte**: 1023 Geschäfte, Lokale und Einrichtungen aus OpenStreetMap tragen ihr Symbol als Schild auf dem Dach, z. B. Restaurant 🍽️, Imbiss 🍔, Café ☕, Bäckerei 🥨, Supermarkt 🛒, Mode 👕, Friseur 💇, Apotheke 💊, Bank 🏦, Schule 🏫, Kirche ⛪, Theater 🎭, Hotel 🏨, Parkhaus 🅿️. Die Farbe zeigt die Gruppe: Essen orange, Einkaufen blau, Dienste grün, Bildung gelb, Kultur lila. Weit weg sieht man nur Wichtiges, nah alles, Namen erst bei starkem Zoom (z. B. „DB Reisezentrum“). Antippen zeigt Name und Art, die Figur läuft hin.
    - **Straßennamen**: 300 Beschriftungen für 235 Straßen.
+   - **Stadtleben**: Autos fahren auf den echten Fahrstraßen (rechts, mit Brems- und Scheinwerfern), halten vor der Figur und hupen, wenn sie im Weg steht. Entenfamilien (Mutter mit 2–4 Küken) paddeln auf dem Neckar und weichen aus, Tauben picken auf Fußwegen und fliegen auf, wenn man (oder ein Auto) zu nahe kommt. Wolkenschatten ziehen langsam über die Stadt. Laternenmasten stehen an den Straßen.
+   - **Tageszeit nach echter Uhr**: abends (ab 17:30) wird das Licht golden, ab 19 Uhr dunkel; nachts leuchten Laternen, Scheinwerfer, Datenpakete und die Stationen (befreit gold, offline flackernd magenta), um die Figur liegt ein Lichtkreis. Ab 6 Uhr wird es wieder hell. Testen: `localStorage` „webwerkstatt2.uhrzeit“ auf eine Stunde setzen (z. B. `22`).
+   - **Datenpakete**: Glitch hat 222 leuchtende Würfel über die Stadt verstreut (etwa einer je 170 × 170 m, immer auf einem Weg). Drüberlaufen sammelt sie ein: 2 XP, Funken und ein Zähler; in der Minikarte sind sie als cyanfarbene Punkte zu sehen. Meilensteine für 25 und 100 Pakete.
+   - **Orte-Album**: Wer an einem echten Ort vorbeiläuft (≤ 16 m), bekommt einen Stempel – das Schild trägt dann einen goldenen Haken. Im Stadtplan zeigt das Album, wie viele Orte je Gruppe besucht sind, und alle Symbole (bunt = schon gefunden). Alle 25 Orte gibt es 10 XP, Meilensteine für 50 und 250 Orte.
    - Offline-Stationen zeigen die Glitch-Störung (Scanlines, Farbstreifen, Pixelblöcke), über der aktuellen Station schwebt ihr Bug.
 4. **Störstellen**: Auf dem Weg flackern bis zu drei Störstellen von Glitch (früher „Netzknoten“). Wer darüberläuft, löst eine kurze Wiederholungsaufgabe (Quiz, Lücke oder Fehlersuche aus dem Pool, fällige Leitner-Fragen zuerst). Das gibt XP, der Bug spottet und die Verbündeten loben.
 5. **Station erreichen** (Taste E oder Antippen):
@@ -29,8 +33,8 @@ Stand: 07.12.2026. Auftrag (Philipp, 05.12.2026): „Eine richtig schöne Spielu
    - Gedenkorte und Stolpersteine sind bewusst keine Sammelobjekte.
    - Die Liste mit eigenen Texten steht in `src/stadt/entdeckungen.js`.
    - Passanten sprechen dich an, wenn du sie antippst oder an ihnen vorbeigehst. Sie haben Alltagssätze, Tipps zu Heilbronn und kleine Web-Witze; ab drei befreiten Stationen merken sie, dass die Lichter wieder angehen. Die Stadtbahn klingelt, wenn sie an dir vorbeifährt.
-   - Robby gibt Tipps, wenn du 20 Sekunden stehst oder etwa alle 90 Sekunden: Entfernung zur Station, offene Störstellen, die Richtung zur nächsten Entdeckung, Belohnungen in der Garderobe.
-8. **Stadtplan** (🗺, Taste M): Übersicht mit allen Stationen und dem Weg. Schnellreise geht zu allen befreiten Stationen und zur aktuellen Station.
+   - Robby gibt Tipps, wenn du 20 Sekunden stehst oder etwa alle 90 Sekunden: Entfernung zur Station, offene Störstellen, die Richtung zur nächsten Entdeckung, Datenpakete, das Orte-Album, Belohnungen in der Garderobe.
+8. **Stadtplan** (🗺, Taste M): Übersicht mit allen Stationen und dem Weg, Zähler für Entdeckungen, Datenpakete und Orte, darunter das Orte-Album. Schnellreise geht zu allen befreiten Stationen und zur aktuellen Station.
 9. **Finale** an der JJWS (Station 18): die Funkenkrone, Glitch geht offline.
 
 ## 2. Die 18 Stationen
@@ -81,12 +85,14 @@ Fotos der Sehenswürdigkeiten kommen von **Wikimedia Commons**, nur mit freier L
 | Echte Orte | `scripts/heilbronn/poi-bauen.py` | liest dieselben OSM-Kacheln wie `karte-bauen.py`, wählt Geschäfte, Lokale und Einrichtungen (Art → Symbol, Gruppe, Bezeichnung) und Straßennamen aus. `npm run poi` |
 | | `public/heilbronn/poi.json` | GENERIERT (≈ 48 KB): 1023 Orte mit Symbol und Gruppe, 300 Straßenbeschriftungen (235 Straßen), Quelle ODbL |
 | | `src/stadt/orte.js` | Anzeige der Schilder auf den Dächern und der Straßennamen je nach Zoom, Antippen → Name, Art, Hinlaufen |
+| Stadtleben | `src/stadt/leben.js` | Autos (Straßengraph aus den Fahrstraßen), Entenfamilien, Taubenschwärme, Wolkenschatten – nur in der Nähe der Figur |
+| Tageszeit | `src/stadt/licht.js` | Uhrzeit → Abendgold und Dunkelheit, Laternen entlang der Straßen, Lichtkegel als vorgezeichnete Bilder |
 | Wahrzeichen | `src/stadt/wahrzeichen.js` | 18 gezeichnete Sehenswürdigkeiten, grau und gestört, solange offline, farbig nach der Befreiung |
 | Figuren | `src/stadt/avatar.js` | Katalog der Outfit-Teile, Paletten, Zeichnen in vier Richtungen mit Laufanimation, Passanten, NPCs |
 | Entdeckungen | `src/stadt/entdeckungen.js` | Auswahl der benannten OSM-Orte, Symbole, Texte |
 | Ansicht Stadt | `src/views/stadt-view.js` | Spielschleife, Steuerung (Tempo, E-Roller), HUD, Minikarte, Dialoge, Stationsfenster, Störstellen, Stadtplan mit Schnellreise |
 | Ansicht Figur | `src/views/figur-view.js` | Garderobe |
-| Spielstand | `src/store.js` | `avatar`, `stadt` (Position, gesehene Szenen, befreite Stationen, Belohnungen, Schritte, `knoten` = Störstellen, `roller`) |
+| Spielstand | `src/store.js` | `avatar`, `stadt` (Position, gesehene Szenen, befreite Stationen, Belohnungen, Schritte, `knoten` = Störstellen, `roller`, `pakete` = gesammelte Datenpakete, `orte` = Stempel im Orte-Album) |
 
 Die Karte neu bauen (z. B. wenn sich OSM ändert):
 

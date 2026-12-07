@@ -94,4 +94,24 @@ export const sound = {
   wusch() {
     ton({ freq: 200, dauer: 0.25, typ: 'sine', vol: 0.06, gleit: 900 });
   },
+  hupe() {
+    // kurzes „Mööp“ eines Autos
+    ton({ freq: 392, dauer: 0.18, typ: 'square', vol: 0.035, decay: false });
+    ton({ freq: 494, dauer: 0.18, typ: 'square', vol: 0.025, decay: false });
+  },
+  quak() {
+    ton({ freq: 700, dauer: 0.12, typ: 'sawtooth', vol: 0.03, gleit: 420 });
+    ton({ freq: 680, dauer: 0.12, typ: 'sawtooth', vol: 0.03, gleit: 400, start: 0.16 });
+  },
+  flatter() {
+    for (let i = 0; i < 7; i++) ton({ freq: 180 + (i % 2) * 60, dauer: 0.04, typ: 'triangle', vol: 0.04, start: i * 0.045 });
+  },
+  paket() {
+    // Datenpaket eingesammelt: schnelles Aufwärts-Blip
+    [988, 1319, 1760].forEach((f, i) => ton({ freq: f, dauer: 0.07, typ: 'square', vol: 0.035, start: i * 0.045 }));
+  },
+  stempel() {
+    ton({ freq: 300, dauer: 0.06, typ: 'triangle', vol: 0.07, gleit: 160 });
+    ton({ freq: 1568, dauer: 0.09, typ: 'sine', vol: 0.04, start: 0.05 });
+  },
 };
