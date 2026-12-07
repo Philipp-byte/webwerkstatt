@@ -15,7 +15,9 @@ import { ladeOrte, baueOrte, GRUPPEN } from '../stadt/orte.js';
 import { baueLeben } from '../stadt/leben.js';
 import { baueLicht } from '../stadt/licht.js';
 import { baueSchiffe, zeichneBoot, wasserBei, landBei, anderesUfer } from '../stadt/wasser.js';
-import { charakterFuer, MUSIK } from '../stadt/leute.js';
+import { charakterFuer, MUSIK, FUNDSACHEN, woText, WETTER_SPRUECHE } from '../stadt/leute.js';
+import { baueWetter, weihnachtsmarkt, zeichneBude, zeichneBaum, istAdvent } from '../stadt/wetter.js';
+import { HUNDE, zeichneHund, zeichneKatze } from '../stadt/tiere.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
 import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln } from '../store.js';
 import { renderStep } from '../engine/steps.js';
@@ -281,6 +283,8 @@ export async function renderStadt(app) {
     const frei = stationen.filter((st) => status(st) === 'befreit').length;
     const ch = p.char;
     if (nassBis > t && ch?.nass) p.sagt = waehle(ch.nass);
+    else if (wetter.lage.staerke > 0.5 && spruchNr % 3 === 1) p.sagt = waehle(WETTER_SPRUECHE[wetter.lage.art]);
+    else if (markt && spruchNr % 5 === 2) p.sagt = waehle(WETTER_SPRUECHE.advent);
     else if (ch && spruchNr % 2 === 0) p.sagt = waehle(ch.gruss);
     else {
       const liste = frei >= 3 && spruchNr % 3 === 0 ? SPRUECHE_FREI : SPRUECHE;
@@ -297,6 +301,8 @@ export async function renderStadt(app) {
   function rede(p) {
     const ch = p.char;
     if (!ch) return sprich(p);
+    if (auftrag && auftrag.geber === p) return auftrag.gefunden ? auftragFertig() : auftragErinnern();
+    if (p.bitte && !auftrag) return auftragAnnehmen(p);
     if (!p.gespraech || t - p.gespraech.zuletzt > 10) {
       const szene = ch.gespraeche[p.gespraechNr++ % ch.gespraeche.length];
       p.gespraech = { zeilen: nassBis > t && ch.nass ? [waehle(ch.nass), ...szene] : szene, i: 0, zuletzt: t };
@@ -314,16 +320,88 @@ export async function renderStadt(app) {
     p.huepf = t;
     sound.plapper?.();
   }
+  const sagSatz = (p, text, dauer = Math.max(3.5, text.length / 13), emote = p.char?.emoji) => {
+    p.sagt = text;
+    p.sagtBis = t + dauer;
+    p.emote = emote;
+    p.huepf = t;
+    sound.plapper?.();
+  };
+  function woFuer(p, x, y) {
+    let text = woText(x - p.x, y - p.y);
+    return text;
+  }
+  // „{wo}“ einsetzen, am Satzanfang groß
+  function mitWo(vorlage, wo) {
+    return vorlage.replace(/(^|[.!?…]\s+)?\{wo\}/g, (m, vor) => (vor !== undefined ? vor + wo[0].toUpperCase() + wo.slice(1) : wo));
+  }
+  function auftragAnnehmen(p) {
+    const ding = p.bitte;
+    let ort = null;
+    for (let v = 0; v < 40 && !ort; v++) {
+      const w = zufall(t * 3.3 + v * 1.7) * Math.PI * 2, r = 55 + zufall(v * 2.9 + t) * 85;
+      const [x, y] = freierPunkt(W, p.x + Math.cos(w) * r, p.y + Math.sin(w) * r, 20);
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d > 40 && d < 170 && !imWasser(W, x, y) && !gebaeudeBei(W, x, y) && !marktBlock(x, y)) ort = [x, y];
+    }
+    if (!ort) {
+      p.bitte = null;
+      p.wartet = false;
+      return sprich(p);
+    }
+    auftrag = { geber: p, ding, x: ort[0], y: ort[1], gefunden: false, katze: null };
+    sagSatz(p, mitWo(ding.bitte, woFuer(p, ort[0], ort[1])), 8, '🥺');
+    sound.bimmel?.();
+    toast({ titel: `Auftrag: ${ding.name} finden`, text: `${p.name} braucht deine Hilfe. Der Pfeil und die Minikarte zeigen dir die Richtung.`, icon: ding.emoji, art: 'ok', dauer: 5000 });
+  }
+  function auftragErinnern() {
+    const a = auftrag;
+    sagSatz(a.geber, `${a.ding.katze ? 'Mimi ist noch nicht zurück …' : 'Noch nichts gefunden?'} Schau mal ${woFuer(a.geber, a.x, a.y)}!`, 4, '🥺');
+  }
+  function auftragFertig() {
+    const a = auftrag;
+    const p = a.geber;
+    sagSatz(p, a.ding.danke, 6, '🥰');
+    zaehle('auftraege');
+    const n = getState().stats.auftraege || 1;
+    const erg = vergibXp(15, { key: `auftrag:${n}` });
+    sound.fanfare?.();
+    funkenBei(p.x, p.y, ['#ffc53d', '#ff6b35', '#ff8ad8', '#ffffff']);
+    popup(p.x, p.y, `+${erg.xp || 15} XP`, '#ffc53d');
+    for (let i = 0; i < 3; i++) popup(p.x + (i - 1) * 1.5, p.y, '❤️', '#ff6b8a');
+    if (a.katze) {
+      // Mimi läuft zu ihrem Menschen zurück
+      p.katze = { x: a.katze.x, y: a.katze.y, lauf: 0, bis: t + 30 };
+    }
+    p.bitte = null;
+    p.wartet = false;
+    auftrag = null;
+    bitteSperre = t + 50;
+    meldeMeilensteine(meilensteinePruefen({ ereignis: 'auftrag' }));
+  }
+  function streicheln(p) {
+    const h = p.hund;
+    h.freude = t;
+    sound.wuff?.();
+    zaehle('streicheln');
+    for (let i = 0; i < 2; i++) popup(h.x + (i - 0.5) * 1.2, h.y, '❤️', '#ff6b8a');
+    if (p.sagtBis < t) sagSatz(p, waehle([`${h.name} mag dich!`, `Das ist ${h.name}. Streicheln findet ${h.name} super.`, 'Vorsicht, gleich gibt’s einen Schlabberkuss! 😄', `${h.name} wedelt – das heißt: mehr!`]), 3, '😊');
+    meldeMeilensteine(meilensteinePruefen({ ereignis: 'streicheln' }));
+  }
   let passantNr = 0;
+  let spawnNr = 0;
   function neuerPassant(nah) {
     for (let v = 0; v < 30; v++) {
-      const a = zufall(t * 13 + v + passanten.length * 7) * Math.PI * 2;
-      const r = nah ? 20 + zufall(v * 3.1 + t) * 110 : 110 + zufall(v * 5.3 + t) * 70;
+      // eigene Zufallszahl je Neuling (sonst entstehen nach einer Schnellreise lauter Klone am selben Fleck)
+      const nr = ++spawnNr * 7.31;
+      const a = zufall(t * 13 + v + nr) * Math.PI * 2;
+      const r = nah ? 20 + zufall(v * 3.1 + t + nr) * 110 : 110 + zufall(v * 5.3 + t + nr) * 70;
       const k = naechsterKnoten(W, spieler.x + Math.cos(a) * r, spieler.y + Math.sin(a) * r);
       if (k < 0 || !N.nachbarn[k].length) continue;
-      const saat = Math.floor(zufall(k + t) * 9999);
+      const saat = Math.floor(zufall(k + t + nr) * 9999);
       const ch = charakterFuer(saat);
-      return { id: ++passantNr, x: N.xs[k], y: N.ys[k], von: k, nach: k, cfg: passant(saat), ...ch, tempo: (1.1 + zufall(k) * 0.6) * ch.char.tempo, phase: zufall(k * 3) * 4, dir: 'vorne', sagtBis: -9, gespraech: null, emote: null, huepf: -9, rempelSperre: 0 };
+      const hund = zufall(saat * 1.31) < 0.22 && ch.char.id !== 'stress' ? { ...HUNDE[Math.floor(zufall(saat * 2.17) * HUNDE.length)], x: N.xs[k] - 4.4, y: N.ys[k], lauf: 0, laeuft: false, rechts: true, freude: -9, bellSperre: 0 } : null;
+      return { hund, bitte: null, wartet: false, katze: null, id: ++passantNr, x: N.xs[k], y: N.ys[k], von: k, nach: k, cfg: passant(saat), ...ch, tempo: (1.1 + zufall(k) * 0.6) * ch.char.tempo, phase: zufall(k * 3) * 4, dir: 'vorne', sagtBis: -9, gespraech: null, emote: null, huepf: -9, rempelSperre: 0 };
     }
     return null;
   }
@@ -395,6 +473,26 @@ export async function renderStadt(app) {
   const licht = baueLicht(W); // Tageszeit nach echter Uhr, Laternen
   let zeit = licht.tageszeit();
   let zeitPruefen = 0;
+
+  /* ------------------------------------------------------------ Wetter, Jahreszeit, Weihnachtsmarkt */
+  const wetter = baueWetter();
+  const spuren = []; // Fußspuren im Schnee { x, y, ab, seite }
+  let spurWeg = 0;
+  // Im Advent: Buden und ein großer Baum auf dem Marktplatz vor dem Rathaus
+  const markt = (() => {
+    if (!istAdvent()) return null;
+    const st = stationen.find((x) => x.nr === 9) || stationen[8];
+    if (!st) return null;
+    const [mx, my] = freierPunkt(W, st.wx - 6, st.wy + 42, 40);
+    const m = weihnachtsmarkt(mx, my);
+    m.buden = m.buden.filter((b) => !gebaeudeBei(W, b.x, b.y) && !imWasser(W, b.x, b.y) && !gebaeudeBei(W, b.x, b.y - 5));
+    return m;
+  })();
+  const marktBlock = (x, y) => !!markt && (Math.hypot(x - markt.baum.x, y - markt.baum.y) < 3 || markt.buden.some((b) => Math.abs(x - b.x) < 4.2 && y > b.y - 1.8 && y < b.y + 0.6));
+
+  /* ------------------------------------------------------------ Nebenaufträge: Leute haben etwas verloren */
+  let auftrag = null; // { geber, ding, x, y, gefunden, katze }
+  let bitteSperre = 25;
 
   /* ------------------------------------------------------------ Wasser: Boot, Schiffe, Untergehen */
   // Zwei Ausflugsschiffe auf dem Neckar (Start bei den Stationen am Wasser)
@@ -744,7 +842,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, schiffe, get boot() { return boot; }, get unter() { return unter; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
+  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -1167,7 +1265,7 @@ export async function renderStadt(app) {
       // Zu Fuß: Häuser sperren, Wasser nicht (wer reinläuft, geht unter). Tipp-Wege meiden Wasser.
       // Im Boot: nur Wasser.
       const imRand = (x, y) => x > 0 && y > 0 && x < W.breite && y < W.hoehe;
-      const frei = (x, y) => (boot ? imRand(x, y) && imWasser(W, x, y) : pfad ? !gesperrt(W, x, y) : imRand(x, y) && !gebaeudeBei(W, x, y));
+      const frei = (x, y) => (boot ? imRand(x, y) && imWasser(W, x, y) : (pfad ? !gesperrt(W, x, y) : imRand(x, y) && !gebaeudeBei(W, x, y)) && !marktBlock(x, y));
       if (frei(spieler.x + vx, spieler.y)) spieler.x += vx;
       if (frei(spieler.x, spieler.y + vy)) spieler.y += vy;
       if (boot) {
@@ -1241,6 +1339,17 @@ export async function renderStadt(app) {
       wasserNah = boot || unter ? null : wasserBei(W, spieler.x, spieler.y, 7);
     }
     redePartner = null;
+    let hundNah = null, hundD = 3.5;
+    if (!boot && !unter) {
+      for (const p of passanten) {
+        if (!p.hund) continue;
+        const d = Math.hypot(p.hund.x - spieler.x, p.hund.y - spieler.y);
+        if (d < hundD) {
+          hundD = d;
+          hundNah = p;
+        }
+      }
+    }
     if (!boot && !unter && !(spieler.laeuft && (spieler.tempo || 0) > TEMPO + 1)) {
       let nd = 5;
       for (const p of passanten) {
@@ -1249,6 +1358,11 @@ export async function renderStadt(app) {
           nd = d;
           redePartner = p;
         }
+      }
+      // Wer auf dich wartet (Fundstück zurück) oder um Hilfe bittet, hat Vorrang
+      for (const p of passanten) {
+        if (!(p.bitte || p === auftrag?.geber)) continue;
+        if (Math.hypot(p.x - spieler.x, p.y - spieler.y) < 5) redePartner = p;
       }
     }
     let neu = null;
@@ -1261,9 +1375,14 @@ export async function renderStadt(app) {
     } else if (boot) {
       const land = landBei(W, spieler.x, spieler.y, 9);
       neu = land ? { key: 'aus', taste: 'b', tun: aussteigen, html: '<kbd>B</kbd> ⚓ Aussteigen' } : { key: 'fahrt', gesperrt: true, html: '⛵ Ahoi! Zum Aussteigen ans Ufer fahren' };
+    } else if (hundNah && (!redePartner || hundD < Math.hypot(redePartner.x - spieler.x, redePartner.y - spieler.y))) {
+      const p = hundNah;
+      neu = { key: `h${p.id}`, taste: 'e', tun: () => streicheln(p), html: `<kbd>E</kbd> 🐶 ${escapeHtml(p.hund.name)} streicheln` };
     } else if (redePartner) {
       const p = redePartner;
-      neu = { key: `p${p.id}`, taste: 'e', tun: () => rede(p), html: `<kbd>E</kbd> 💬 Mit ${escapeHtml(p.name)} reden` };
+      const zurueck = auftrag?.geber === p && auftrag.gefunden;
+      const hilfe = p.bitte && !auftrag;
+      neu = { key: `p${p.id}${zurueck ? 'z' : hilfe ? 'h' : ''}`, taste: 'e', tun: () => rede(p), html: zurueck ? `<kbd>E</kbd> 🎁 ${escapeHtml(auftrag.ding.name)} zurückgeben` : hilfe ? `<kbd>E</kbd> ❗ ${escapeHtml(p.name)} braucht Hilfe` : `<kbd>E</kbd> 💬 Mit ${escapeHtml(p.name)} reden` };
     } else if (wasserNah && !pfad) neu = { key: 'boot', taste: 'b', tun: einsteigen, html: '<kbd>B</kbd> ⛵ Boot nehmen' };
     setzeAktion(neu);
 
@@ -1328,6 +1447,11 @@ export async function renderStadt(app) {
         p.dir = 'vorne';
         continue;
       }
+      if (p.wartet) {
+        // schaut sich suchend um
+        p.dir = ['links', 'vorne', 'rechts', 'vorne'][Math.floor(t / 1.3 + p.id) % 4];
+        continue;
+      }
       const zx = N.xs[p.nach], zy = N.ys[p.nach];
       const dx = zx - p.x, dy = zy - p.y;
       const d = Math.hypot(dx, dy);
@@ -1340,6 +1464,81 @@ export async function renderStadt(app) {
         p.phase += dt * 7;
       }
       if (Math.hypot(p.x - spieler.x, p.y - spieler.y) > 200) Object.assign(p, neuerPassant(false) || p);
+    }
+    // Hunde folgen an der Leine, bellen, wenn man vorbeirennt; Mimi läuft heim
+    for (const p of passanten) {
+      const h = p.hund;
+      if (h) {
+        const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy);
+        h.laeuft = d > 4.6;
+        if (h.laeuft) {
+          const v = Math.min(d - 4.4, Math.max(p.tempo * 1.15, (d - 4.4) * 3) * dt);
+          h.x += (dx / d) * v;
+          h.y += (dy / d) * v;
+          h.lauf += dt * 14;
+          if (Math.abs(dx) > 0.3) h.rechts = dx > 0;
+        }
+        const sd = Math.hypot(h.x - spieler.x, h.y - spieler.y);
+        if (sd < 5 && spieler.laeuft && (spieler.tempo || 0) > TEMPO + 1 && t > h.bellSperre) {
+          h.bellSperre = t + 5;
+          h.freude = t - 0.6;
+          sound.wuff?.();
+          popup(h.x, h.y, 'Wuff!', '#ffffff');
+        }
+      }
+      const kz = p.katze;
+      if (kz) {
+        const dx = p.x - kz.x, dy = p.y - kz.y, d = Math.hypot(dx, dy);
+        if (d > 3.2) {
+          kz.x += (dx / d) * Math.min(d - 3, 5 * dt);
+          kz.y += (dy / d) * Math.min(d - 3, 5 * dt);
+          kz.lauf += dt * 14;
+          kz.rechts = dx > 0;
+        }
+        if (t > kz.bis) p.katze = null;
+      }
+    }
+    // Ab und zu bittet jemand in der Nähe um Hilfe (❗ über dem Kopf)
+    if (!auftrag && t > bitteSperre) {
+      bitteSperre = t + 6;
+      const offen = passanten.find((p) => p.bitte);
+      if (offen && Math.hypot(offen.x - spieler.x, offen.y - spieler.y) > 260) {
+        offen.bitte = null;
+        offen.wartet = false;
+      } else if (!offen) {
+        const kandidat = passanten.find((p) => !p.fest && p.char && FUNDSACHEN[p.char.id] && !p.hund && p.sagtBis < t && Math.hypot(p.x - spieler.x, p.y - spieler.y) > 15 && Math.hypot(p.x - spieler.x, p.y - spieler.y) < 70);
+        if (kandidat) {
+          kandidat.bitte = FUNDSACHEN[kandidat.char.id];
+          kandidat.wartet = true;
+          bitteSperre = t + 30;
+        }
+      }
+    }
+    // Auftrag: Fundstück finden, zurückbringen
+    if (auftrag) {
+      const a = auftrag;
+      if (!a.gefunden && !boot && !unter && Math.hypot(a.x - spieler.x, a.y - spieler.y) < 2.6) {
+        a.gefunden = true;
+        if (a.ding.katze) {
+          a.katze = { x: a.x, y: a.y, lauf: 0, rechts: true };
+          sound.miau?.();
+        } else sound.stempel?.();
+        funkenBei(a.x, a.y, ['#ffc53d', '#ffffff', '#9b8cff']);
+        popup(a.x, a.y, a.ding.emoji, '#ffffff');
+        toast({ titel: `Gefunden: ${a.ding.name}!`, text: a.ding.katze ? `Mimi läuft dir hinterher. Bring sie zu ${a.geber.name} zurück!` : `Bring es zu ${a.geber.name} zurück – der Pfeil zeigt dir den Weg.`, icon: a.ding.emoji, art: 'ok', dauer: 4000 });
+      }
+      if (a.katze) {
+        const k = a.katze, dx = spieler.x + 3.4 - k.x, dy = spieler.y + 1.2 - k.y, d = Math.hypot(dx, dy); // läuft schräg neben dir
+        k.laeuft = d > 1.2;
+        if (k.laeuft) {
+          const v = Math.min(d - 1, Math.max(4, (d - 1) * 2.5) * dt);
+          k.x += (dx / d) * v;
+          k.y += (dy / d) * v;
+          k.lauf += dt * 14;
+          if (Math.abs(dx) > 0.2) k.rechts = dx > 0;
+        }
+        if (d > 25) [k.x, k.y] = [spieler.x - 1.5, spieler.y]; // nach Schnellreise oder Bootsfahrt: hinterherflitzen
+      }
     }
     // Stadtbahnen
     for (const b of bahnen) {
@@ -1372,6 +1571,17 @@ export async function renderStadt(app) {
 
     // Autos, Enten, Tauben
     leben.update(dt, t, spieler);
+    const wl = wetter.update(dt, t);
+    if (wl.neu === 'schnee') toast({ titel: 'Es schneit! ❄️', text: 'Flocken über Heilbronn – und deine Fußspuren bleiben im Schnee.', icon: '❄️', art: 'ok', dauer: 4000 });
+    if (wl.neu === 'regen') toast({ titel: 'Es fängt an zu regnen', text: 'Die Leute spannen ihre Schirme auf.', icon: '🌧️', art: 'ok', dauer: 3500 });
+    if (wl.art === 'schnee' && wl.staerke > 0.4 && !boot && !unter && spieler.laeuft) {
+      spurWeg += (spieler.tempo || TEMPO) * dt;
+      if (spurWeg > 0.75) {
+        spurWeg = 0;
+        spuren.push({ x: spieler.x, y: spieler.y, ab: t, seite: spuren.length % 2 ? 1 : -1, dir: spieler.dir });
+        if (spuren.length > 90) spuren.shift();
+      }
+    }
     if (t > zeitPruefen) {
       zeitPruefen = t + 5;
       zeit = licht.tageszeit();
@@ -1440,6 +1650,7 @@ export async function renderStadt(app) {
   function zeichne() {
     const z = kamera.zoom * dpr;
     const breite = cv.width, hoehe = cv.height;
+    if (!breite || !hoehe) return; // Karte gerade unsichtbar (z. B. Stationsfenster offen)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#e7e0d2';
     ctx.fillRect(0, 0, breite, hoehe);
@@ -1482,8 +1693,19 @@ export async function renderStadt(app) {
     ctx.globalAlpha = 1;
 
     const ansicht = { welt2bild, kz: kamera.zoom, z, dpr, breite, hoehe, x0, y0, x1, y1, besucht: ortBesucht };
+    wetter.zeichneBoden(ctx, ansicht);
     leben.zeichneBoden(ctx, ansicht, t);
     schiffe.zeichneBoden(ctx, ansicht, t);
+    for (const sp of spuren) {
+      const a = (t - sp.ab) / 40;
+      if (a > 1) continue;
+      const quer = sp.dir === 'links' || sp.dir === 'rechts';
+      const [px, py] = welt2bild(sp.x + (quer ? 0 : sp.seite * 0.35), sp.y + (quer ? sp.seite * 0.25 : 0));
+      ctx.fillStyle = `rgba(110,125,150,${0.45 * (1 - a)})`;
+      ctx.beginPath();
+      ctx.ellipse(px, py, (quer ? 0.45 : 0.28) * z, (quer ? 0.2 : 0.4) * z * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const wl of wellen) {
       const a = (t - wl.ab) / 1.6;
       if (a < 0) continue;
@@ -1673,6 +1895,49 @@ export async function renderStadt(app) {
           ctx.restore();
         }
         const kopfY = py - hops - 72 * s;
+        const wl = wetter.lage;
+        if (wl.art === 'regen' && wl.staerke > 0.3 && p.id % 3 && !p.fest) {
+          // Regenschirm
+          const sx = px + (p.dir === 'links' ? -4 : 4) * s, sy = kopfY - 8 * s;
+          ctx.strokeStyle = '#333';
+          ctx.lineWidth = Math.max(1, 1.5 * s);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx, sy + 34 * s);
+          ctx.stroke();
+          ctx.globalAlpha = Math.min(1, wl.staerke * 1.5);
+          ctx.fillStyle = ['#e23c3c', '#3fb0ff', '#ffc53d', '#2f6b3a', '#9b8cff', '#ff8ad8'][p.id % 6];
+          ctx.beginPath();
+          ctx.moveTo(sx - 24 * s, sy);
+          ctx.quadraticCurveTo(sx, sy - 26 * s, sx + 24 * s, sy);
+          for (let i = 3; i >= 0; i--) ctx.quadraticCurveTo(sx - 18 * s + i * 12 * s, sy + 4 * s, sx - 24 * s + i * 12 * s, sy);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        if (wl.art === 'schnee' && wl.staerke > 0.3 && (t * 0.5 + p.id * 0.37) % 1 < 0.25) {
+          const a = ((t * 0.5 + p.id * 0.37) % 1) / 0.25;
+          ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - a)})`;
+          ctx.beginPath();
+          ctx.arc(px + (p.dir === 'links' ? -1 : 1) * (8 + a * 8) * s, kopfY + 20 * s - a * 4 * s, (3 + a * 4) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (p.bitte && !(auftrag && auftrag.geber === p && !auftrag.gefunden)) {
+          // Ausrufezeichen: braucht Hilfe (oder wartet auf das Fundstück)
+          const hb = Math.abs(Math.sin(t * 4)) * 4 * s;
+          const r = Math.max(11 * dpr, 11 * s);
+          ctx.fillStyle = auftrag?.geber === p ? '#2fd27a' : '#ffc53d';
+          ctx.strokeStyle = '#231c3a';
+          ctx.lineWidth = Math.max(1.5, 2 * s);
+          ctx.beginPath();
+          ctx.arc(px, kopfY - 12 * s - hb - r, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#231c3a';
+          ctx.font = `900 ${Math.round(r * 1.4)}px 'Unbounded Variable', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(auftrag?.geber === p ? auftrag.ding.emoji : '!', px, kopfY - 12 * s - hb - r + r * 0.08);
+        }
         // Gefühl über dem Kopf, solange die Person spricht
         if (p.sagtBis > t && p.emote) {
           const auf = Math.min(1, (t - p.huepf) * 5);
@@ -1694,6 +1959,69 @@ export async function renderStadt(app) {
           ctx.fillText(txt, px, kopfY - 5 * dpr);
         }
       } });
+    }
+    if (markt) {
+      for (const b of markt.buden) {
+        if (b.x < x0 - 10 || b.x > x1 + 10 || b.y < y0 - 5 || b.y > y1 + 15) continue;
+        dinge.push({ y: b.y, zeichne: () => {
+          const [px, py] = welt2bild(b.x, b.y);
+          zeichneBude(ctx, px, py, z, b, t, zeit.dunkel);
+        } });
+      }
+      const bm = markt.baum;
+      if (bm.x > x0 - 15 && bm.x < x1 + 15 && bm.y > y0 - 5 && bm.y < y1 + 30) dinge.push({ y: bm.y, zeichne: () => {
+        const [px, py] = welt2bild(bm.x, bm.y);
+        zeichneBaum(ctx, px, py, z, t);
+      } });
+    }
+    for (const p of passanten) {
+      const h = p.hund;
+      if (h && h.x > x0 - 5 && h.x < x1 + 5 && h.y > y0 - 5 && h.y < y1 + 8) dinge.push({ y: h.y, zeichne: () => {
+        const [px, py] = welt2bild(h.x, h.y);
+        const s = FIGUR * 0.92 * z;
+        const kragen = zeichneHund(ctx, px, py, s, h, { rechts: h.rechts, lauf: h.lauf, laeuft: h.laeuft, t: t + p.id, freude: t - h.freude < 1.6 ? 1 : 0 });
+        // Leine zur Hand
+        const [ox, oy] = welt2bild(p.x, p.y);
+        ctx.strokeStyle = 'rgba(60,30,20,0.85)';
+        ctx.lineWidth = Math.max(1, 1.3 * s);
+        ctx.beginPath();
+        ctx.moveTo(kragen[0], kragen[1]);
+        ctx.quadraticCurveTo((kragen[0] + ox) / 2, Math.max(kragen[1], oy - 30 * s) + 6 * s, ox + (h.x < p.x ? -9 : 9) * s, oy - 30 * s);
+        ctx.stroke();
+      } });
+      const kz = p.katze;
+      if (kz) dinge.push({ y: kz.y, zeichne: () => {
+        const [px, py] = welt2bild(kz.x, kz.y);
+        zeichneKatze(ctx, px, py, FIGUR * 0.92 * z, { rechts: kz.rechts, lauf: kz.lauf, laeuft: true, t });
+      } });
+    }
+    if (auftrag) {
+      const a = auftrag;
+      if (!a.gefunden) dinge.push({ y: a.y, zeichne: () => {
+        const [px, py] = welt2bild(a.x, a.y);
+        const s = FIGUR * 0.92 * z;
+        // leuchtender Ring am Boden
+        const puls = (t * 0.9) % 1;
+        ctx.strokeStyle = `rgba(255,197,61,${0.8 * (1 - puls)})`;
+        ctx.lineWidth = Math.max(1.5 * dpr, 0.3 * z);
+        ctx.beginPath();
+        ctx.ellipse(px, py, (1 + puls * 3) * z, (1 + puls * 3) * z * 0.45, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (a.ding.katze) zeichneKatze(ctx, px, py, s, { rechts: Math.sin(t * 0.4) > 0, t });
+        else {
+          ctx.font = `${Math.round(Math.max(18 * dpr, 2.6 * z))}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(a.ding.emoji, px, py - Math.abs(Math.sin(t * 3)) * 0.8 * z);
+        }
+      } });
+      else if (a.katze) {
+        const k = a.katze;
+        dinge.push({ y: k.y, zeichne: () => {
+          const [px, py] = welt2bild(k.x, k.y);
+          zeichneKatze(ctx, px, py, FIGUR * 0.92 * z, { rechts: k.rechts, lauf: k.lauf, laeuft: k.laeuft, t });
+        } });
+      }
     }
     const schiebe = (d) => dinge.push({ y: d.y, zeichne: () => d.zeichne(ctx) });
     leben.dinge(ansicht, t, schiebe);
@@ -1777,6 +2105,19 @@ export async function renderStadt(app) {
       const hops = t - auftauchen < 0.4 ? Math.sin(((t - auftauchen) / 0.4) * Math.PI) * 4 * z : 0;
       if (roller) zeichneRoller(px, py, sf, spieler.dir);
       drawAvatar(ctx, getAvatar(), { x: px + schuettel, y: py - hops - (roller ? 7 * sf : 0), s: sf, dir: spieler.dir, frame: roller ? -1 : spieler.frame });
+      if (auftrag?.gefunden && !auftrag.ding.katze) {
+        ctx.font = `${Math.round(22 * sf)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(auftrag.ding.emoji, px, py - hops - 78 * sf - Math.abs(Math.sin(t * 4)) * 3 * sf);
+      }
+      if (wetter.lage.art === 'schnee' && wetter.lage.staerke > 0.3 && (t * 0.45) % 1 < 0.25) {
+        const a = ((t * 0.45) % 1) / 0.25;
+        ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - a)})`;
+        ctx.beginPath();
+        ctx.arc(px + (spieler.dir === 'links' ? -1 : 1) * (9 + a * 8) * sf, py - hops - 52 * sf - a * 4 * sf, (3 + a * 4) * sf, 0, Math.PI * 2);
+        ctx.fill();
+      }
       // Fahrtwind-Striche bei hohem Tempo
       if (spieler.laeuft && (spieler.tempo || 0) > TEMPO + 3) {
         ctx.save();
@@ -1829,8 +2170,13 @@ export async function renderStadt(app) {
         const ox = -Math.sin(a.w) * 1.7 + Math.cos(a.w) * 8, oy = Math.cos(a.w) * 1.7 + Math.sin(a.w) * 8;
         quellen.push({ x: a.x + ox, y: a.y + oy, r: 9, stark: 0.75, farbe: '255,240,200' });
       }
+      if (markt) {
+        quellen.push({ x: markt.baum.x, y: markt.baum.y - 8, r: 22, stark: 0.9, farbe: '255,220,140' });
+        for (const b of markt.buden) quellen.push({ x: b.x, y: b.y - 3, r: 12, stark: 0.7, farbe: '255,214,120' });
+      }
       licht.zeichneNacht(ctx, ansicht, t, zeit, quellen);
     }
+    wetter.zeichneHimmel(ctx, ansicht, t, welt2bild(0, 0));
     for (const f of funken) {
       const [px, py] = welt2bild(f.x, f.y);
       ctx.globalAlpha = Math.max(0, Math.min(1, (f.bis - t) * 2));
@@ -1865,9 +2211,12 @@ export async function renderStadt(app) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, breite, hoehe);
 
-    // Pfeil zum Ziel, wenn es nicht im Bild ist
-    if (a) {
-      const [px, py] = welt2bild(a.px, a.py);
+    // Pfeil zum Ziel, wenn es nicht im Bild ist (orange = Station, gold = Auftrag)
+    const pfeile = [];
+    if (a) pfeile.push([a.px, a.py, '#ff6b35', null]);
+    if (auftrag) pfeile.push(auftrag.gefunden ? [auftrag.geber.x, auftrag.geber.y, '#ffc53d', auftrag.geber.char?.emoji || '🙂'] : [auftrag.x, auftrag.y, '#ffc53d', auftrag.ding.emoji]);
+    for (const [zx, zy, farbe, icon] of pfeile) {
+      const [px, py] = welt2bild(zx, zy);
       const rand = 40 * dpr;
       if (px < rand || py < rand || px > breite - rand || py > hoehe - rand) {
         const w = Math.atan2(py - hoehe / 2, px - breite / 2);
@@ -1876,7 +2225,7 @@ export async function renderStadt(app) {
         ctx.save();
         ctx.translate(ax, ay);
         ctx.rotate(w);
-        ctx.fillStyle = '#ff6b35';
+        ctx.fillStyle = farbe;
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 2 * dpr;
         ctx.beginPath();
@@ -1888,6 +2237,12 @@ export async function renderStadt(app) {
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+        if (icon) {
+          ctx.font = `${16 * dpr}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(icon, ax - Math.cos(w) * 26 * dpr, ay - Math.sin(w) * 26 * dpr);
+        }
       }
     }
     zeichneMini();
@@ -2246,6 +2601,16 @@ export async function renderStadt(app) {
       if (Math.abs(p.x - spieler.x) > 450 || Math.abs(p.y - spieler.y) > 450 || paketDa(p)) continue;
       const [px, py] = m2(p.x, p.y);
       mctx.fillRect(px - 2, py - 2, 4, 4);
+    }
+    if (auftrag) {
+      const [px, py] = auftrag.gefunden ? m2(auftrag.geber.x, auftrag.geber.y) : m2(auftrag.x, auftrag.y);
+      mctx.fillStyle = '#ffc53d';
+      mctx.strokeStyle = '#231c3a';
+      mctx.lineWidth = 1.5;
+      mctx.beginPath();
+      mctx.arc(px, py, 4 + Math.abs(Math.sin(t * 4)) * 2, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.stroke();
     }
     for (const st of stationen) {
       const [px, py] = m2(st.px, st.py);

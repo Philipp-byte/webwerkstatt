@@ -132,4 +132,13 @@ export const sound = {
     ton({ freq: 300, dauer: 0.06, typ: 'triangle', vol: 0.07, gleit: 160 });
     ton({ freq: 1568, dauer: 0.09, typ: 'sine', vol: 0.04, start: 0.05 });
   },
+  wuff() {
+    // kurzes Bellen: zweimal tief gleitend
+    ton({ freq: 420, dauer: 0.11, typ: 'sawtooth', vol: 0.045, gleit: 210 });
+    ton({ freq: 460, dauer: 0.12, typ: 'sawtooth', vol: 0.04, gleit: 220, start: 0.17 });
+  },
+  miau() {
+    ton({ freq: 520, dauer: 0.45, typ: 'triangle', vol: 0.05, gleit: 880 });
+    ton({ freq: 880, dauer: 0.3, typ: 'sine', vol: 0.03, gleit: 600, start: 0.3 });
+  },
 };

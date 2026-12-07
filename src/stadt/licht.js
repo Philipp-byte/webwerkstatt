@@ -118,7 +118,7 @@ export function baueLicht(W) {
       ctx.fillRect(0, 0, breite, hoehe);
       ctx.restore();
     }
-    if (dunkel < 0.02) return;
+    if (dunkel < 0.02 || !breite || !hoehe) return; // Karte unsichtbar (0 Pixel): nichts zu beleuchten
     if (!ebene) ebene = document.createElement('canvas');
     if (ebene.width !== breite || ebene.height !== hoehe) {
       ebene.width = breite;

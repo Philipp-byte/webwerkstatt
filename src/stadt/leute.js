@@ -130,3 +130,33 @@ export const MUSIK = {
   rempler: ['Hey, Vorsicht – mein Instrument!', 'Huch! Fast hätt ich die Saite verloren!'],
   nass: ['Du tropfst ja! Pass auf, Wasser und Gitarre vertragen sich nicht.'],
 };
+
+// Nebenaufträge: Jemand hat etwas verloren. {wo} wird durch Richtung und Entfernung ersetzt.
+// katze: läuft nach dem Finden hinter dir her statt getragen zu werden
+export const FUNDSACHEN = {
+  nett: { emoji: '🐈', name: 'Katze Mimi', katze: true, bitte: 'Hast du meine Katze Mimi gesehen? Sie ist mir ausgebüxt – {wo}, glaub ich. Bringst du sie mir zurück?', danke: 'Mimi! Da bist du ja! Danke, danke, danke! 🥰' },
+  witzig: { emoji: '📕', name: 'Witzebuch', bitte: 'Katastrophe! Mein Witzebuch ist weg. Ohne das bin ich nur … normal. Es muss {wo} liegen!', danke: 'Mein Witzebuch! Zur Belohnung ein Witz: Was ist grün und klopft? Ein Klopfsalat! 😂' },
+  grummel: { emoji: '🔑', name: 'Schlüsselbund', bitte: 'Hmpf. Mein Schlüsselbund ist weg. {wo} hab ich ihn zuletzt gehabt. Nicht, dass du mir helfen musst … aber wenn doch.', danke: 'Mein Schlüssel. Na gut. Danke. Du bist … ganz in Ordnung. Hmpf.' },
+  schwaebisch: { emoji: '👛', name: 'Geldbeutel', bitte: 'Heilandsack! Mei Geldbeutel isch weg! Do sin no 2 Euro 50 drin! {wo} muss er liega!', danke: 'Mei Geldbeutel! Ond älles no do! Du bisch a Guade, gell!' },
+  stress: { emoji: '📱', name: 'Handy', bitte: 'Mein Handy! Ich hab gleich ein Meeting! Es muss {wo} rausgefallen sein. Bitte, schnell!', danke: 'Mein Handy! 47 neue Nachrichten … egal, DANKE! Du hast meinen Tag gerettet!' },
+  nerd: { emoji: '💾', name: 'USB-Stick', bitte: 'Mein USB-Stick ist weg – da ist mein ganzes Projekt drauf. Ohne Backup! Ich weiß, ich weiß. {wo} hatte ich ihn noch.', danke: 'Mein Stick! Ab heute mach ich Backups. Versprochen. Na ja … wahrscheinlich.' },
+  tourist: { emoji: '📷', name: 'Kamera', bitte: 'Excuse me – ähm, Entschuldigung! Meine Kamera ist weg. Alle Fotos von Heilbronn! {wo} war ich gerade.', danke: 'My camera! Danke schön! Ich mach gleich ein Foto von dir – lächeln! 📸' },
+  oma: { emoji: '👓', name: 'Brille', bitte: 'Kind, hast du meine Brille gesehen? Ohne sie seh ich gar nix. {wo} hab ich mich auf ein Bänkle gesetzt …', danke: 'Meine Brille! Jetzt seh ich dich ja endlich richtig. Was für ein nettes Gesicht! 😊' },
+  kind: { emoji: '⚽', name: 'Fußball', bitte: 'Mein Ball ist weggerollt! {wo} muss er sein! Holst du ihn? Bitteeee!', danke: 'MEIN BALL! Danke! Du bist voll cool! Willst du mitspielen? ⚽' },
+};
+
+// Richtung und Entfernung in Worten (Welt: y wächst nach Süden)
+export function woText(dx, dy) {
+  const n = ['im Osten', 'im Südosten', 'im Süden', 'im Südwesten', 'im Westen', 'im Nordwesten', 'im Norden', 'im Nordosten'];
+  const w = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+  const d = Math.hypot(dx, dy);
+  const weit = d < 80 ? 'nicht weit von hier' : d < 120 ? 'ein Stück von hier' : 'ziemlich weit von hier';
+  return `${weit} ${n[(w + 8) % 8]}`;
+}
+
+// Was die Leute zum Wetter und zur Jahreszeit sagen
+export const WETTER_SPRUECHE = {
+  schnee: ['Schnee in Heilbronn! Gleich Schneeballschlacht am Neckar?', 'Brrr, zieh dir ’ne Mütze an!', 'Pass auf, glatt hier!', 'Ich bau nachher einen Schneemann. Mit Karottennase!'],
+  regen: ['Schon wieder Regen … Gut, dass ich meinen Schirm dabeihab.', 'Bei dem Wetter bleibt man am besten drinnen und programmiert.', 'Die Enten freuen sich wenigstens.', 'Pfützenspringen ist erlaubt, oder?'],
+  advent: ['Warst du schon auf dem Weihnachtsmarkt? Am Marktplatz duftet’s nach gebrannten Mandeln!', 'Ich hol mir gleich einen Kinderpunsch am Markt.', 'Hast du den großen Baum am Marktplatz gesehen? Der leuchtet!'],
+};
