@@ -1,8 +1,18 @@
 # Stand der Arbeiten (wird fortgeschrieben)
 
-Zuletzt aktualisiert: 11.10.2026
+Zuletzt aktualisiert: 05.12.2026
 
 ## Fertig
+
+- **Spielwelt Heilbronn (Dezember 2026, Philipps Wunsch „Figuren mit Outfit, durch Heilbronn laufen, vom Hauptbahnhof zur Schule, Stopps an Sehenswürdigkeiten mit Aufgaben“):**
+  - Figuren-Editor `#/figur`.
+  - Begehbare Stadt `#/` aus OpenStreetMap (2,5 × 2,6 km, 6000 Gebäude, 4000 Wege, Neckar, Brücken, Gleise).
+  - 18 Stationen mit gezeichneten Wahrzeichen, Ankunfts- und Befreiungsszenen, echten Fakten und Outfit-Belohnungen.
+  - Netzknoten mit Wiederholungsaufgaben, Passanten, Stadtbahn, Minikarte, Stadtplan mit Schnellreise.
+  - Steuerung am Handy mit Tippen und Zwei-Finger-Zoom.
+  - Neuer Vorspann (Heilbronn statt Weberei).
+  - Smoke-Test deckt Figur → Stadt → Station → Befreiung ab.
+  - Alles in [`HEILBRONN-SPIEL.md`](HEILBRONN-SPIEL.md).
 
 - **Inhalte (unverändert gültig):** 18 Kapitel, 86 Lektionen, 889 Schritte, 266 Code-Aufgaben (82 Etappen, 42 Fehlerjagden), 340 Pool-Fragen, 18 Duelle (ehemals Abnahmen) mit 198 Aufgaben; Validator 0 Fehler; Browser-Test aller Code-Aufgaben bestanden. Quellen in `content-src/`, generiert nach `public/content/`.
 - **Story SCHATTENNETZ (11.10.2026, nach Philipps Rückmeldung „Fantasiewelt, ein Gegner, mehrere Lakaien wie bei PyQuest, aber andere Story“):** Hyperia mit fünf Regionen und 18 Orten, Seidra als Gegnerin, neun Gespinste als Lakaien, Verbündete Sam/Ayla/Jonas/Robby. Texte in `public/content/story/welt.json` und `figuren.json` (Validator prüft beides). Konzept und Mockups: `VORSCHLAG-SCHATTENNETZ.md`.
@@ -13,6 +23,10 @@ Zuletzt aktualisiert: 11.10.2026
 - **QA-Werkzeuge:** `validiere-inhalte.mjs` (jetzt mit Welt/Figuren und Warnung bei alten Turnier-Begriffen), `smoke-test.mjs` (neuer Ablauf), `schulmodus-test.mjs`, `browser-test.mjs`, `e2e-lektion.mjs`, `e2e-abnahme.mjs`, `qa-kapitel.mjs`, `intro-video/stichproben.mjs`.
 
 ## In Arbeit / wartet auf Philipp
+
+- **Fotos der Stationen:** `npm run fotos` lädt sie mit Bildnachweis von Wikimedia Commons. In der Cloud-Sitzung hat Wikimedia stark gebremst (HTTP 429), deshalb fehlen dort noch Fotos. Auf einem normalen Rechner einmal laufen lassen und committen.
+- **Fakten gegenlesen:** Fakten und Texte der Stationen in `public/content/story/heilbronn.json`, siehe `FRAGEN.md`.
+- **Mittwald:** Hochladen auf den Server ging aus der Cloud nicht. Anleitung für eine lokale Sitzung: `UEBERGABE-MITTWALD.md`.
 
 - **Bilder erzeugen:** Die Pipeline ist fertig, konnte in der Cloud-Sitzung aber nicht laufen – es fehlen der Schlüssel (`OPENAI_API_KEY`) und die Freigabe von `api.openai.com` in den Netzwerkeinstellungen der Umgebung. Sobald beides da ist: `npm run grafiken`, danach `npm run intro:video` (Szenenbilder) und committen. Bis dahin zeigt die App Sigille.
 - **Server aufsetzen:** `server/README.md` beschreibt Einrichtung, Docker, HTTPS (Reverse-Proxy) und Backup. Offen: Wo soll der Server laufen (Schulnetz, eigener Rechner, Hoster)? Siehe `FRAGEN.md`.

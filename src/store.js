@@ -32,6 +32,10 @@ function leerer() {
     intro: { seen: false, video: false, komplett: false },
     // Story: gesehene Orts-Einleitungen, vorgestellte Figuren, Seidras Auftritte
     story: { einleitungen: {}, vorgestellt: {}, seidra: {} },
+    // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
+    avatar: null,
+    // Heilbronn: Position (Meter), gesehene Szenen, erhaltene Belohnungen
+    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0, entdeckt: {} },
   };
 }
 
@@ -50,6 +54,10 @@ function migriere(s) {
   out.hinterhalte = { ...basis.hinterhalte, ...(s?.hinterhalte || {}) };
   out.stats = { ...basis.stats, ...(s?.stats || {}) };
   out.story = { ...basis.story, ...(s?.story || {}) };
+  out.stadt = { ...basis.stadt, ...(s?.stadt || {}) };
+  if (!Array.isArray(out.stadt.belohnungen)) out.stadt.belohnungen = [];
+  if (!out.stadt.entdeckt || typeof out.stadt.entdeckt !== 'object') out.stadt.entdeckt = {};
+  out.avatar = s?.avatar && typeof s.avatar === 'object' ? s.avatar : null;
   delete out.story.gesehen;
   delete out.story.karten;
   out.version = 3;
@@ -382,4 +390,75 @@ export function importSpielstand(daten) {
 export function spielstandLoeschen() {
   state = leerer();
   save();
+}
+
+/* ---------- Figur und Stadt (Heilbronn) ---------- */
+
+export function getAvatar() {
+  return load().avatar;
+}
+
+export function setAvatar(cfg) {
+  load().avatar = { ...cfg };
+  save();
+}
+
+export function getStadt() {
+  return load().stadt;
+}
+
+// Position wird oft geändert: nur gelegentlich (und beim Verlassen) speichern
+let posTimer = null;
+export function setStadtPos(x, y, { sofort = false } = {}) {
+  const st = load().stadt;
+  st.pos = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  clearTimeout(posTimer);
+  if (sofort) save();
+  else posTimer = setTimeout(save, 8000);
+}
+
+export function addStadtSchritte(meter) {
+  load().stadt.schritte = (load().stadt.schritte || 0) + meter;
+}
+
+export function setStadtFlag(bereich, key, wert = true) {
+  const st = load().stadt;
+  if (bereich === 'prolog' || bereich === 'finale') st[bereich] = wert;
+  else st[bereich] = { ...(st[bereich] || {}), [key]: wert };
+  save();
+}
+
+// Liefert true, wenn die Belohnung neu ist
+export function belohnungErhalten(id) {
+  const st = load().stadt;
+  if (st.belohnungen.includes(id)) return false;
+  st.belohnungen.push(id);
+  save();
+  return true;
+}
+
+// Netzknoten auf dem Weg zu einer Station: [{ x, y, geloest }]
+export function setStadtKnoten(stationId, liste) {
+  const st = load().stadt;
+  st.knoten = { ...(st.knoten || {}), [stationId]: liste };
+  save();
+}
+
+// Entdeckung (benannter Ort in der Stadt) gefunden: true, wenn sie neu ist
+export function entdecken(name) {
+  const st = load().stadt;
+  if (st.entdeckt[name]) return false;
+  st.entdeckt[name] = Date.now();
+  save();
+  return true;
+}
+
+export function knotenLoesen(stationId, index) {
+  const st = load().stadt;
+  const l = st.knoten?.[stationId];
+  if (!l?.[index] || l[index].geloest) return false;
+  l[index].geloest = true;
+  st.knotenGeloest = (st.knotenGeloest || 0) + 1;
+  save();
+  return true;
 }

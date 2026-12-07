@@ -24,11 +24,11 @@ export async function renderDuell(app, chapterId) {
   const istSeidra = gespinstId === 'seidra';
 
   if (!boss) {
-    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/ort/${chapterId}">← Zum Ort</a><div class="karte gesperrt-karte"><p>Für diesen Ort gibt es (noch) kein Duell.</p></div></div>`;
+    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/ort/${chapterId}">← Zur Station</a><div class="karte gesperrt-karte"><p>Für diese Station gibt es (noch) kein Duell.</p></div></div>`;
     return;
   }
   if (!abnahmeFrei(kapitel)) {
-    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/ort/${chapterId}">← Zum Ort</a><div class="karte gesperrt-karte"><h2>🔒 Noch nicht</h2><p>Erst alle Lektionen des Ortes abschließen, dann stellt sich ${escapeHtml(gespinst.name)}.</p></div></div>`;
+    app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/ort/${chapterId}">← Zur Station</a><div class="karte gesperrt-karte"><h2>🔒 Noch nicht</h2><p>Erst alle Lektionen der Station abschließen, dann stellt sich ${escapeHtml(gespinst.name)}.</p></div></div>`;
     return;
   }
 
@@ -44,7 +44,7 @@ export async function renderDuell(app, chapterId) {
   app.innerHTML = `
     <div class="lektion-seite duell-seite">
       <div class="lektion-kopf">
-        <a class="zurueck" href="#/ort/${chapterId}">← Ort ${ort?.nr || idx + 1}: ${escapeHtml(ort?.name || kapitel.title)}</a>
+        <a class="zurueck" href="#/ort/${chapterId}">← Station ${ort?.nr || idx + 1}: ${escapeHtml(ort?.name || kapitel.title)}</a>
         <h1>⚔️ Duell gegen ${escapeHtml(gespinst.name)}</h1>
         <span class="punkte-anzeige" id="punkte">0 / ${maxPunkte} Punkte</span>
         <div class="pager-fortschritt"><span class="pager-zaehler" id="zaehler"></span><div class="pager-dots" id="dots"></div></div>
@@ -87,7 +87,7 @@ export async function renderDuell(app, chapterId) {
         </div>
       </div>
       <div class="hinweis-box" style="margin-top:1rem">
-        <strong>So läuft das Duell:</strong> ${aufgaben.length} Aufgaben, gemischt aus diesem und früheren Orten. Jede richtige Antwort ist ein Punkt für dich, jede falsche ein Punkt für ${escapeHtml(gespinst.name)}, und du hast <strong>einen Versuch</strong> pro Antwort. Bei Code-Aufgaben (3 Punkte) darfst du so oft prüfen, wie du willst, aber es gibt keine Tipps. Ab <strong>${Math.round(boss.bestanden * 100)} %</strong> reißt das Gespinst: ${XP.abnahme} XP beim ersten Sieg, +${XP.abnahmePerfekt} bei 100 %. Kein Nachlesen im Duell, dafür davor: <a href="#/spickzettel">Spickzettel</a>.
+        <strong>So läuft das Duell:</strong> ${aufgaben.length} Aufgaben, gemischt aus dieser und früheren Stationen. Jede richtige Antwort ist ein Punkt für dich, jede falsche ein Punkt für ${escapeHtml(gespinst.name)}, und du hast <strong>einen Versuch</strong> pro Antwort. Bei Code-Aufgaben (3 Punkte) darfst du so oft prüfen, wie du willst, aber es gibt keine Tipps. Ab <strong>${Math.round(boss.bestanden * 100)} %</strong> reißt das Gespinst: ${XP.abnahme} XP beim ersten Sieg, +${XP.abnahmePerfekt} bei 100 %. Kein Nachlesen im Duell, dafür davor: <a href="#/spickzettel">Spickzettel</a>.
       </div>
       <div class="schritt-buttons"><button class="btn btn-primaer btn-gross" type="button" id="start">Gespinst zerreißen →</button><a class="btn btn-geist" href="#/ort/${chapterId}">Erst nochmal nachlesen</a></div>
     </section>`;
@@ -192,7 +192,7 @@ export async function renderDuell(app, chapterId) {
     const rueckzug = passed ? stimme.rueckzug() : null;
     const spott = !passed ? stimme.fehler(4) : null;
     const samSagt = passed
-      ? ort?.befreit?.text || `Passt. ${gespinst.name} ist weg. Weiter zum nächsten Ort.`
+      ? ort?.befreit?.text || `Passt. ${gespinst.name} ist weg. Weiter zur nächsten Station.`
       : `Fast. Ab ${Math.round(boss.bestanden * 100)} % reißt das Gespinst. Schau dir die roten Punkte an, lies kurz nach und versuch es nochmal.`;
     const finale = passed && istSeidra ? welt.finale : null;
 
@@ -202,20 +202,20 @@ export async function renderDuell(app, chapterId) {
         <span class="duell-stand" style="font-size:2.4rem">${punkte} : ${gegnerPunkte}</span>
         <span class="${passed ? 'gespinst-zerrissen' : ''}">${sigilSvg(gespinstId, { groesse: 84, titel: gespinst.name })}</span>
       </div>
-      <h2>${passed ? (istSeidra ? 'Das Netz hält. Seidra weicht.' : `${escapeHtml(ort?.name || 'Der Ort')} ist befreit!`) : 'Noch nicht befreit'}</h2>
+      <h2>${passed ? (istSeidra ? 'Das Netz hält. Seidra weicht.' : `${escapeHtml(ort?.name || 'Die Station')} ist befreit!`) : 'Noch nicht befreit'}</h2>
       <div class="abschluss-xp">${prozent} %</div>
       ${rueckzug ? blaseHtml(rueckzug.id, rueckzug.text, { art: 'spott' }) : ''}
       ${spott ? blaseHtml(spott.id, spott.text, { art: 'spott' }) : ''}
       ${finale ? finale.text.map((m) => blaseHtml(m.wer, m.text, { art: figur(m.wer)?.rolle === 'gespinst' ? 'spott' : 'rede' })).join('') : blaseHtml(ort?.befreit?.wer || 'sam', samSagt, { art: 'rede' })}
-      ${!passed ? `<p style="font-size:0.9rem"><a href="#/spickzettel">📖 Spickzettel</a> und die <a href="#/ort/${chapterId}">Lektionen des Ortes</a> helfen vor dem nächsten Versuch. Im Duell selbst gibt es kein Nachlesen.</p>` : ''}
-      ${xp ? `<div class="abschluss-xp">+${xp} XP</div>` : erster ? '' : passed ? '<p style="color:var(--muted)">Der Ort war schon befreit, keine neuen XP.</p>' : ''}
+      ${!passed ? `<p style="font-size:0.9rem"><a href="#/spickzettel">📖 Spickzettel</a> und die <a href="#/ort/${chapterId}">Lektionen der Station</a> helfen vor dem nächsten Versuch. Im Duell selbst gibt es kein Nachlesen.</p>` : ''}
+      ${xp ? `<div class="abschluss-xp">+${xp} XP</div>` : erster ? '' : passed ? '<p style="color:var(--muted)">Die Station war schon befreit, keine neuen XP.</p>' : ''}
       <ul class="abschluss-liste">${ergebnisse.map((r) => `<li><span>${r.ok ? '✅' : '❌'} ${r.titel}</span><span>${r.punkte}/${r.max}</span></li>`).join('')}</ul>
       <div class="abschluss-buttons">
         ${passed && istSeidra ? '<a class="btn btn-primaer" href="#/showtime">🎆 Funkenfest: Website zeigen →</a>' : ''}
-        ${passed && naechstes ? `<a class="btn btn-primaer" href="#/ort/${naechstes.id}">Ort ${idx + 2}: ${escapeHtml(naechsterOrt?.name || naechstes.title)} →</a>` : ''}
+        ${passed && naechstes ? `<a class="btn btn-primaer" href="#/ort/${naechstes.id}">Station ${idx + 2}: ${escapeHtml(naechsterOrt?.name || naechstes.title)} →</a>` : ''}
         ${!passed ? `<a class="btn btn-primaer" href="#/duell/${chapterId}" onclick="location.reload()">Nochmal</a>` : ''}
-        <a class="btn btn-sekundaer" href="#/ort/${chapterId}">Zum Ort</a>
-        <a class="btn btn-geist" href="#/">Hyperia</a>
+        <a class="btn btn-sekundaer" href="#/ort/${chapterId}">Zur Station</a>
+        <a class="btn btn-geist" href="#/">🏙 Zur Stadt</a>
       </div>
     </section>`;
     if (passed) {

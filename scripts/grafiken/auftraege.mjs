@@ -1,5 +1,5 @@
-// Bildaufträge für scripts/grafiken-erzeugen.mjs: Figuren, Orte und Vorspann-Szenen von
-// SCHATTENNETZ. Ein gemeinsamer Stil-Prompt hält alles zusammen; jeder Auftrag ergänzt
+// Bildaufträge für scripts/grafiken-erzeugen.mjs: Figuren, Heilbronner Stationen und
+// Vorspann-Szenen von SCHATTENNETZ · Heilbronn. Ein gemeinsamer Stil-Prompt hält alles zusammen; jeder Auftrag ergänzt
 // nur das Motiv. Zielpfade liegen unter public/ (figuren/<id>/<pose>.webp,
 // orte/<kapitel>/<zustand>.webp, intro/szenen/<n>.webp).
 
@@ -57,39 +57,40 @@ for (const [id, beschreibung] of Object.entries(VERBUENDETE)) {
   }
 }
 
-// Achtzehn Orte in zwei Zuständen: unter dem Netz (netz) und befreit (frei)
+// Achtzehn Stationen in Heilbronn in zwei Zuständen: unter dem Netz (netz) und befreit (frei).
+// Stilisiert, aber wiedererkennbar – als Ergänzung zu den echten Fotos (public/heilbronn/fotos).
 const ORTE = [
-  ['01-wie-das-web-funktioniert', 'Quellgrund: a glowing spring of light rising from violet rock in a quiet cave, streams of light flowing outward like rivers'],
-  ['02-html-erste-schritte', 'Runenfeld: a wide field of standing stones carved with glowing runes, a path between them'],
-  ['03-text', 'Schriftfels: a towering cliff face covered in giant carved inscriptions, lines of text as architecture'],
-  ['04-listen', 'Listental: a valley crossed by long plank bridges arranged in neat rows and numbered steps'],
-  ['05-links', 'Brückenstadt: a city of floating islands connected by bridges made of light'],
-  ['06-bilder-und-medien', 'Spiegelsee: a perfectly still mirror lake reflecting the sky and the islands above'],
-  ['07-tabellen', 'Rasterfeste: a fortress built on a strict grid, walls like rows and columns of a table'],
-  ['08-struktur-und-attribute', 'Zonenmark: a walled town clearly divided into districts: a head district, a central district, a footer district'],
-  ['09-formulare', 'Zollhaus: a customs house and ticket gate with counters, forms and stamps at the border'],
-  ['10-css-grundlagen', 'Lichtfälle: waterfalls of colored light cascading down violet cliffs into pools of color'],
-  ['11-selektoren', 'Spotwald: a dark forest where single beams of spotlight pick out individual trees'],
-  ['12-schrift-und-text', 'Letternkloster: a monastery whose towers and arches are shaped like giant letters'],
-  ['13-box-modell', 'Kistenhafen: a harbour stacked with crates and containers of many sizes, each with padding and borders'],
-  ['14-flexbox', 'Schwebegärten: floating garden terraces that align themselves in rows, hovering in the air'],
-  ['15-recht-im-web', 'Siegelhalle: a solemn hall of giant wax seals, scrolls and law tablets'],
-  ['16-javascript-start', 'Funkenschmiede: a forge where glowing sparks are hammered out of gold, bellows and anvils'],
-  ['17-javascript-dom', 'Uhrwerk: a gigantic clockwork of gears, levers and switches driving a whole city'],
-  ['18-showtime', 'Funkenfest: a festival ground with stages, lanterns and a tall antenna tower at the center'],
+  ['01-wie-das-web-funktioniert', 'Heilbronn main railway station (Hauptbahnhof): a long sandstone station building with a central clock tower, a forecourt with a tram stop'],
+  ['02-html-erste-schritte', 'Neckarbogen in Heilbronn: a new urban quarter of colorful modern apartment houses by the river Neckar, gardens and a small lake'],
+  ['03-text', 'Bildungscampus Heilbronn: modern university buildings with large glass facades around a green campus square'],
+  ['04-listen', 'the Hagenbucher in Heilbronn: a long historic red brick warehouse with many small windows by the river'],
+  ['05-links', 'Friedrich-Ebert-Brücke in Heilbronn: a road and tram bridge over the river Neckar, city skyline behind'],
+  ['06-bilder-und-medien', 'experimenta science center in Heilbronn: a modern white cube building wrapped by a spiral ramp, with a dome, on a river island'],
+  ['07-tabellen', 'Bollwerksturm in Heilbronn: a medieval square stone tower of the old city wall with a pyramid roof'],
+  ['08-struktur-und-attribute', 'Käthchenhaus in Heilbronn: a gothic town house with a steep gable and an ornate oriel window on the market square'],
+  ['09-formulare', 'Heilbronn town hall (Rathaus): a renaissance building with an outside staircase and a large astronomical clock on the facade'],
+  ['10-css-grundlagen', 'Kilianskirche in Heilbronn: a gothic church with a tall renaissance west tower in stepped tiers and a small figure on top'],
+  ['11-selektoren', 'Deutschhof in Heilbronn: a large baroque courtyard complex with a gate, today a museum'],
+  ['12-schrift-und-text', 'Götzenturm in Heilbronn: a round medieval stone tower with a pointed roof by the river Neckar'],
+  ['13-box-modell', 'Hafenmarktturm in Heilbronn: a slender gothic stone tower with a pointed green spire between modern houses'],
+  ['14-flexbox', 'Kunsthalle Vogelmann in Heilbronn: a modern art museum with a large glass front showing colorful paintings inside'],
+  ['15-recht-im-web', 'Harmonie in Heilbronn: a modern concert and congress hall with a curved roof by a city park'],
+  ['16-javascript-start', 'a light-rail tram stop on a tree-lined avenue in Heilbronn, a yellow-white-red tram arriving, departure display'],
+  ['17-javascript-dom', 'Theater Heilbronn: a modern theatre building on a city square with a stage tower, posters and lights'],
+  ['18-showtime', 'a vocational school building in Heilbronn (Johann-Jakob-Widmann-Schule): a multi-storey modern school with many windows and a schoolyard'],
 ];
 for (const [id, motiv] of ORTE) {
-  AUFTRAEGE.push({ ziel: `orte/${id}/netz.webp`, art: 'ort', prompt: `${motiv}. The whole scene is covered by a dark shadow spider web of magenta threads, colors muted and dim, oppressive.` });
-  AUFTRAEGE.push({ ziel: `orte/${id}/frei.webp`, art: 'ort', prompt: `${motiv}. The scene is freed and lit by warm golden light, colors restored and vivid, hopeful.` });
+  AUFTRAEGE.push({ ziel: `orte/${id}/netz.webp`, art: 'ort', prompt: `${motiv}. The whole scene is covered by a glowing magenta spider web of digital threads, screens flicker, colors muted and dim, at dusk.` });
+  AUFTRAEGE.push({ ziel: `orte/${id}/frei.webp`, art: 'ort', prompt: `${motiv}. The scene is freed and lit by warm golden morning light, colors vivid, people walking, hopeful.` });
 }
 
-// Vorspann-Szenen (Hintergründe für das Storyboard)
+// Vorspann-Szenen (Hintergründe für das Storyboard, Reihenfolge wie welt.json → vorspann)
 const SZENEN = [
-  'An old brick weaving mill by a river at midnight, one window lit warm gold, the city skyline dark behind it, reflections on the water',
-  'A gigantic wooden loom in a stone cellar, its threads glowing with light and forming a portal of light between them',
-  'Panorama of Hyperia: floating islands connected by bridges of light, waterfalls of colored light, sparks drifting through the air, five regions visible',
-  'A spider queen awakening in a deep dark cavern, a web of shadow threads spreading upward over a map-like landscape, lights going out',
-  'Five silhouettes of a workshop team standing before the glowing portal of the loom, seen from behind, ready to step through',
-  'The map of Hyperia seen from above, covered by a dark web, a single golden point of light glowing at the bottom edge',
+  'Heilbronn main railway station at sunrise, seen from the forecourt, a tram passing, silhouettes of the Kilianskirche tower in the distance',
+  'A railway departure board in a station hall glitching, magenta spider-web threads crawling over the screen, the words replaced by error bars',
+  'Aerial view of Heilbronn city center with the river Neckar, bridges and the old town, a golden path connecting landmarks from the station to a school',
+  'A spider queen made of magenta light rising above a night-time city map of Heilbronn, a web of shadow threads spreading over the streets, lights going out',
+  'Four friends of a maker workshop standing in front of a modern vocational school building at dusk, warm light from the windows',
+  'Night map of Heilbronn covered by a dark web, a single golden point of light glowing at the main station',
 ];
 SZENEN.forEach((motiv, i) => AUFTRAEGE.push({ ziel: `intro/szenen/${i + 1}.webp`, art: 'szene', prompt: motiv }));

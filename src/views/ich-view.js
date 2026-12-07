@@ -1,7 +1,7 @@
 // „Ich“ (Route #/ich): Name, Level, befreite Orte, Sterne, Meilensteine, was sitzt,
 // Hinterhalt-Rekorde, Spielstand sichern/laden, Einstellungen, Lehrkraft.
 
-import { getState, setName, exportSpielstand, importSpielstand, spielstandLoeschen, getSettings, setSetting, meilensteinePruefen, istLehrkraft } from '../store.js';
+import { getState, setName, exportSpielstand, importSpielstand, spielstandLoeschen, getSettings, setSetting, meilensteinePruefen, istLehrkraft, getAvatar, getStadt } from '../store.js';
 import { levelFortschritt } from '../gamification/xp.js';
 import { MEILENSTEINE } from '../gamification/badges.js';
 import { loadKonzepte, loadAlleKapitel, alleOrte } from '../content.js';
@@ -11,6 +11,7 @@ import { sound } from '../gamification/sound.js';
 import { meldeMeilensteine } from './lesson-view.js';
 import { SPIELE } from '../engine/hinterhalt.js';
 import { figurBild, sigilSvg } from '../engine/sigil.js';
+import { avatarPortrait } from '../stadt/avatar.js';
 import { istSchulmodus, abmelden, aktuellerNutzer, passwortAendern } from '../api.js';
 import { spielstandLokalVergessen } from '../progress-remote.js';
 
@@ -46,9 +47,9 @@ export async function renderIch(app) {
 
   app.innerHTML = `
     <div class="auftritt ich-seite">
-      <a class="zurueck" href="#/">← Hyperia</a>
+      <a class="zurueck" href="#/">← Heilbronn</a>
       <div class="karte profil">
-        <div class="profil-bild">${figurBild('robby', { pose: lf.level >= 10 ? 'erfolg-pokal' : 'hallo-winken', groesse: 110 })}</div>
+        <a class="profil-bild" href="#/figur" title="Figur und Outfit ändern">${getAvatar() ? `<img src="${avatarPortrait(getAvatar(), 110)}" alt="Deine Figur" width="110" height="110">` : figurBild('robby', { pose: 'hallo-winken', groesse: 110 })}<small>👕 Garderobe</small></a>
         <div class="profil-mitte">
           <span class="chip chip-gold">${nutzer ? `Schulmodus · ${escapeHtml(nutzer.pseudonym)}` : 'Lehrling der Werkstatt'}${istLehrkraft() ? ' · Lehrkraft-Modus' : ''}</span>
           <input class="keycard-name-input" id="name" type="text" maxlength="30" placeholder="Dein Name (optional)" value="${escapeHtml(s.name)}" aria-label="Name">
@@ -56,7 +57,10 @@ export async function renderIch(app) {
           <div class="balken" style="--f: var(--spark)"><span style="width:${Math.round(lf.anteil * 100)}%"></span></div>
         </div>
         <div class="profil-zahlen">
-          <div><strong>${befreit.length}/${orte.length}</strong><small>Orte befreit</small></div>
+          <div><strong>${befreit.length}/${orte.length}</strong><small>Stationen befreit</small></div>
+          <div><strong>${(getStadt().belohnungen || []).length}</strong><small>Outfit-Teile</small></div>
+          <div><strong>${(Math.round((getStadt().schritte || 0) / 100) / 10).toLocaleString('de-DE')} km</strong><small>durch Heilbronn</small></div>
+          <div><strong>${Object.keys(getStadt().entdeckt || {}).length}</strong><small>Orte entdeckt</small></div>
           <div><strong>${sterne}</strong><small>Sterne</small></div>
           <div><strong>${s.stats.hinterhaltSterne || 0}</strong><small>Hinterhalt-Sterne</small></div>
         </div>
@@ -68,7 +72,7 @@ export async function renderIch(app) {
         <div class="stat-kachel"><strong>${genauigkeit} %</strong><small>Treffsicherheit</small></div>
         <div class="stat-kachel"><strong>${s.stats.soundcheckCorrect}</strong><small>Soundcheck-Fragen richtig</small></div>
         <div class="stat-kachel"><strong>${s.hinterhalte.runden || 0}</strong><small>Hinterhalte gespielt</small></div>
-        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Funkenfest'}</strong><small>${naechsterOrt ? `nächster Ort · Gespinst ${escapeHtml(naechsterOrt.gespinstName)}` : 'Hyperia ist frei'}</small></div>
+        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Gespinst ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
       </div>
 
       <div class="sektion">
@@ -92,9 +96,9 @@ export async function renderIch(app) {
       </div>
 
       <div class="sektion karte">
-        <h2>🕯 Befreite Orte <span class="chip">${befreit.length} / ${orte.length}</span></h2>
+        <h2>🕯 Befreite Stationen <span class="chip">${befreit.length} / ${orte.length}</span></h2>
         <div class="orte-sigille">${orte.map((o) => `<span class="ort-sigil ${s.boss[o.chapter]?.passed ? 'frei' : ''}" title="${escapeHtml(o.name)} · ${escapeHtml(o.gespinstName)}">${sigilSvg(s.boss[o.chapter]?.passed ? 'funke' : o.gespinst, { groesse: 40, titel: o.name })}<small>${o.nr}</small></span>`).join('')}</div>
-        <p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0 0">Die Regel jedes befreiten Ortes steht auf seiner Seite und in jeder Aufgabe unter „Nachlesen“.</p>
+        <p style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0 0">Die Regel jeder befreiten Station steht auf ihrer Seite und in jeder Aufgabe unter „Nachlesen“.</p>
       </div>
 
       <div class="sektion karte">
@@ -158,7 +162,7 @@ export async function renderIch(app) {
   });
 
   app.querySelector('#reset')?.addEventListener('click', () => {
-    if (!confirm('Wirklich den gesamten Spielstand löschen? XP, Sterne, Meilensteine, befreite Orte und die FUNKEN-Website sind dann weg.')) return;
+    if (!confirm('Wirklich den gesamten Spielstand löschen? XP, Sterne, Meilensteine, befreite Stationen, deine Figur und die FUNKEN-Website sind dann weg.')) return;
     if (!confirm('Ganz sicher? Das lässt sich nicht rückgängig machen.')) return;
     spielstandLoeschen();
     location.reload();

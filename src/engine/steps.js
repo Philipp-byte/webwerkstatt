@@ -6,6 +6,8 @@
 import { md, escapeHtml } from './markdown.js';
 import { createWorkbench } from './workbench.js';
 import { runTests } from './checker.js';
+import { npcPortrait } from './sigil.js';
+import { NPC } from '../stadt/avatar.js';
 
 export const SCHRITT_NAMEN = {
   explain: 'Erklärung',
@@ -40,7 +42,7 @@ export function figurHtml(id, bildOverride) {
   const f = FIGUREN[id];
   if (!f) return '';
   const bild = bildOverride || f.bild;
-  const src = bild ? new URL(bild, document.baseURI).href : null;
+  const src = bild ? new URL(bild, document.baseURI).href : NPC[id] ? npcPortrait(id, 64) : null;
   return `<div class="sprecher">
     <div class="sprecher-bild" style="${src ? '' : `background: color-mix(in srgb, ${f.farbe} 25%, transparent); color:${f.farbe}`}">${src ? `<img src="${src}" alt="${f.name}">` : f.kurz}</div>
     <div><div class="sprecher-name">${f.name}</div></div>

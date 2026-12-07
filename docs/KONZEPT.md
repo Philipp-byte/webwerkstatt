@@ -1,10 +1,21 @@
-# WebWerkstatt 2 – Konzept (Stand 11.10.2026: SCHATTENNETZ)
+# WebWerkstatt 2 – Konzept (Stand 05.12.2026: SCHATTENNETZ in Heilbronn)
 
 Lernplattform für **HTML, CSS und ein wenig JavaScript** – für die Klassen 11/12 (1BK1T, TG), 16–19 Jahre, ohne Vorkenntnisse. Mit Gamification, eigener Geschichte, Vorspann-Video, dunklem flachem Design, viel Übung – und wahlweise einem Schulserver mit Pseudonym-Accounts.
 
 Verhältnis zu PyQuest (gleicher Autor, Python): Dieselbe Grundidee – ein Gegner, mehrere Lakaien, Verbündete, die loben, Lakaien, die spotten, Schulmodus mit Pseudonymen – aber eine eigene Welt und eine eigene Geschichte. Nichts wird kopiert.
 
 ---
+
+## 0. Die Spielwelt: Heilbronn (seit Dezember 2026)
+
+Die Geschichte spielt jetzt im echten Heilbronn. Die Lernenden erstellen eine eigene Figur und laufen vom Hauptbahnhof zur Johann-Jakob-Widmann-Schule. Seidras Schattennetz liegt über **18 Stationen** an Sehenswürdigkeiten. Jede Station steht für ein Kapitel und wird von dem Gespinst des Kapitels besetzt. Die fünf Regionen heißen dort Ankunft, Neckar & Markt, Altstadt, An der Allee und Die Schule. Lernlogik, Lektionen, Hinterhalte und Duelle bleiben, wie unten beschrieben. Neu sind:
+
+- Laufen mit Weg zur Station
+- Netzknoten unterwegs, mit Wiederholung aus dem Pool
+- Ankunfts- und Befreiungsszenen
+- Outfit-Teile als Belohnung
+
+Alles Weitere steht in [`HEILBRONN-SPIEL.md`](HEILBRONN-SPIEL.md). Wo unten „Ort“ und „Karte von Hyperia“ steht, ist in der App jetzt „Station“ und die Stationsübersicht (`#/uebersicht`) gemeint.
 
 ## 1. Die Geschichte: SCHATTENNETZ
 
@@ -123,7 +134,9 @@ Alle Texte: `public/content/story/welt.json` (Regionen, Orte mit Einleitung, `be
 
 | Route | Ansicht |
 |---|---|
-| `#/` | Karte von Hyperia (Startseite): Weiter-Karte, Seidra-Auftritt, Regionen mit Orten |
+| `#/` | Heilbronn (Startseite): begehbare Stadt mit Figur, Stationen, Netzknoten, Stadtplan |
+| `#/figur` | Figur erstellen (Garderobe mit Outfits und Belohnungen) |
+| `#/uebersicht` | Stationsübersicht (ehemals Karte von Hyperia): Weiter-Karte, Regionen mit Stationen |
 | `#/intro` | Vorspann (Video, Lesefassung, Onboarding) |
 | `#/ort/<id>` | Ort: Einleitung, Weg (Lektionen, Hinterhalte, Sturm, Duell), Regel nach der Befreiung |
 | `#/lektion/<kapitel>/<id>` | Lektions-Player (Soundcheck → Schritte → Abschluss, Spott und Lob) |

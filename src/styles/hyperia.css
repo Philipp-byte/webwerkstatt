@@ -29,6 +29,8 @@
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; background: var(--f, var(--spark)); color: #0f0c1f; font-family: var(--font-display); font-weight: 800; font-size: 0.42em; flex: none; vertical-align: middle; }
 .avatar[style*='width:44px'], .avatar[style*='width:56px'] { font-size: 1rem; }
 .figur-bild { object-fit: contain; flex: none; vertical-align: middle; }
+.avatar-npc { overflow: hidden; }
+.avatar-npc img { width: 100%; height: 100%; display: block; }
 
 /* ---------- Sprechblasen der Figuren ---------- */
 .figur-blase { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: center; margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: 4px 16px 16px 16px; border: 2px solid var(--line); background: var(--panel-2); opacity: 0; transform: translateY(6px); transition: opacity 0.25s ease, transform 0.25s ease; }

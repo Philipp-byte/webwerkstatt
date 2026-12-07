@@ -3,7 +3,10 @@
 // eine langsame ältere Ansicht nie eine neuere (z. B. bei schnellen Klicks).
 
 const routen = {
-  '': () => import('./views/karte-view.js').then((m) => m.renderKarte),
+  '': () => import('./views/stadt-view.js').then((m) => m.renderStadt),
+  stadt: () => import('./views/stadt-view.js').then((m) => m.renderStadt),
+  figur: () => import('./views/figur-view.js').then((m) => m.renderFigur),
+  uebersicht: () => import('./views/karte-view.js').then((m) => m.renderKarte),
   intro: () => import('./views/intro-view.js').then((m) => m.renderIntro),
   ort: () => import('./views/ort-view.js').then((m) => m.renderOrt),
   kapitel: () => import('./views/ort-view.js').then((m) => m.renderOrt),
@@ -62,7 +65,7 @@ async function route() {
   } catch (e) {
     console.error(e);
     if (meine !== navigation) return;
-    wurzel.innerHTML = `<div class="karte gesperrt-karte"><h2>Ups!</h2><p>Diese Seite konnte nicht geladen werden.</p><p><a class="btn btn-sekundaer" href="#/">Zurück nach Hyperia</a></p></div>`;
+    wurzel.innerHTML = `<div class="karte gesperrt-karte"><h2>Ups!</h2><p>Diese Seite konnte nicht geladen werden.</p><p><a class="btn btn-sekundaer" href="#/">Zurück in die Stadt</a></p></div>`;
   }
   window.scrollTo(0, 0);
 }

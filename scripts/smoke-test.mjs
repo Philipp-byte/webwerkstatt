@@ -1,4 +1,4 @@
-// Rauchtest der App im Browser: Vorspann (Lesefassung oder Video) → Onboarding → Quellgrund,
+// Rauchtest der App im Browser: Vorspann (Lesefassung oder Video) → Onboarding → Figur → Stadt (Prolog, Station 1) → Station-Seite,
 // Lektion mit Gespinst-Spott und Nachlesen, Hinterhalt, Duell, Karte mit befreitem Ort,
 // Ich, Spickzettel, Website, Handy. Meldet jeden Seitenfehler. Mit --shots entstehen
 // Screenshots unter /tmp/ww-shots (oder --dir <ordner>).
@@ -9,6 +9,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 
 async function freierPort() {
   return new Promise((resolve) => {
@@ -41,7 +42,7 @@ const ordner = dirArg >= 0 ? process.argv[dirArg + 1] : '/tmp/ww-shots';
 if (shots) fs.mkdirSync(ordner, { recursive: true });
 
 const preview = await startePreview();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 const fehler = [];
 page.on('pageerror', (e) => fehler.push(`pageerror: ${e.message}`));
@@ -64,6 +65,15 @@ const KAP2 = '02-html-erste-schritte';
 const lektion = JSON.parse(fs.readFileSync(`public/content/chapters/${KAP}/lessons/01-was-passiert-beim-seitenaufruf.json`, 'utf8'));
 const kapitel1 = JSON.parse(fs.readFileSync(`public/content/chapters/${KAP}/chapter.json`, 'utf8'));
 let exit = 0;
+// Dialoge in der Stadt wegklicken
+const dialogeWeg = async () => {
+  for (let i = 0; i < 30 && (await page.$('#dialog:not([hidden])')); i++) {
+    await page.click('#dialog');
+    await page.waitForTimeout(60);
+    await page.click('#dialog').catch(() => {});
+    await page.waitForTimeout(100);
+  }
+};
 try {
   // Erster Besuch: Vorspann (ohne Video die Lesefassung) → Onboarding → Quellgrund
   await page.goto(preview.base);
@@ -84,17 +94,41 @@ try {
   await page.waitForTimeout(500);
   await shot('onboarding');
   await page.click('#los');
-  await page.waitForSelector('.ort-seite', { timeout: 10000 });
-  await page.waitForTimeout(600);
+
+  // Figur erstellen (Garderobe), dann ab nach Heilbronn
+  await page.waitForSelector('.figur-seite', { timeout: 10000 });
+  await page.click('[data-bereich="haare"]');
+  await page.click('.teil[data-wert="locken"]');
+  await page.click('[data-bereich="extras"]');
+  if (!(await page.$('.teil.gesperrt[data-wert="funkenkrone"]'))) throw new Error('Garderobe: Belohnungsteil nicht gesperrt');
+  await shot('figur');
+  await page.click('#fertig');
+  await page.waitForSelector('.stadt', { timeout: 15000 });
+  await page.waitForSelector('#dialog:not([hidden])', { timeout: 10000 });
+  await page.waitForTimeout(500);
+  await shot('stadt-prolog');
+  await dialogeWeg();
   const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   if (st.name !== 'Testlehrling') throw new Error(`Onboarding: Name nicht gespeichert (${st.name})`);
   if (!st.intro.komplett) throw new Error('Vorspann nicht als komplett gesehen markiert');
+  if (!st.avatar || st.avatar.frisur !== 'locken') throw new Error('Figur nicht gespeichert');
+  if (!st.stadt.prolog) throw new Error('Prolog nicht als gesehen markiert');
+  // Station 1 betreten: Szene mit dem Gespinst, dann das Stationsfenster
+  await page.waitForSelector('#aktion:not([hidden])', { timeout: 8000 });
+  await page.keyboard.press('e');
+  await page.waitForSelector('#dialog:not([hidden])', { timeout: 8000 });
+  await dialogeWeg();
+  await page.waitForSelector('#panel:not([hidden]) .panel-weg', { timeout: 8000 });
+  await page.waitForTimeout(500);
+  await shot('stadt-station-1');
+  await geh(`#/ort/${KAP}`, '.ort-seite');
 
-  // Quellgrund: Einleitung mit drei Blasen
+  // Station 1: Einleitung mit drei Blasen
   const blasen = await page.$$('.einleitung .figur-blase');
   if (blasen.length < 3) throw new Error(`Einleitung: ${blasen.length} Blasen statt 3`);
   await shot('ort-1-einleitung');
-  await page.click('#los');
+  // Die Szene lief schon in der Stadt – Einleitung ist zugeklappt, also direkt zur ersten Lektion
+  await geh(`#/lektion/${KAP}/${kapitel1.lessons[0]}`, '.lektion-seite');
   await page.waitForSelector('.lektion-seite', { timeout: 10000 });
   await page.waitForSelector('.schritt:not([hidden])', { timeout: 10000 });
   await shot('lektion-schritt-1');
@@ -194,10 +228,19 @@ try {
     localStorage.setItem(k, JSON.stringify(s));
   }, [KEY, KAP]);
   await page.reload();
-  await geh('#/', '.hyperia-seite');
+  // Stadt: Befreiungs-Szene und Belohnung
+  await geh('#/', '.stadt');
+  await page.waitForSelector('#dialog:not([hidden])', { timeout: 10000 });
+  await dialogeWeg();
+  await page.waitForTimeout(800);
+  const st2 = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  if (!st2.stadt.belohnungen.includes('schaffnermuetze')) throw new Error('Belohnung für Station 1 fehlt');
+  if (!(await page.$eval('#ziel', (e) => e.textContent.includes('Neckarbogen')))) throw new Error('Ziel ist nicht Station 2');
+  await shot('stadt-station-2-ziel');
+  await geh('#/uebersicht', '.hyperia-seite');
   const frei = await page.$$('.hyperia-karte .ort-frei');
   if (frei.length !== 1) throw new Error(`Karte: ${frei.length} befreite Orte statt 1`);
-  await shot('hyperia-karte');
+  await shot('uebersicht');
   await geh(`#/ort/${KAP}`, '.ort-seite');
   if (!(await page.$('.ort-befreit'))) throw new Error('Ort 1: Befreit-Karte fehlt');
   await shot('ort-1-befreit');
@@ -215,8 +258,11 @@ try {
 
   // Handy
   await page.setViewportSize({ width: 390, height: 844 });
-  await geh('#/', '.hyperia-seite');
-  await shot('mobil-hyperia');
+  await geh('#/', '.stadt');
+  await page.waitForTimeout(1200);
+  await shot('mobil-stadt');
+  await geh('#/figur', '.figur-seite');
+  await shot('mobil-figur');
   await geh(`#/ort/${KAP2}`, '.ort-seite');
   await shot('mobil-ort');
   await geh(`#/lektion/${KAP2}/${JSON.parse(fs.readFileSync(`public/content/chapters/${KAP2}/chapter.json`, 'utf8')).lessons[0]}`, '.lektion-seite');

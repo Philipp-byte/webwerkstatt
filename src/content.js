@@ -109,19 +109,35 @@ export async function konzepteBis(chapterId, lessonId) {
 
 /* ---------- Hyperia: Orte, Regionen, Figuren ---------- */
 
-// Der Ort (welt.json) zu einem Kapitel, mit Region und Gespinst-Name
+export const loadHeilbronn = () => ladeJson('story/heilbronn.json');
+
+// Ein Ort = Kapitel: Gespinst, Regel und Beispiel aus welt.json; Name, Einleitung,
+// Befreiungs-Satz und Region aus der Heilbronner Station (heilbronn.json)
+function ortZusammen(o, welt, figuren, hn) {
+  const region = welt.regionen.find((r) => r.id === o.region) || null;
+  const st = hn?.stationen?.find((x) => x.chapter === o.chapter) || null;
+  const reg = hn?.regionen?.[o.region] || null;
+  return {
+    ...o,
+    hyperiaName: o.name,
+    name: st?.name || o.name,
+    einleitung: st?.ankunft || o.einleitung,
+    befreit: st?.befreit || o.befreit,
+    station: st,
+    regionName: reg?.name || region?.name || '',
+    regionText: reg?.text || region?.text || '',
+    regionFarbe: region?.farbe || '#9b8cff',
+    gespinstName: figuren.figuren[o.gespinst]?.name || o.gespinst,
+  };
+}
+
 export async function ortFuer(chapterId) {
-  const [welt, figuren] = await Promise.all([loadWelt(), loadFiguren()]);
+  const [welt, figuren, hn] = await Promise.all([loadWelt(), loadFiguren(), loadHeilbronn().catch(() => null)]);
   const ort = welt.orte.find((o) => o.chapter === chapterId);
-  if (!ort) return null;
-  const region = welt.regionen.find((r) => r.id === ort.region) || null;
-  return { ...ort, regionName: region?.name || '', regionFarbe: region?.farbe || '#9b8cff', gespinstName: figuren.figuren[ort.gespinst]?.name || ort.gespinst };
+  return ort ? ortZusammen(ort, welt, figuren, hn) : null;
 }
 
 export async function alleOrte() {
-  const [welt, figuren] = await Promise.all([loadWelt(), loadFiguren()]);
-  return welt.orte.map((o) => {
-    const region = welt.regionen.find((r) => r.id === o.region) || null;
-    return { ...o, regionName: region?.name || '', regionFarbe: region?.farbe || '#9b8cff', gespinstName: figuren.figuren[o.gespinst]?.name || o.gespinst };
-  });
+  const [welt, figuren, hn] = await Promise.all([loadWelt(), loadFiguren(), loadHeilbronn().catch(() => null)]);
+  return welt.orte.map((o) => ortZusammen(o, welt, figuren, hn));
 }

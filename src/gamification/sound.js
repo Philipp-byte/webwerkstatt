@@ -82,6 +82,15 @@ export const sound = {
   alarm() {
     ton({ freq: 330, dauer: 0.35, typ: 'sawtooth', vol: 0.07, gleit: 240 });
   },
+  bimmel() {
+    // Stadtbahn-Klingel: zweimal „ding-ding“
+    [0, 0.16, 0.42, 0.58].forEach((st, i) => ton({ freq: i % 2 ? 1318 : 1568, dauer: 0.22, typ: 'triangle', vol: 0.05, start: st }));
+  },
+  plapper() {
+    // kurzes „Hallo“-Geräusch beim Ansprechen
+    ton({ freq: 520, dauer: 0.07, typ: 'triangle', vol: 0.05, gleit: 640 });
+    ton({ freq: 600, dauer: 0.08, typ: 'triangle', vol: 0.05, start: 0.08, gleit: 480 });
+  },
   wusch() {
     ton({ freq: 200, dauer: 0.25, typ: 'sine', vol: 0.06, gleit: 900 });
   },

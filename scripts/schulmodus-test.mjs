@@ -13,6 +13,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 
 const WURZEL = path.join(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -53,7 +54,7 @@ for (let i = 0; i < 60; i++) {
 }
 log(`Server läuft auf ${BASIS} (Instanz ${instanz})`);
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 const page = await context.newPage();
 const seitenfehler = [];
