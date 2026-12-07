@@ -398,7 +398,7 @@ export async function renderStadt(app) {
 
   /* ------------------------------------------------------------ Wasser: Boot, Schiffe, Untergehen */
   // Zwei Ausflugsschiffe auf dem Neckar (Start bei den Stationen am Wasser)
-  const schiffe = baueSchiffe(W, [3, 11].map((i) => [stationen[i].px, stationen[i].py]), { sound });
+  const schiffe = baueSchiffe(W, [3, 11, 5].map((i) => [stationen[i].px, stationen[i].py]), { sound });
   let boot = false;
   let bootW = 0;
   let bootZiel = null;

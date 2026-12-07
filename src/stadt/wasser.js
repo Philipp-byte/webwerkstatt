@@ -64,16 +64,42 @@ export function anderesUfer(W, x, y, saat = 1) {
 
 export function baueSchiffe(W, startpunkte, { sound } = {}) {
   const schiffe = [];
+  // Passt der ganze Rumpf (40 × 10 m) an diese Stelle? Bug, Heck und beide Seiten im Wasser
+  function rumpfFrei(x, y, w) {
+    const c = Math.cos(w), sn = Math.sin(w);
+    for (const [l, q] of [[0, 0], [19, 0], [-19, 0], [10, 4.5], [10, -4.5], [-10, 4.5], [-10, -4.5]]) {
+      if (!imWasser(W, x + c * l - sn * q, y + sn * l + c * q)) return false;
+    }
+    return true;
+  }
   startpunkte.forEach(([x, y], i) => {
     const p = wasserBei(W, x, y, 60);
     if (!p) return;
-    schiffe.push({ x: p[0], y: p[1], w: zufall(i * 5.1) * 6.28, v: 0, name: SCHIFF_NAMEN[i % SCHIFF_NAMEN.length], spur: [], horn: 0, rauch: [] });
+    // Offenes Wasser in der Nähe suchen, wo der ganze Rumpf hineinpasst (Startpunkt liegt oft am Ufer)
+    let platz = null;
+    for (let rad = 0; rad <= 160 && !platz; rad += 8) {
+      for (let a = 0; a < 24 && !platz; a++) {
+        const x2 = p[0] + Math.cos((a / 24) * 6.28) * rad, y2 = p[1] + Math.sin((a / 24) * 6.28) * rad;
+        for (let k = 0; k < 8; k++) {
+          const w2 = zufall(i * 5.1) * 6.28 + (k * Math.PI) / 4;
+          if (rumpfFrei(x2, y2, w2)) {
+            platz = [x2, y2, w2];
+            break;
+          }
+        }
+      }
+    }
+    const [x0, y0, w0] = platz || [p[0], p[1], zufall(i * 5.1) * 6.28];
+    schiffe.push({ x: x0, y: y0, w: w0, v: 0, name: SCHIFF_NAMEN[i % SCHIFF_NAMEN.length], spur: [], horn: 0, rauch: [] });
   });
 
   // Freie Strecke in Richtung w (in Metern, bis max)
   function frei(x, y, w, max) {
+    const c = Math.cos(w), sn = Math.sin(w);
     for (let d = 6; d <= max; d += 6) {
-      if (!imWasser(W, x + Math.cos(w) * d, y + Math.sin(w) * d)) return d - 6;
+      const px = x + c * d, py = y + sn * d;
+      // auch links und rechts vom Kurs muss Platz sein (Rumpfbreite plus Abstand zum Ufer)
+      if (!imWasser(W, px, py) || !imWasser(W, px - sn * 7, py + c * 7) || !imWasser(W, px + sn * 7, py - c * 7)) return d - 6;
     }
     return max;
   }
@@ -102,10 +128,16 @@ export function baueSchiffe(W, startpunkte, { sound } = {}) {
       const sollV = vorne < 20 ? 1.5 : 5;
       s.v += Math.max(-2 * dt, Math.min(1 * dt, sollV - s.v));
       const nx = s.x + Math.cos(s.w) * s.v * dt, ny = s.y + Math.sin(s.w) * s.v * dt;
-      if (imWasser(W, nx, ny)) {
+      if (rumpfFrei(nx, ny, s.w) || (!rumpfFrei(s.x, s.y, s.w) && imWasser(W, nx, ny))) {
         s.x = nx;
         s.y = ny;
-      } else s.w += 0.8 * dt;
+      } else {
+        // festgefahren: auf der Stelle drehen, aber nur, wenn das Heck dabei frei bleibt
+        const w2 = s.w + 0.8 * dt;
+        if (rumpfFrei(s.x, s.y, w2) || !rumpfFrei(s.x, s.y, s.w)) s.w = w2;
+        else s.w -= 0.8 * dt;
+        s.v *= 0.5;
+      }
       const l = s.spur[s.spur.length - 1];
       if (!l || Math.hypot(l[0] - s.x, l[1] - s.y) > 3) {
         s.spur.push([s.x, s.y, s.w, t]);
