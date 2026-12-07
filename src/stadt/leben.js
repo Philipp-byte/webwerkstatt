@@ -4,6 +4,7 @@
 // Maße sind – wie die Figuren – bewusst comichaft größer als in echt.
 
 import { imWasser, aufBruecke, gesperrt, zufall } from './welt.js';
+import { drawAvatar, passant } from './avatar.js';
 
 const AUTO_LAENGE = 7;
 const AUTO_BREITE = 3.2;
@@ -82,6 +83,23 @@ export function baueLeben(W, { sound } = {}) {
     a.nach = liste[Math.floor(zufall(a.von * 2.3 + saat++) * liste.length)] ?? a.von;
   }
 
+  /* ---------------------------------------------------------------- Radfahrer */
+  // Fahren am rechten Straßenrand (3,4 m neben der Mitte), klingeln, wenn jemand im Weg steht
+  const radler = [];
+  const RAD_SPUR = 3.4;
+  function neuerRadler(sx, sy, nah) {
+    const n = strasse.xs.length;
+    if (n < 20) return null;
+    const k = imRing((i) => strasse.xs[i], (i) => strasse.ys[i], n, sx, sy, nah ? 20 : 120, nah ? 140 : 180, saat++ * 5.1);
+    if (k < 0 || !strasse.nb[k].length) return null;
+    const nach = strasse.nb[k][Math.floor(zufall(saat * 1.7) * strasse.nb[k].length)];
+    return {
+      von: k, nach, x: strasse.xs[k], y: strasse.ys[k], w: Math.atan2(strasse.ys[nach] - strasse.ys[k], strasse.xs[nach] - strasse.xs[k]),
+      vmax: 4.2 + zufall(saat * 2.9) * 1.8, v: 0, tritt: 0, klingel: 0, steht: 0,
+      cfg: passant(Math.floor(zufall(saat * 3.3) * 9999) + 17), farbe: AUTO_FARBEN[Math.floor(zufall(saat * 4.7) * AUTO_FARBEN.length)],
+    };
+  }
+
   /* ---------------------------------------------------------------- Enten */
   const enten = [];
   function neueEntenfamilie(sx, sy) {
@@ -124,6 +142,54 @@ export function baueLeben(W, { sound } = {}) {
       if (!a) break;
       autos.push(a);
     }
+    // Radfahrer: 6 in der Nähe
+    while (radler.length < 6) {
+      const r = neuerRadler(sx, sy, t < 1);
+      if (!r) break;
+      radler.push(r);
+    }
+    for (let i = 0; i < radler.length; i++) {
+      const r = radler[i];
+      if (Math.hypot(r.x - sx, r.y - sy) > 220) {
+        radler[i] = neuerRadler(sx, sy, false) || r;
+        continue;
+      }
+      const dx = strasse.xs[r.nach] - r.x, dy = strasse.ys[r.nach] - r.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.5) {
+        autoWeiter(r);
+        continue;
+      }
+      const hx = dx / d, hy = dy / d;
+      let frei = 99;
+      const pruefe = (ox, oy, rad) => {
+        const rx = ox - r.x, ry = oy - r.y;
+        const vor = rx * hx + ry * hy;
+        if (vor <= 0 || vor > 9) return;
+        if (Math.abs(-rx * hy + ry * hx - RAD_SPUR) < rad) frei = Math.min(frei, vor);
+      };
+      pruefe(sx, sy, 2.4);
+      for (const p of weitere) pruefe(p.x, p.y, 1.8);
+      for (const b of radler) if (b !== r && Math.cos(b.w - r.w) > 0.3) pruefe(b.x, b.y, 1.2);
+      const ziel = frei < 4 ? 0 : frei < 9 ? r.vmax * ((frei - 4) / 5) : r.vmax;
+      r.v += Math.max(-9 * dt, Math.min(2.5 * dt, ziel - r.v));
+      if (r.v < 0.3) {
+        r.steht += dt;
+        if (r.steht > 0.6 && t > r.klingel && Math.hypot(sx - r.x, sy - r.y) < 10) {
+          r.klingel = t + 6;
+          r.klingelAb = t;
+          sound?.klingel?.();
+        }
+      } else r.steht = 0;
+      const st = Math.min(d, r.v * dt);
+      r.x += hx * st;
+      r.y += hy * st;
+      r.tritt += r.v * dt * 1.6;
+      let dw = Math.atan2(hy, hx) - r.w;
+      while (dw > Math.PI) dw -= Math.PI * 2;
+      while (dw < -Math.PI) dw += Math.PI * 2;
+      r.w += dw * Math.min(1, dt * 8);
+    }
     for (let i = 0; i < autos.length; i++) {
       const a = autos[i];
       if (Math.hypot(a.x - sx, a.y - sy) > 230) {
@@ -149,6 +215,7 @@ export function baueLeben(W, { sound } = {}) {
       };
       pruefe(sx, sy, 3.2);
       for (const p of weitere) pruefe(p.x, p.y, 2.6);
+      for (const r of radler) if (Math.cos(r.w - a.w) > 0.3) pruefe(r.x - Math.sin(r.w) * (RAD_SPUR - 1.7), r.y + Math.cos(r.w) * (RAD_SPUR - 1.7), 1.6);
       for (const b of autos) {
         if (b === a) continue;
         if (Math.cos(b.w - a.w) < 0.3) continue;
@@ -339,12 +406,119 @@ export function baueLeben(W, { sound } = {}) {
       const ox = -Math.sin(a.w) * 1.7, oy = Math.cos(a.w) * 1.7;
       push({ y: a.y + oy, zeichne: (ctx) => zeichneAuto(ctx, a, welt2bild(a.x + ox, a.y + oy), z, t) });
     }
+    for (const r of radler) {
+      if (!sichtbar(r.x, r.y, v, 12)) continue;
+      const ox = -Math.sin(r.w) * RAD_SPUR, oy = Math.cos(r.w) * RAD_SPUR;
+      push({ y: r.y + oy, zeichne: (ctx) => zeichneRad(ctx, r, welt2bild(r.x + ox, r.y + oy), z, t) });
+    }
     for (const s of schwaerme) {
       for (const tb of s.tauben) {
         if (!sichtbar(tb.x, tb.y, v, 10 + tb.h)) continue;
         push({ y: tb.y, zeichne: (ctx) => zeichneTaube(ctx, tb, welt2bild(tb.x, tb.y), z, t) });
       }
     }
+  }
+
+  // Fahrrad in der Schrägansicht: von der Seite, wenn es quer fährt, sonst schmal von vorn/hinten
+  function zeichneRad(ctx, r, [px, py], z, t) {
+    const s = 0.138 * z; // wie die Figuren (FIGUR · 0.92)
+    const c = Math.cos(r.w), quer = Math.abs(c) > 0.45, sg = c >= 0 ? 1 : -1;
+    const rr = 7.5 * s;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(25,20,45,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, quer ? 20 * s : 6 * s, 3.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const rad = (x, y, b) => {
+      ctx.strokeStyle = '#2a2a33';
+      ctx.lineWidth = Math.max(1.5, 1.8 * s);
+      ctx.beginPath();
+      ctx.ellipse(x, y, b, rr, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      if (b > rr * 0.5) {
+        ctx.strokeStyle = 'rgba(42,42,51,0.45)';
+        ctx.lineWidth = Math.max(1, 0.6 * s);
+        const w = r.tritt * 2;
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          ctx.moveTo(x + Math.cos(w + (i * Math.PI) / 3) * b, y + Math.sin(w + (i * Math.PI) / 3) * rr);
+          ctx.lineTo(x - Math.cos(w + (i * Math.PI) / 3) * b, y - Math.sin(w + (i * Math.PI) / 3) * rr);
+        }
+        ctx.stroke();
+      }
+    };
+    const fahrer = () => drawAvatar(ctx, r.cfg, { x: px - sg * 2 * s * (quer ? 1 : 0), y: py - 12 * s, s, dir: quer ? (sg > 0 ? 'rechts' : 'links') : Math.sin(r.w) > 0 ? 'vorne' : 'hinten', frame: r.v > 0.3 ? Math.floor(r.tritt) % 4 : -1 });
+    if (quer) {
+      const hx = px - sg * 12 * s, vx = px + sg * 12 * s, ry = py - rr;
+      rad(hx, ry, rr);
+      rad(vx, ry, rr);
+      // Rahmen
+      ctx.strokeStyle = r.farbe;
+      ctx.lineWidth = Math.max(1.5, 2.2 * s);
+      ctx.beginPath();
+      ctx.moveTo(hx, ry);
+      ctx.lineTo(px, ry);
+      ctx.lineTo(px - sg * 3 * s, py - 22 * s);
+      ctx.lineTo(hx, ry);
+      ctx.moveTo(px, ry);
+      ctx.lineTo(px + sg * 8 * s, py - 21 * s);
+      ctx.lineTo(vx, ry);
+      ctx.moveTo(px - sg * 3 * s, py - 22 * s);
+      ctx.lineTo(px + sg * 8 * s, py - 21 * s);
+      ctx.stroke();
+      fahrer();
+      // Lenker vor dem Fahrer
+      ctx.strokeStyle = '#2a2a33';
+      ctx.lineWidth = Math.max(1.5, 1.8 * s);
+      ctx.beginPath();
+      ctx.moveTo(px + sg * 8 * s, py - 21 * s);
+      ctx.lineTo(px + sg * 9 * s, py - 27 * s);
+      ctx.lineTo(px + sg * 5.5 * s, py - 28 * s);
+      ctx.stroke();
+    } else {
+      // von vorn/hinten: Reifen als schmales Oval, Schutzblech in Rahmenfarbe, Lenker auf Handhöhe
+      ctx.fillStyle = '#2a2a33';
+      ctx.beginPath();
+      ctx.ellipse(px, py - rr, 2.6 * s, rr, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = r.farbe;
+      ctx.lineWidth = Math.max(1.5, 2.4 * s);
+      ctx.beginPath();
+      ctx.moveTo(px, py - rr * 1.9);
+      ctx.lineTo(px, py - 40 * s);
+      ctx.stroke();
+      const lenker = () => {
+        ctx.strokeStyle = '#2a2a33';
+        ctx.lineWidth = Math.max(2, 2.6 * s);
+        ctx.beginPath();
+        ctx.moveTo(px - 16 * s, py - 46 * s);
+        ctx.lineTo(px - 10 * s, py - 43 * s);
+        ctx.lineTo(px + 10 * s, py - 43 * s);
+        ctx.lineTo(px + 16 * s, py - 46 * s);
+        ctx.stroke();
+      };
+      // kommt es auf uns zu, ist der Lenker vorn; fährt es weg, verdeckt der Fahrer ihn
+      if (Math.sin(r.w) > 0) {
+        fahrer();
+        lenker();
+      } else {
+        lenker();
+        fahrer();
+      }
+    }
+    // Klingeln: kleine Schallbögen
+    if (r.klingelAb && t - r.klingelAb < 0.8) {
+      ctx.strokeStyle = 'rgba(255,214,90,0.9)';
+      ctx.lineWidth = Math.max(1, 1.2 * s);
+      for (let i = 1; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.arc(px + sg * 9 * s, py - 30 * s, (3 + i * 3 + (t - r.klingelAb) * 6) * s, -0.8, 0.8);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   function zeichneAuto(ctx, a, [px, py], z, t) {
@@ -480,7 +654,7 @@ export function baueLeben(W, { sound } = {}) {
     ctx.restore();
   }
 
-  return { update, zeichneBoden, dinge, zeichneWolken, autos, enten, schwaerme };
+  return { update, zeichneBoden, dinge, zeichneWolken, autos, radler, enten, schwaerme };
 }
 
 function rund(ctx, x, y, b, h, r) {

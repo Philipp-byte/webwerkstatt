@@ -1,6 +1,7 @@
 // Wetter und Jahreszeit in Heilbronn: Das Wetter wechselt etwa alle 20 Minuten (echte Uhr) und
 // richtet sich nach dem Monat: Im Winter schneit es oft, im Frühling und Herbst regnet es
-// manchmal, im Sommer selten. Im Advent steht auf dem Marktplatz ein Weihnachtsmarkt.
+// manchmal, im Sommer selten. Im Advent steht auf dem Marktplatz ein Weihnachtsmarkt. Im Herbst
+// fällt Laub, im Frühling fliegen Blütenblätter, in klaren Nächten gibt es Sternschnuppen.
 // Testen: localStorage „webwerkstatt2.wetter“ auf klar, regen oder schnee setzen,
 // „webwerkstatt2.monat“ auf 1–12 (z. B. 12 für den Weihnachtsmarkt).
 
@@ -131,7 +132,61 @@ export function baueWetter() {
     ctx.restore();
   }
 
-  return { lage, update, zeichneBoden, zeichneHimmel };
+  // Jahreszeit: Herbstlaub (Sept.–Nov.), Blütenblätter (April/Mai); nachts bei klarem Himmel Sternschnuppen
+  const LAUB = ['#e8743b', '#d94f2b', '#f2b134', '#b5582a', '#e9c46a'];
+  const BLUETE = ['#ffd1e3', '#ffffff', '#ffb3cf', '#fff0f6'];
+  function zeichneJahreszeit(ctx, v, t, [ox, oy], dunkel = 0) {
+    const { breite: B, hoehe: H, dpr } = v;
+    const m = monat();
+    const herbst = m >= 9 && m <= 11, fruehling = m === 4 || m === 5;
+    ctx.save();
+    if ((herbst || fruehling) && lage.staerke < 0.5) {
+      const n = Math.round(((B * H) / (dpr * dpr) / (herbst ? 22000 : 26000)) * (1 - lage.staerke));
+      const farben = herbst ? LAUB : BLUETE;
+      for (let i = 0; i < n; i++) {
+        const tiefe = 0.6 + hash(i * 4.3) * 0.8;
+        const x = (((hash(i * 1.9) * B + ox * tiefe + t * (18 + hash(i) * 22) * dpr + Math.sin(t * 1.3 + i) * 22 * dpr) % B) + B) % B;
+        const y = (((hash(i * 6.1) * H + oy * tiefe + t * (22 + tiefe * 14) * dpr) % H) + H) % H;
+        const g = (herbst ? 7 : 4) * tiefe * dpr;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(t * (1.5 + hash(i * 2.2) * 2) + i);
+        ctx.scale(1, Math.abs(Math.sin(t * 2.4 + i)) * 0.8 + 0.2); // taumeln
+        ctx.fillStyle = farben[i % farben.length];
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        if (herbst) {
+          ctx.moveTo(-g, 0);
+          ctx.quadraticCurveTo(0, -g * 0.8, g, 0);
+          ctx.quadraticCurveTo(0, g * 0.8, -g, 0);
+        } else ctx.ellipse(0, 0, g, g * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    // Sternschnuppe: etwa alle 9 Sekunden eine, nur nachts bei klarem Himmel
+    if (dunkel > 0.6 && lage.art === 'klar') {
+      const takt = Math.floor(t / 9), k = (t % 9) / 0.9;
+      if (k < 1) {
+        const x0 = (0.15 + hash(takt * 3.1) * 0.7) * B, y0 = hash(takt * 7.7) * H * 0.35;
+        const w = 0.35 + hash(takt * 1.3) * 0.5, l = 160 * dpr;
+        const x = x0 + Math.cos(w) * l * k, y = y0 + Math.sin(w) * l * k;
+        const gr = ctx.createLinearGradient(x, y, x - Math.cos(w) * 70 * dpr, y - Math.sin(w) * 70 * dpr);
+        gr.addColorStop(0, `rgba(255,255,235,${0.95 * (1 - k)})`);
+        gr.addColorStop(1, 'rgba(255,255,235,0)');
+        ctx.strokeStyle = gr;
+        ctx.lineWidth = 2.2 * dpr;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - Math.cos(w) * 70 * dpr, y - Math.sin(w) * 70 * dpr);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  return { lage, update, zeichneBoden, zeichneHimmel, zeichneJahreszeit };
 }
 
 // Weihnachtsmarkt: Buden mit Lichterketten und ein großer Baum (Weltmeter um den Mittelpunkt)

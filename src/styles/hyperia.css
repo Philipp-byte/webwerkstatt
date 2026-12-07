@@ -220,6 +220,13 @@ body.sync-fehler .topbar::after { content: 'Nicht gespeichert – Server nicht e
 .intro-lesen-nr { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 3rem; color: var(--funke); border: 3px solid var(--funke); }
 .intro-lesen-karte h2 { margin: 0.4rem 0 0.5rem; }
 .intro-lesen-karte p { margin: 0; font-size: 1.1rem; line-height: 1.55; color: var(--ink-2); }
+/* Lesemodus: Knöpfe unter der Karte statt darüber (sonst verdecken sie auf dem Handy den Text) */
+.intro-lesen .intro-steuerung { position: static; background: none; padding: 0.4rem 0; }
+@media (max-width: 440px) {
+  .intro-kopf { gap: 0.6rem; padding: 0.5rem 0.75rem; }
+  .intro-kopf .brand { font-size: 0; gap: 0; }
+  .intro-kopf .rechts .btn { padding-inline: 0.7rem; white-space: nowrap; }
+}
 
 /* ---------- Login, Klassen ---------- */
 .login-seite { max-width: 520px; margin: 2rem auto; }
@@ -251,4 +258,11 @@ body.sync-fehler .topbar::after { content: 'Nicht gespeichert – Server nicht e
   .xp-pille .xp-zahl { display: none; }
   .xp-pille .xp-balken { width: 36px; }
   .topbar-rechts .chip { display: none; }
+}
+/* Schmale Handys: Schriftzug ausblenden, sonst ist die Kopfzeile breiter als der Bildschirm
+   (die ganze Seite verrutscht und der Ton-Knopf fällt raus) */
+@media (max-width: 440px) {
+  .topbar { gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  .brand > span:not(.brand-mark) { display: none; }
+  .topbar-rechts { gap: 0.35rem; }
 }

@@ -42,7 +42,7 @@ export const CHARAKTERE = [
     nass: ['Tropf mir bloß nicht auf die Schuhe!', 'Pff. Wer läuft denn bitte in den Neckar?'],
   },
   {
-    id: 'schwaebisch', name: 'Schwäbin vom Markt', emoji: '🥨', tempo: 0.9,
+    id: 'schwaebisch', name: 'schwäbisches Urgestein', emoji: '🥨', tempo: 0.9,
     gruss: ['Grüß Gott! Hosch scho gessa?', 'Ha jetzt, wo goht’s na?', 'Des isch fei a schöner Dag heit!'],
     gespraeche: [
       ['Ha, grüß di! Bisch du net der mit dem Roboterle?', 'Des isch fei gscheit, dass du so viel lernsch.', 'Ned gschimpft isch globt gnug – also: guat gmacht!'],
@@ -159,4 +159,18 @@ export const WETTER_SPRUECHE = {
   schnee: ['Schnee in Heilbronn! Gleich Schneeballschlacht am Neckar?', 'Brrr, zieh dir ’ne Mütze an!', 'Pass auf, glatt hier!', 'Ich bau nachher einen Schneemann. Mit Karottennase!'],
   regen: ['Schon wieder Regen … Gut, dass ich meinen Schirm dabeihab.', 'Bei dem Wetter bleibt man am besten drinnen und programmiert.', 'Die Enten freuen sich wenigstens.', 'Pfützenspringen ist erlaubt, oder?'],
   advent: ['Warst du schon auf dem Weihnachtsmarkt? Am Marktplatz duftet’s nach gebrannten Mandeln!', 'Ich hol mir gleich einen Kinderpunsch am Markt.', 'Hast du den großen Baum am Marktplatz gesehen? Der leuchtet!'],
+};
+
+// Schneeball abbekommen: Wie reagiert wer? zurueck = wirft zurück (Wahrscheinlichkeit)
+export const SCHNEEBALL = {
+  nett: { zurueck: 0.6, text: ['Hey! 😄 Na warte!', 'Volltreffer! Okay, jetzt bin ich dran!'] },
+  witzig: { zurueck: 0.9, text: ['SCHNEEBALLSCHLACHT! Du hast es so gewollt!', 'Ha! Das war erst die Aufwärmrunde!'] },
+  grummel: { zurueck: 0, text: ['Ey! Lass das gefälligst!', 'Ich hab gerade meine Jacke gewaschen! Hmpf!'] },
+  schwaebisch: { zurueck: 0.3, text: ['Ja spinnsch du?! Des isch kalt!', 'Na wart, des gibt Ärger, gell!'] },
+  stress: { zurueck: 0, text: ['Dafür hab ich jetzt echt KEINE Zeit!', 'Mein Anzug! Ich muss ins Meeting!'] },
+  nerd: { zurueck: 0.5, text: ['Treffer! Flugbahn: perfekte Parabel. Respekt.', 'Hey! Okay … ich berechne meinen Gegenwurf.'] },
+  tourist: { zurueck: 0.4, text: ['Oh! Snow fight? Is this German tradition?', 'Haha, das mach ich zu Hause auch!'] },
+  oma: { zurueck: 0.2, text: ['Na hör mal! In meinem Alter!', 'Hihi, früher war ich die Beste im Werfen!'] },
+  kind: { zurueck: 1, text: ['JAAA! Schneeballschlacht!!!', 'Du kriegst so was von zurück!'] },
+  musik: { zurueck: 0, text: ['Nicht aufs Instrument! Bitte!'] },
 };

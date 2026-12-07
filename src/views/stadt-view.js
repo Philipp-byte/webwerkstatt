@@ -15,7 +15,7 @@ import { ladeOrte, baueOrte, GRUPPEN } from '../stadt/orte.js';
 import { baueLeben } from '../stadt/leben.js';
 import { baueLicht } from '../stadt/licht.js';
 import { baueSchiffe, zeichneBoot, wasserBei, landBei, anderesUfer } from '../stadt/wasser.js';
-import { charakterFuer, MUSIK, FUNDSACHEN, woText, WETTER_SPRUECHE } from '../stadt/leute.js';
+import { charakterFuer, MUSIK, FUNDSACHEN, woText, WETTER_SPRUECHE, SCHNEEBALL } from '../stadt/leute.js';
 import { baueWetter, weihnachtsmarkt, zeichneBude, zeichneBaum, istAdvent } from '../stadt/wetter.js';
 import { HUNDE, zeichneHund, zeichneKatze } from '../stadt/tiere.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
@@ -158,6 +158,7 @@ export async function renderStadt(app) {
       <div class="hud-knoepfe">
         <button class="hud-knopf" type="button" id="k-karte" title="Stadtplan (M)">🗺️</button>
         <button class="hud-knopf" type="button" id="k-roller" title="E-Roller an/aus (R)" aria-label="E-Roller an oder aus" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4h3l1 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 17h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="6" cy="18.5" r="2.4" fill="currentColor"/><circle cx="19" cy="18.5" r="2.4" fill="currentColor"/></svg></button>
+        <button class="hud-knopf" type="button" id="k-schnee" title="Schneeball werfen (Q)" aria-label="Schneeball werfen" hidden>❄️</button>
         <a class="hud-knopf" href="#/figur" title="Figur und Outfit">👕</a>
         <a class="hud-knopf" href="#/projekt" title="Deine FUNKEN-Website">🌐</a>
         <button class="hud-knopf" type="button" id="k-plus" title="Näher (+)">＋</button>
@@ -168,7 +169,7 @@ export async function renderStadt(app) {
       <div class="hud-dialog" id="dialog" hidden></div>
       <div class="stadt-panel" id="panel" hidden></div>
       <div class="stadt-plan" id="plan" hidden></div>
-      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · B = Boot · E = Station/Reden · M = Stadtplan</div>
+      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · B = Boot · E = Station/Reden · Q = Schneeball (bei Schnee) · M = Stadtplan</div>
       <div class="hud-quelle">Karte © OpenStreetMap-Mitwirkende</div>
     </div>`;
   const wurzel = app.querySelector('#stadt');
@@ -494,6 +495,75 @@ export async function renderStadt(app) {
   let auftrag = null; // { geber, ding, x, y, gefunden, katze }
   let bitteSperre = 25;
 
+  /* ------------------------------------------------------------ Schneebälle (nur bei Schnee) */
+  const baelle = []; // { x0, y0, x1, y1, ab, dauer, ziel, hund, vomSpieler }
+  let wurfSperre = 0;
+  const schneeLiegt = () => wetter.lage.art === 'schnee' && wetter.lage.staerke > 0.4;
+  const RICHTUNG = { links: [-1, 0], rechts: [1, 0], hinten: [0, -1], vorne: [0, 1] };
+  function schneeball() {
+    if (!schneeLiegt() || boot || unter || t < wurfSperre || dialogAktiv || panelOffen) return;
+    wurfSperre = t + 0.55;
+    // Ziel: die nächste Person (oder der nächste Hund) in Wurfweite, sonst geradeaus
+    let ziel = null, hund = null, zd = 13;
+    for (const p of passanten) {
+      const d = Math.hypot(p.x - spieler.x, p.y - spieler.y);
+      if (d > 1.5 && d < zd) {
+        zd = d;
+        ziel = p;
+        hund = null;
+      }
+      if (p.hund) {
+        const dh = Math.hypot(p.hund.x - spieler.x, p.hund.y - spieler.y);
+        if (dh > 1.5 && dh < zd) {
+          zd = dh;
+          ziel = p;
+          hund = p.hund;
+        }
+      }
+    }
+    const [rx, ry] = RICHTUNG[spieler.dir] || [0, 1];
+    const x1 = hund ? hund.x : ziel ? ziel.x : spieler.x + rx * 10, y1 = hund ? hund.y : ziel ? ziel.y : spieler.y + ry * 10;
+    if (ziel || hund) spieler.dir = Math.abs(x1 - spieler.x) > Math.abs(y1 - spieler.y) ? (x1 < spieler.x ? 'links' : 'rechts') : y1 < spieler.y ? 'hinten' : 'vorne';
+    const d = Math.hypot(x1 - spieler.x, y1 - spieler.y);
+    baelle.push({ x0: spieler.x, y0: spieler.y, x1, y1, ab: t, dauer: 0.25 + d * 0.035, ziel, hund, vomSpieler: true });
+    wurf = t;
+    sound.wusch?.();
+  }
+  let wurf = -9; // Zeitpunkt des letzten Wurfs (Armschwung)
+  function schneeballLandet(b) {
+    funkenBei(b.x1, b.y1, ['#ffffff', '#eef5ff', '#cfe3ff']);
+    sound.schnee?.();
+    if (!b.vomSpieler) {
+      // Gegenwurf trifft dich
+      if (Math.hypot(b.x1 - spieler.x, b.y1 - spieler.y) < 2.5) {
+        auftauchen = t;
+        popup(spieler.x, spieler.y, '❄️ Treffer!', '#cfe3ff');
+        if (zufall(t * 3.7) < 0.4) {
+          robby.sagt = waehle(['Du hast Schnee im Kragen! 😂', 'Gegenangriff! Wirf zurück – Taste Q!', 'Treffer versenkt! Für die anderen.']);
+          robby.sagtBis = t + 3.5;
+        }
+      }
+      return;
+    }
+    const p = b.ziel;
+    if (b.hund) {
+      b.hund.freude = t;
+      sound.wuff?.();
+      popup(b.hund.x, b.hund.y, 'Wuff! 🐾', '#ffffff');
+      zaehle('schneeball');
+    } else if (p && Math.hypot(p.x - b.x1, p.y - b.y1) < 3) {
+      const r = SCHNEEBALL[p.char?.id] || SCHNEEBALL.nett;
+      sagSatz(p, waehle(r.text), 3, r.zurueck ? '😆' : '💢');
+      zaehle('schneeball');
+      if (p.bitte && !auftrag) {
+        p.bitte = null;
+        p.wartet = false;
+      }
+      if (zufall(t * 5.1 + p.id) < r.zurueck) baelle.push({ x0: p.x, y0: p.y, x1: spieler.x, y1: spieler.y, ab: t + 0.6, dauer: 0.55, ziel: null, vomSpieler: false });
+    }
+    meldeMeilensteine(meilensteinePruefen({ ereignis: 'schneeball' }));
+  }
+
   /* ------------------------------------------------------------ Wasser: Boot, Schiffe, Untergehen */
   // Zwei Ausflugsschiffe auf dem Neckar (Start bei den Stationen am Wasser)
   const schiffe = baueSchiffe(W, [3, 11, 5].map((i) => [stationen[i].px, stationen[i].py]), { sound });
@@ -718,6 +788,7 @@ export async function renderStadt(app) {
       else einsteigen();
     }
     if (k === 'm') planAuf();
+    if (k === 'q') schneeball();
     if (k === 'r') rollerUmschalten();
     if (k === '+' || k === '=') zoom(1.2);
     if (k === '-') zoom(1 / 1.2);
@@ -753,6 +824,11 @@ export async function renderStadt(app) {
     cv.focus();
   });
   mini.addEventListener('click', planAuf);
+  const elSchnee = app.querySelector('#k-schnee');
+  elSchnee.addEventListener('click', () => {
+    schneeball();
+    cv.focus();
+  });
   elAktion.addEventListener('click', () => {
     aktion?.tun?.();
     cv.focus();
@@ -842,7 +918,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
+  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, schneeball, baelle, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -1572,6 +1648,24 @@ export async function renderStadt(app) {
     // Autos, Enten, Tauben
     leben.update(dt, t, spieler);
     const wl = wetter.update(dt, t);
+    const schneeKnopf = !schneeLiegt() || boot;
+    if (elSchnee.hidden !== schneeKnopf) elSchnee.hidden = schneeKnopf;
+    for (let i = baelle.length - 1; i >= 0; i--) {
+      const b = baelle[i];
+      // Ziel verfolgen, damit der Ball trifft, auch wenn es weiterläuft
+      if (b.vomSpieler && b.ziel && t > b.ab) {
+        const zx = b.hund ? b.hund.x : b.ziel.x, zy = b.hund ? b.hund.y : b.ziel.y;
+        b.x1 += (zx - b.x1) * Math.min(1, dt * 8);
+        b.y1 += (zy - b.y1) * Math.min(1, dt * 8);
+      } else if (!b.vomSpieler && t > b.ab) {
+        b.x1 += (spieler.x - b.x1) * Math.min(1, dt * 3);
+        b.y1 += (spieler.y - b.y1) * Math.min(1, dt * 3);
+      }
+      if (t - b.ab >= b.dauer) {
+        baelle.splice(i, 1);
+        schneeballLandet(b);
+      }
+    }
     if (wl.neu === 'schnee') toast({ titel: 'Es schneit! ❄️', text: 'Flocken über Heilbronn – und deine Fußspuren bleiben im Schnee.', icon: '❄️', art: 'ok', dauer: 4000 });
     if (wl.neu === 'regen') toast({ titel: 'Es fängt an zu regnen', text: 'Die Leute spannen ihre Schirme auf.', icon: '🌧️', art: 'ok', dauer: 3500 });
     if (wl.art === 'schnee' && wl.staerke > 0.4 && !boot && !unter && spieler.laeuft) {
@@ -2154,6 +2248,25 @@ export async function renderStadt(app) {
     const blasen = [];
     dinge.sort((p, q) => p.y - q.y);
     for (const d of dinge) d.zeichne();
+    for (const b of baelle) {
+      const k = (t - b.ab) / b.dauer;
+      if (k < 0) continue;
+      const x = b.x0 + (b.x1 - b.x0) * k, y = b.y0 + (b.y1 - b.y0) * k;
+      const [px, py] = welt2bild(x, y);
+      const hoch = (3.2 + Math.sin(k * Math.PI) * 3.5) * z;
+      const r = Math.max(4.5 * dpr, 0.8 * z);
+      ctx.fillStyle = 'rgba(40,50,70,0.2)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, r, r * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = 'rgba(120,150,190,0.8)';
+      ctx.lineWidth = Math.max(1, 0.12 * z);
+      ctx.beginPath();
+      ctx.arc(px, py - hoch, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     leben.zeichneWolken(ctx, ansicht, t);
     // Abend und Nacht: Lichtquellen schneiden Licht in die Dunkelheit
     if (zeit.dunkel > 0.02 || zeit.gold > 0.01) {
@@ -2177,6 +2290,7 @@ export async function renderStadt(app) {
       licht.zeichneNacht(ctx, ansicht, t, zeit, quellen);
     }
     wetter.zeichneHimmel(ctx, ansicht, t, welt2bild(0, 0));
+    wetter.zeichneJahreszeit(ctx, ansicht, t, welt2bild(0, 0), zeit.dunkel);
     for (const f of funken) {
       const [px, py] = welt2bild(f.x, f.y);
       ctx.globalAlpha = Math.max(0, Math.min(1, (f.bis - t) * 2));

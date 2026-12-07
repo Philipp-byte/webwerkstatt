@@ -20,6 +20,7 @@ export const MEILENSTEINE = [
   { id: 'album-250', icon: '🏙️', titel: 'Heilbronn-Insider', text: '250 echte Orte im Orte-Album. Du kennst die Stadt wie deine Westentasche.', check: (s) => Object.keys(s.stadt?.orte || {}).length >= 250 },
   { id: 'helfer-3', icon: '🤝', titel: 'Gute Seele', text: 'Drei Leuten in Heilbronn geholfen, etwas Verlorenes wiederzufinden.', check: (s) => (s.stats.auftraege || 0) >= 3 },
   { id: 'helfer-10', icon: '🦸', titel: 'Held von Heilbronn', text: 'Zehn Fundsachen zurückgebracht – die ganze Stadt kennt dich.', check: (s) => (s.stats.auftraege || 0) >= 10 },
+  { id: 'schneeball-10', icon: '☃️', titel: 'Schneeballschlacht', text: 'Zehn Schneebälle ins Ziel gebracht. Wer hat angefangen?', check: (s) => (s.stats.schneeball || 0) >= 10 },
   { id: 'hundefreund-5', icon: '🐶', titel: 'Hundefreund', text: 'Fünfmal einen Hund gestreichelt. Wuff!', check: (s) => (s.stats.streicheln || 0) >= 5 },
   { id: 'baden-3', icon: '🛟', titel: 'Wasserratte', text: 'Dreimal in den Neckar gefallen. Vielleicht doch lieber das Boot (B)?', check: (s) => (s.stats.baden || 0) >= 3 },
   { id: 'wanderer-5', icon: '👟', titel: 'Fünf Kilometer', text: '5 km zu Fuß durch Heilbronn gelaufen.', check: (s) => (s.stadt?.schritte || 0) >= 5000 },
