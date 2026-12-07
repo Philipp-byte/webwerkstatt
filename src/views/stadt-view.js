@@ -6,7 +6,7 @@
 // R = E-Roller an/aus, Tippen/Klicken = hinlaufen, E/Enter = Station, M = Stadtplan,
 // +/− oder Mausrad = Zoom.
 
-import { ladeWelt, gesperrt, freierPunkt, wegVonNach, naechsterKnoten, sichtfrei, punktInPoly, zufall, weglaenge, gebaeudeBei } from '../stadt/welt.js';
+import { ladeWelt, gesperrt, imWasser, aufBruecke, freierPunkt, wegVonNach, naechsterKnoten, sichtfrei, punktInPoly, zufall, weglaenge, gebaeudeBei } from '../stadt/welt.js';
 import { KachelCache, baueUebersicht } from '../stadt/render.js';
 import { zeichneWahrzeichen, HOEHE, wahrzeichenBuehne } from '../stadt/wahrzeichen.js';
 import { drawAvatar, avatarPortrait, NPC, passant, BELOHNUNGEN } from '../stadt/avatar.js';
@@ -14,6 +14,8 @@ import { entdeckungenAus } from '../stadt/entdeckungen.js';
 import { ladeOrte, baueOrte, GRUPPEN } from '../stadt/orte.js';
 import { baueLeben } from '../stadt/leben.js';
 import { baueLicht } from '../stadt/licht.js';
+import { baueSchiffe, zeichneBoot, wasserBei, landBei, anderesUfer } from '../stadt/wasser.js';
+import { charakterFuer, MUSIK } from '../stadt/leute.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
 import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln } from '../store.js';
 import { renderStep } from '../engine/steps.js';
@@ -33,6 +35,7 @@ const FIGUR = 0.15; // Figurengröße je Pixel/Meter
 const TEMPO = 9; // m/s, Gehen (bewusst flott – die Stadt ist 2,5 km groß)
 const RENNEN = 17; // Rennen: Umschalt, lange Tipp-Wege oder nach einer Sekunde Taste halten
 const ROLLER = 28; // E-Roller (Taste R oder 🛴)
+const BOOT = 15; // Motorboot auf dem Neckar (Taste B am Ufer)
 const ANLAUF = 1.1; // Sekunden, bis Gehen in Rennen übergeht
 const STATION_RADIUS = 16;
 const STUFEN = [1.2, 2, 3.2, 5, 8]; // Gerätepixel je Meter, in denen Kacheln gerendert werden
@@ -163,7 +166,7 @@ export async function renderStadt(app) {
       <div class="hud-dialog" id="dialog" hidden></div>
       <div class="stadt-panel" id="panel" hidden></div>
       <div class="stadt-plan" id="plan" hidden></div>
-      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · Tippen = hinlaufen · E = Station · M = Stadtplan</div>
+      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · B = Boot · E = Station/Reden · M = Stadtplan</div>
       <div class="hud-quelle">Karte © OpenStreetMap-Mitwirkende</div>
     </div>`;
   const wurzel = app.querySelector('#stadt');
@@ -272,26 +275,68 @@ export async function renderStadt(app) {
   ];
   let spruchNr = Math.floor(Math.random() * SPRUECHE.length);
   let plauderSperre = 0;
+  const waehle = (liste) => liste[Math.floor(Math.random() * liste.length)];
+  // Im Vorbeigehen: ein Gruß im Ton der Person oder etwas über die Stadt
   function sprich(p) {
     const frei = stationen.filter((st) => status(st) === 'befreit').length;
-    const liste = frei >= 3 && spruchNr % 3 === 0 ? SPRUECHE_FREI : SPRUECHE;
-    p.sagt = liste[spruchNr++ % liste.length];
+    const ch = p.char;
+    if (nassBis > t && ch?.nass) p.sagt = waehle(ch.nass);
+    else if (ch && spruchNr % 2 === 0) p.sagt = waehle(ch.gruss);
+    else {
+      const liste = frei >= 3 && spruchNr % 3 === 0 ? SPRUECHE_FREI : SPRUECHE;
+      p.sagt = liste[spruchNr % liste.length];
+    }
+    spruchNr++;
     p.sagtBis = t + 4;
+    p.emote = ch?.emoji || null;
+    p.huepf = t;
     sound.plapper?.();
   }
+  // Richtiges Gespräch (E, Antippen, Knopf): kleine Szene aus mehreren Sätzen, Satz für Satz
+  const TSCHUESS = { grummel: 'Na dann. Hmpf.', schwaebisch: 'Ade, gell! Ond schaff was!', stress: 'Muss los! Tschüss!', kind: 'Tschüüüss! 👋', oma: 'Pass auf dich auf, Kind!' };
+  function rede(p) {
+    const ch = p.char;
+    if (!ch) return sprich(p);
+    if (!p.gespraech || t - p.gespraech.zuletzt > 10) {
+      const szene = ch.gespraeche[p.gespraechNr++ % ch.gespraeche.length];
+      p.gespraech = { zeilen: nassBis > t && ch.nass ? [waehle(ch.nass), ...szene] : szene, i: 0, zuletzt: t };
+    }
+    const g = p.gespraech;
+    if (g.i >= g.zeilen.length) {
+      p.sagt = TSCHUESS[ch.id] || 'Tschüss! 👋';
+      p.gespraech = null;
+    } else {
+      p.sagt = g.zeilen[g.i++];
+      g.zuletzt = t;
+    }
+    p.sagtBis = t + Math.max(3.5, p.sagt.length / 13);
+    p.emote = ch.emoji;
+    p.huepf = t;
+    sound.plapper?.();
+  }
+  let passantNr = 0;
   function neuerPassant(nah) {
     for (let v = 0; v < 30; v++) {
       const a = zufall(t * 13 + v + passanten.length * 7) * Math.PI * 2;
       const r = nah ? 20 + zufall(v * 3.1 + t) * 110 : 110 + zufall(v * 5.3 + t) * 70;
       const k = naechsterKnoten(W, spieler.x + Math.cos(a) * r, spieler.y + Math.sin(a) * r);
       if (k < 0 || !N.nachbarn[k].length) continue;
-      return { x: N.xs[k], y: N.ys[k], von: k, nach: k, cfg: passant(Math.floor(zufall(k + t) * 9999)), tempo: 1.1 + zufall(k) * 0.6, phase: zufall(k * 3) * 4, dir: 'vorne' };
+      const saat = Math.floor(zufall(k + t) * 9999);
+      const ch = charakterFuer(saat);
+      return { id: ++passantNr, x: N.xs[k], y: N.ys[k], von: k, nach: k, cfg: passant(saat), ...ch, tempo: (1.1 + zufall(k) * 0.6) * ch.char.tempo, phase: zufall(k * 3) * 4, dir: 'vorne', sagtBis: -9, gespraech: null, emote: null, huepf: -9, rempelSperre: 0 };
     }
     return null;
   }
   for (let i = 0; i < 34; i++) {
     const p = neuerPassant(true);
     if (p) passanten.push(p);
+  }
+  // Straßenmusik: zwei feste Musiker an belebten Plätzen (bewegen sich nicht, spielen immer)
+  for (const [nr, instr, name] of [[9, '🎸', 'Jules'], [10, '🎻', 'Vera']]) {
+    const st = stationen.find((x) => x.nr === nr) || stationen[nr - 1];
+    if (!st) continue;
+    const [mx, my] = freierPunkt(W, st.wx + 14, st.wy + 10, 30);
+    passanten.push({ id: ++passantNr, x: mx, y: my, von: -1, nach: -1, cfg: passant(nr * 777 + 3), char: MUSIK, name, gespraechNr: nr, instr, fest: true, tempo: 0, phase: 0, dir: 'vorne', sagtBis: -9, gespraech: null, emote: null, huepf: -9, rempelSperre: 0 });
   }
   function passantWeiter(p) {
     const nb = N.nachbarn[p.nach];
@@ -350,6 +395,133 @@ export async function renderStadt(app) {
   const licht = baueLicht(W); // Tageszeit nach echter Uhr, Laternen
   let zeit = licht.tageszeit();
   let zeitPruefen = 0;
+
+  /* ------------------------------------------------------------ Wasser: Boot, Schiffe, Untergehen */
+  // Zwei Ausflugsschiffe auf dem Neckar (Start bei den Stationen am Wasser)
+  const schiffe = baueSchiffe(W, [3, 11].map((i) => [stationen[i].px, stationen[i].py]), { sound });
+  let boot = false;
+  let bootW = 0;
+  let bootZiel = null;
+  let landDruck = 0;
+  let unter = null; // { ab, x, y } solange die Figur untergeht
+  let auftauchen = -9; // Zeitpunkt des Wiederauftauchens (Schütteln, Tropfen)
+  let nassBis = -9;
+  let wasserNah = null;
+  let wasserPruefen = 0;
+  const wellen = []; // Ringe auf dem Wasser: { x, y, ab, gross }
+  const staub = []; // Staubwölkchen und Schaum: { x, y, ab, farbe, r }
+  let staubZeit = 0;
+  let idle = 0;
+  const RETTUNG = [
+    'Blubb! Zum Glück hab ich dich rausgefischt. 🎣',
+    'Der Neckar ist kein Gehweg! Nimm lieber das Boot – Taste B am Ufer.',
+    'Nass bis auf die Socken … Nächstes Mal: Boot!',
+    'Robby-Rettungsdienst, stets zu Diensten! 🛟',
+    'Ich hab dich ans Ufer gezogen. Du schuldest mir ein Öl-Eis.',
+  ];
+  function spritzer(x, y, n = 16) {
+    for (let i = 0; i < n; i++) {
+      const w = (i / n) * Math.PI * 2;
+      const v = 3 + zufall(i + t) * 5;
+      funken.push({ x, y, h: 1, vx: Math.cos(w) * v, vy: Math.sin(w) * v * 0.6, vh: 8 + zufall(i * 2.7 + t) * 10, farbe: i % 3 ? '#9fd8ff' : '#ffffff', bis: t + 1 });
+    }
+    wellen.push({ x, y, ab: t, gross: 1 }, { x, y, ab: t + 0.25, gross: 0.7 });
+  }
+  function untergehen() {
+    if (unter) return;
+    unter = { ab: t, x: spieler.x, y: spieler.y };
+    pfad = null;
+    tippZiel = null;
+    tasten.clear();
+    if (roller) {
+      roller = false;
+      setStadtFlag('roller', null, false);
+      elRoller.setAttribute('aria-pressed', 'false');
+      elRoller.classList.remove('an');
+    }
+    sound.platsch?.();
+    setTimeout(() => sound.blubb?.(), 600);
+    spritzer(spieler.x, spieler.y, 22);
+    zaehle('baden');
+  }
+  function auftauchenAnderswo() {
+    const ziel = anderesUfer(W, unter.x, unter.y, t) || freierPunkt(W, unter.x, unter.y, 90);
+    [spieler.x, spieler.y] = ziel;
+    robby.x = spieler.x + 4;
+    robby.y = spieler.y - 2;
+    unter = null;
+    auftauchen = t;
+    nassBis = t + 30;
+    spieler.dir = 'vorne';
+    sound.platsch?.();
+    spritzer(spieler.x, spieler.y, 10);
+    robby.sagt = RETTUNG[Math.floor(zufall(t) * RETTUNG.length)];
+    robby.sagtBis = t + 5;
+    meldeMeilensteine(meilensteinePruefen({ ereignis: 'baden' }));
+  }
+  function einsteigen() {
+    if (boot || unter) return;
+    const w = wasserBei(W, spieler.x, spieler.y, 9);
+    if (!w) {
+      toast({ titel: 'Hier ist kein Wasser', text: 'Ein Boot gibt’s am Neckarufer – geh nah ans Wasser und drück B.', icon: '⛵', art: 'ok', dauer: 2600 });
+      return;
+    }
+    // ein Stück aufs Wasser hinaus
+    const dx = w[0] - spieler.x, dy = w[1] - spieler.y, d = Math.hypot(dx, dy) || 1;
+    let bx = w[0], by = w[1];
+    for (let k = 1; k <= 4; k++) {
+      const nx = w[0] + (dx / d) * k, ny = w[1] + (dy / d) * k;
+      if (!imWasser(W, nx, ny)) break;
+      bx = nx;
+      by = ny;
+    }
+    if (roller) {
+      roller = false;
+      setStadtFlag('roller', null, false);
+      elRoller.setAttribute('aria-pressed', 'false');
+      elRoller.classList.remove('an');
+    }
+    boot = true;
+    bootW = Math.atan2(dy, dx);
+    bootZiel = null;
+    pfad = null;
+    tippZiel = null;
+    spieler.x = bx;
+    spieler.y = by;
+    sound.motor?.();
+    spritzer(bx, by, 8);
+    toast({ titel: 'Leinen los! ⛵', text: 'Mit WASD/Pfeilen oder Tippen übers Wasser fahren. Am Ufer: B oder einfach ans Land steuern.', icon: '⛵', art: 'ok', dauer: 3800 });
+  }
+  function aussteigen() {
+    if (!boot) return;
+    const l = landBei(W, spieler.x, spieler.y, 12);
+    if (!l) {
+      toast({ titel: 'Kein Ufer in Sicht', text: 'Fahr näher ans Land, dann kannst du aussteigen.', icon: '⚓', art: 'ok', dauer: 2200 });
+      return;
+    }
+    boot = false;
+    bootZiel = null;
+    tippZiel = null;
+    spritzer(spieler.x, spieler.y, 6);
+    [spieler.x, spieler.y] = l;
+    sound.klick?.();
+  }
+
+  /* ------------------------------------------------------------ Aktionsknopf (Station, Reden, Boot) */
+  let aktion = null;
+  let redePartner = null;
+  function setzeAktion(neu) {
+    if ((neu?.key || null) === (aktion?.key || null) && !(neu && elAktion.hidden)) return;
+    aktion = neu;
+    if (!neu) {
+      elAktion.hidden = true;
+      return;
+    }
+    elAktion.innerHTML = neu.html;
+    elAktion.hidden = false;
+    elAktion.classList.toggle('gesperrt', !!neu.gesperrt);
+    if (neu.klang) sound.xp?.();
+  }
 
   /* ------------------------------------------------------------ Datenpakete */
   // Glitch hat Datenpakete über die Stadt verstreut: etwa eins je 170 × 170 m, immer auf einem Weg.
@@ -439,9 +611,13 @@ export async function renderStadt(app) {
       }
       e.preventDefault();
     }
-    if ((k === 'e' || k === 'enter') && naheStation) {
+    if ((k === 'e' || k === 'enter') && aktion?.tun && aktion.taste === 'e') {
       e.preventDefault();
-      stationBetreten(naheStation);
+      aktion.tun();
+    }
+    if (k === 'b') {
+      if (boot) aussteigen();
+      else einsteigen();
     }
     if (k === 'm') planAuf();
     if (k === 'r') rollerUmschalten();
@@ -479,6 +655,10 @@ export async function renderStadt(app) {
     cv.focus();
   });
   mini.addEventListener('click', planAuf);
+  elAktion.addEventListener('click', () => {
+    aktion?.tun?.();
+    cv.focus();
+  });
 
   // Tippen/Klicken: hinlaufen (oder Station antippen)
   let zeigerStart = null;
@@ -530,10 +710,16 @@ export async function renderStadt(app) {
     for (const p of passanten) {
       if (Math.abs(p.x - wx) < 3 && wy < p.y + 1.5 && wy > p.y - 11) {
         if (Math.hypot(p.x - spieler.x, p.y - spieler.y) < 90) {
-          sprich(p);
+          rede(p);
           return;
         }
       }
+    }
+    // Im Boot: zum angetippten Punkt fahren (am Ufer wird ausgestiegen)
+    if (boot) {
+      bootZiel = [wx, wy];
+      tippZiel = [wx, wy];
+      return;
     }
     // Schild an einem Gebäude angetippt? Dann zeigen, was dort wirklich ist, und hinlaufen
     const schild = echteOrte?.treffer((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
@@ -558,7 +744,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { passanten, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
+  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, schiffe, get boot() { return boot; }, get unter() { return unter; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -767,6 +953,9 @@ export async function renderStadt(app) {
         const st = stationen[+b.dataset.i];
         const stat = status(st);
         if (stat !== 'gesperrt' || istLehrkraft()) {
+          boot = false;
+          unter = null;
+          bootZiel = null;
           spieler.x = st.px;
           spieler.y = st.py + 4;
           [spieler.x, spieler.y] = freierPunkt(W, spieler.x, spieler.y);
@@ -932,12 +1121,23 @@ export async function renderStadt(app) {
     t += dt;
     elAktion.style.visibility = dialogAktiv || panelOffen ? 'hidden' : '';
     let vx = 0, vy = 0;
-    if (!dialogAktiv && !panelOffen && elPlan.hidden) {
+    if (!dialogAktiv && !panelOffen && elPlan.hidden && !unter) {
       if (tasten.has('arrowleft') || tasten.has('a')) vx -= 1;
       if (tasten.has('arrowright') || tasten.has('d')) vx += 1;
       if (tasten.has('arrowup') || tasten.has('w')) vy -= 1;
       if (tasten.has('arrowdown') || tasten.has('s')) vy += 1;
-      if (!vx && !vy && pfad?.length) {
+      if (boot && !vx && !vy && bootZiel) {
+        const dx = bootZiel[0] - spieler.x, dy = bootZiel[1] - spieler.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 1.5) {
+          bootZiel = null;
+          tippZiel = null;
+        } else {
+          vx = dx / d;
+          vy = dy / d;
+        }
+      }
+      if (!boot && !vx && !vy && pfad?.length) {
         const [zx, zy] = pfad[0];
         const dx = zx - spieler.x, dy = zy - spieler.y;
         const d = Math.hypot(dx, dy);
@@ -958,20 +1158,38 @@ export async function renderStadt(app) {
     if (len > 0) {
       // Gehen → nach kurzem Anlauf rennen; lange Tipp-Wege und Umschalt sofort schnell; Roller am schnellsten
       const anlauf = Math.min(1, haltZeit / ANLAUF);
-      const tempo = roller ? ROLLER : tasten.has('shift') || (pfad && pfad.length > 4) ? RENNEN : TEMPO + (RENNEN - TEMPO) * anlauf * anlauf;
+      const tempo = boot ? BOOT : roller ? ROLLER : tasten.has('shift') || (pfad && pfad.length > 4) ? RENNEN : TEMPO + (RENNEN - TEMPO) * anlauf * anlauf;
       spieler.tempo = tempo;
       const v = tempo * dt;
       vx = (vx / len) * v;
       vy = (vy / len) * v;
       const ax = spieler.x, ay = spieler.y;
-      if (!gesperrt(W, spieler.x + vx, spieler.y)) spieler.x += vx;
-      if (!gesperrt(W, spieler.x, spieler.y + vy)) spieler.y += vy;
+      // Zu Fuß: Häuser sperren, Wasser nicht (wer reinläuft, geht unter). Tipp-Wege meiden Wasser.
+      // Im Boot: nur Wasser.
+      const imRand = (x, y) => x > 0 && y > 0 && x < W.breite && y < W.hoehe;
+      const frei = (x, y) => (boot ? imRand(x, y) && imWasser(W, x, y) : pfad ? !gesperrt(W, x, y) : imRand(x, y) && !gebaeudeBei(W, x, y));
+      if (frei(spieler.x + vx, spieler.y)) spieler.x += vx;
+      if (frei(spieler.x, spieler.y + vy)) spieler.y += vy;
+      if (boot) {
+        let dw = Math.atan2(vy, vx) - bootW;
+        while (dw > Math.PI) dw -= Math.PI * 2;
+        while (dw < -Math.PI) dw += Math.PI * 2;
+        bootW += dw * Math.min(1, dt * 5);
+      }
       const bewegt = Math.hypot(spieler.x - ax, spieler.y - ay);
+      // Im Boot gegen das Ufer drücken = aussteigen
+      if (boot) {
+        landDruck = bewegt < v * 0.2 ? landDruck + dt : 0;
+        if (landDruck > 0.45 && landBei(W, spieler.x, spieler.y, 6)) {
+          landDruck = 0;
+          aussteigen();
+        }
+      } else if (imWasser(W, spieler.x, spieler.y) && !aufBruecke(W, spieler.x, spieler.y)) untergehen();
       if (bewegt < 0.001 && pfad) pfad.shift();
       schritteSeitSpeichern += bewegt;
       if (Math.abs(vx) > Math.abs(vy)) spieler.dir = vx < 0 ? 'links' : 'rechts';
       else spieler.dir = vy < 0 ? 'hinten' : 'vorne';
-      spieler.phase += dt * (roller ? 4 : v / dt > TEMPO + 1 ? 14 : 10);
+      spieler.phase += dt * (roller || boot ? 4 : v / dt > TEMPO + 1 ? 14 : 10);
       spieler.frame = Math.floor(spieler.phase) % 4;
     } else spieler.frame = -1;
 
@@ -981,6 +1199,23 @@ export async function renderStadt(app) {
     robby.y += (ry - robby.y) * Math.min(1, dt * 3);
 
     // Robby gibt ab und zu einen Tipp (nach 20 s Stillstand oder alle 90 s)
+    // Untergehen: nach 1,6 s an einem anderen Ufer wieder auftauchen
+    if (unter && t - unter.ab > 1.6) auftauchenAnderswo();
+    // Wer lange steht, schaut sich um
+    idle = spieler.laeuft || boot || unter ? 0 : idle + dt;
+    if (idle > 6 && t - auftauchen > 1) spieler.dir = ['vorne', 'links', 'vorne', 'rechts'][Math.floor((idle - 6) / 1.3) % 4];
+    // Staub beim Rennen, Schaum hinter dem Boot, Tropfen, wenn man nass ist
+    if (spieler.laeuft && t > staubZeit && (spieler.tempo > TEMPO + 2 || boot)) {
+      staubZeit = t + (boot ? 0.05 : 0.08);
+      const r = spieler.dir === 'links' ? 1 : spieler.dir === 'rechts' ? -1 : 0;
+      const hx = boot ? -Math.cos(bootW) * 5 : r * 1.2, hy = boot ? -Math.sin(bootW) * 5 : spieler.dir === 'vorne' ? -0.6 : 0.6;
+      staub.push({ x: spieler.x + hx + (zufall(t * 9) - 0.5) * 1.5, y: spieler.y + hy + (zufall(t * 7) - 0.5) * 1.2, ab: t, farbe: boot ? '#ffffff' : '#d8cdb8', r: boot ? 1.4 : roller ? 0.9 : 1.2 });
+      if (staub.length > 60) staub.shift();
+    }
+    while (staub.length && t - staub[0].ab > 0.7) staub.shift();
+    while (wellen.length && t - wellen[0].ab > 1.6) wellen.shift();
+    if (nassBis > t && !unter && zufall(t * 31) < dt * 9) funken.push({ x: spieler.x + (zufall(t * 5) - 0.5) * 3, y: spieler.y, h: 4 + zufall(t * 3) * 5, vx: 0, vy: 0, vh: 0, farbe: '#5fb2e6', bis: t + 0.7 });
+    schiffe.update(dt, t, spieler);
     stillZeit = spieler.laeuft ? 0 : stillZeit + dt;
     if (!dialogAktiv && !panelOffen && elPlan.hidden && t > robbyNaechster && (stillZeit > 20 || t - robbyLetzter > 90)) {
       const tipp = robbyTipp();
@@ -1000,16 +1235,37 @@ export async function renderStadt(app) {
     // Station in der Nähe?
     let nah = null;
     for (const st of stationen) if (Math.hypot(st.px - spieler.x, st.py - spieler.y) < STATION_RADIUS) nah = st;
-    if (nah !== naheStation || (nah && elAktion.hidden && !dialogAktiv)) {
-      naheStation = nah;
-      if (nah && !dialogAktiv) {
-        const stat = status(nah);
-        elAktion.innerHTML = stat === 'gesperrt' ? `📡 ${escapeHtml(nah.name)} – noch offline` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten`;
-        elAktion.hidden = false;
-        elAktion.classList.toggle('gesperrt', stat === 'gesperrt');
-        if (stat === 'aktuell') sound.xp?.();
-      } else elAktion.hidden = true;
+    naheStation = nah;
+    if (t > wasserPruefen) {
+      wasserPruefen = t + 0.3;
+      wasserNah = boot || unter ? null : wasserBei(W, spieler.x, spieler.y, 7);
     }
+    redePartner = null;
+    if (!boot && !unter && !(spieler.laeuft && (spieler.tempo || 0) > TEMPO + 1)) {
+      let nd = 5;
+      for (const p of passanten) {
+        const d = Math.hypot(p.x - spieler.x, p.y - spieler.y);
+        if (d < nd) {
+          nd = d;
+          redePartner = p;
+        }
+      }
+    }
+    let neu = null;
+    if (dialogAktiv || unter) neu = null;
+    else if (nah) {
+      const stat = status(nah);
+      const st = nah;
+      neu = { key: `st${nah.i}${stat}`, taste: 'e', gesperrt: stat === 'gesperrt', klang: stat === 'aktuell', tun: () => stationBetreten(st),
+        html: stat === 'gesperrt' ? `📡 ${escapeHtml(nah.name)} – noch offline` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten` };
+    } else if (boot) {
+      const land = landBei(W, spieler.x, spieler.y, 9);
+      neu = land ? { key: 'aus', taste: 'b', tun: aussteigen, html: '<kbd>B</kbd> ⚓ Aussteigen' } : { key: 'fahrt', gesperrt: true, html: '⛵ Ahoi! Zum Aussteigen ans Ufer fahren' };
+    } else if (redePartner) {
+      const p = redePartner;
+      neu = { key: `p${p.id}`, taste: 'e', tun: () => rede(p), html: `<kbd>E</kbd> 💬 Mit ${escapeHtml(p.name)} reden` };
+    } else if (wasserNah && !pfad) neu = { key: 'boot', taste: 'b', tun: einsteigen, html: '<kbd>B</kbd> ⛵ Boot nehmen' };
+    setzeAktion(neu);
 
     // Leitlinie zur aktuellen Station
     const a = aktuelle();
@@ -1046,10 +1302,31 @@ export async function renderStadt(app) {
         p.dir = Math.abs(spieler.x - p.x) > Math.abs(spieler.y - p.y) ? (spieler.x < p.x ? 'links' : 'rechts') : spieler.y < p.y ? 'hinten' : 'vorne';
         continue;
       }
+      // Angerempelt? Dann gibt’s eine Antwort im Ton der Person (und sie macht einen Schritt zur Seite)
+      const pd = Math.hypot(p.x - spieler.x, p.y - spieler.y);
+      if (pd < 2.2 && spieler.laeuft && !boot && (spieler.tempo || 0) > TEMPO + 1 && t > p.rempelSperre && p.char) {
+        p.rempelSperre = t + 6;
+        p.sagt = waehle(p.char.rempler);
+        p.sagtBis = t + 3;
+        p.emote = p.char.id === 'grummel' || p.char.id === 'schwaebisch' ? '💢' : '❗';
+        p.huepf = t;
+        sound.rempler?.();
+        const ax = p.x + ((p.x - spieler.x) / (pd || 1)) * 1.6, ay = p.y + ((p.y - spieler.y) / (pd || 1)) * 1.6;
+        if (!gesperrt(W, ax, ay)) {
+          p.x = ax;
+          p.y = ay;
+        }
+        continue;
+      }
       // Ab und zu sagt jemand im Vorbeigehen etwas
       if (t > plauderSperre && !dialogAktiv && !panelOffen && Math.hypot(p.x - spieler.x, p.y - spieler.y) < 3.5) {
         plauderSperre = t + 12;
         if (zufall(t * 7.3) < 0.5) sprich(p);
+      }
+      if (p.fest) {
+        p.phase += dt * 2.2;
+        p.dir = 'vorne';
+        continue;
       }
       const zx = N.xs[p.nach], zy = N.ys[p.nach];
       const dx = zx - p.x, dy = zy - p.y;
@@ -1206,6 +1483,17 @@ export async function renderStadt(app) {
 
     const ansicht = { welt2bild, kz: kamera.zoom, z, dpr, breite, hoehe, x0, y0, x1, y1, besucht: ortBesucht };
     leben.zeichneBoden(ctx, ansicht, t);
+    schiffe.zeichneBoden(ctx, ansicht, t);
+    for (const wl of wellen) {
+      const a = (t - wl.ab) / 1.6;
+      if (a < 0) continue;
+      const [px, py] = welt2bild(wl.x, wl.y);
+      ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - a)})`;
+      ctx.lineWidth = Math.max(1, 0.4 * z);
+      ctx.beginPath();
+      ctx.ellipse(px, py, (1.5 + a * 7) * wl.gross * z, (0.8 + a * 3.5) * wl.gross * z, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Stadtbahnen (von oben, als Schlange entlang der Spur)
     for (const b of bahnen) {
@@ -1319,6 +1607,7 @@ export async function renderStadt(app) {
       const r = Math.max(11 * dpr, 3 * z);
       const da = istEntdeckt(e);
       const hub = da ? 0 : Math.sin(t * 2.4 + e.x) * 0.5 * z;
+      if (e.art === 'fountain') zeichneFontaene(px + 5.5 * z, py + 1.5 * z, z, e.x);
       ctx.fillStyle = 'rgba(30,20,50,0.25)';
       ctx.beginPath();
       ctx.ellipse(px, py, r * 0.8, r * 0.35, 0, 0, Math.PI * 2);
@@ -1347,6 +1636,18 @@ export async function renderStadt(app) {
     // Schilder der echten Orte (Cafés, Läden, Schulen …) auf den Dächern
     echteOrte?.zeichnePunkte(ctx, ansicht);
 
+    // Staub und Schaum
+    for (const st of staub) {
+      const a = (t - st.ab) / 0.7;
+      const [px, py] = welt2bild(st.x, st.y);
+      ctx.globalAlpha = 0.55 * (1 - a);
+      ctx.fillStyle = st.farbe;
+      ctx.beginPath();
+      ctx.ellipse(px, py - a * 1.5 * z, (st.r + a * 1.6) * z, (st.r + a * 1.6) * 0.6 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     // Tiefensortierte Dinge: Wahrzeichen, Figuren
     const dinge = [];
     for (const st of stationen) {
@@ -1357,13 +1658,47 @@ export async function renderStadt(app) {
       if (p.x < x0 - 5 || p.x > x1 + 5 || p.y < y0 - 5 || p.y > y1 + 10) continue;
       dinge.push({ y: p.y, zeichne: () => {
         const [px, py] = welt2bild(p.x, p.y);
-        drawAvatar(ctx, p.cfg, { x: px, y: py, s: FIGUR * 0.92 * z, dir: p.dir, frame: p.sagtBis > t ? -1 : Math.floor(p.phase) % 4 });
-        if (p.sagtBis > t) blasen.push([px, py - 70 * FIGUR * 0.92 * z, p.sagt, Math.min(1, (p.sagtBis - t) * 2)]);
+        const hops = t - p.huepf < 0.45 ? Math.sin(((t - p.huepf) / 0.45) * Math.PI) * 2.2 * z : p.fest ? Math.abs(Math.sin(t * 4.2)) * 0.6 * z : 0;
+        const s = FIGUR * 0.92 * z;
+        if (p.fest) zeichneMusik(p, px, py, s);
+        drawAvatar(ctx, p.cfg, { x: px, y: py - hops, s, dir: p.dir, frame: p.fest || p.sagtBis > t ? -1 : Math.floor(p.phase) % 4 });
+        if (p.fest) {
+          ctx.font = `${Math.round(34 * s)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.save();
+          ctx.translate(px + 4 * s, py - hops - 34 * s);
+          ctx.rotate(-0.35 + Math.sin(t * 8.4) * 0.08);
+          ctx.fillText(p.instr, 0, 0);
+          ctx.restore();
+        }
+        const kopfY = py - hops - 72 * s;
+        // Gefühl über dem Kopf, solange die Person spricht
+        if (p.sagtBis > t && p.emote) {
+          const auf = Math.min(1, (t - p.huepf) * 5);
+          ctx.font = `${Math.round(16 * dpr * auf + 2)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(p.emote, px + 7 * s * 3, kopfY + 6 * s);
+        }
+        if (p.sagtBis > t && p.sagt) blasen.push([px, kopfY, p.sagt, Math.min(1, (p.sagtBis - t) * 2), p.char ? `${p.name} · ${p.char.name}` : null]);
+        else if (p === redePartner) {
+          ctx.font = `700 ${11 * dpr}px 'Atkinson Hyperlegible', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          const txt = `${p.char?.emoji || ''} ${p.name}`;
+          const w = ctx.measureText(txt).width + 10 * dpr;
+          ctx.fillStyle = 'rgba(15,12,31,0.75)';
+          ctx.fillRect(px - w / 2, kopfY - 16 * dpr, w, 15 * dpr);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(txt, px, kopfY - 5 * dpr);
+        }
       } });
     }
     const schiebe = (d) => dinge.push({ y: d.y, zeichne: () => d.zeichne(ctx) });
     leben.dinge(ansicht, t, schiebe);
     licht.dinge(ansicht, t, schiebe, zeit.dunkel);
+    schiffe.dinge(ansicht, t, schiebe);
     for (const p of pakete) {
       if (p.x < x0 - 5 || p.x > x1 + 5 || p.y < y0 - 5 || p.y > y1 + 10 || paketDa(p)) continue;
       dinge.push({ y: p.y, zeichne: () => zeichnePaket(p, z) });
@@ -1404,8 +1739,44 @@ export async function renderStadt(app) {
     }
     dinge.push({ y: spieler.y, zeichne: () => {
       const [px, py] = welt2bild(spieler.x, spieler.y);
-      if (roller) zeichneRoller(px, py, FIGUR * 1.05 * z, spieler.dir);
-      drawAvatar(ctx, getAvatar(), { x: px, y: py - (roller ? 7 * FIGUR * 1.05 * z : 0), s: FIGUR * 1.05 * z, dir: spieler.dir, frame: roller ? -1 : spieler.frame });
+      const sf = FIGUR * 1.05 * z;
+      if (unter) {
+        // langsam versinken: Figur rutscht unter die Wasserlinie, Luftblasen steigen auf
+        const k = Math.min(1, (t - unter.ab) / 1.1);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(px - 60 * sf, py - 140 * sf, 120 * sf, 140 * sf);
+        ctx.clip();
+        drawAvatar(ctx, getAvatar(), { x: px + Math.sin(t * 25) * 2 * sf * (1 - k), y: py + k * 78 * sf, s: sf, dir: 'vorne', frame: Math.floor(t * 12) % 4 });
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = Math.max(1, 0.25 * z);
+        for (let i = 0; i < 6; i++) {
+          const a = ((t - unter.ab) * 1.2 + i / 6) % 1;
+          ctx.globalAlpha = 1 - a;
+          ctx.beginPath();
+          ctx.arc(px + Math.sin(i * 2.3 + t * 3) * 2 * z, py - a * 5 * z, (0.3 + (i % 3) * 0.15) * z, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
+      if (boot) {
+        zeichneBoot(ctx, px, py, bootW, z, t, spieler.laeuft);
+        // sitzend: nur der Oberkörper schaut aus dem Boot
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(px - 60 * sf, py - 140 * sf, 120 * sf, 140 * sf - 2.2 * z);
+        ctx.clip();
+        drawAvatar(ctx, getAvatar(), { x: px, y: py + 18 * sf, s: sf, dir: spieler.dir, frame: -1 });
+        ctx.restore();
+        return;
+      }
+      // Nach dem Auftauchen: kräftig schütteln wie ein nasser Hund
+      const schuettel = t - auftauchen < 1 ? Math.sin((t - auftauchen) * 45) * (1 - (t - auftauchen)) * 3 * sf : 0;
+      const hops = t - auftauchen < 0.4 ? Math.sin(((t - auftauchen) / 0.4) * Math.PI) * 4 * z : 0;
+      if (roller) zeichneRoller(px, py, sf, spieler.dir);
+      drawAvatar(ctx, getAvatar(), { x: px + schuettel, y: py - hops - (roller ? 7 * sf : 0), s: sf, dir: spieler.dir, frame: roller ? -1 : spieler.frame });
       // Fahrtwind-Striche bei hohem Tempo
       if (spieler.laeuft && (spieler.tempo || 0) > TEMPO + 3) {
         ctx.save();
@@ -1437,7 +1808,7 @@ export async function renderStadt(app) {
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.drawImage(robby.bild, px - w / 2, py - h - 3.5 * z + schweben, w, h);
-      if (robby.sagtBis > t) blasen.push([px, py - h - 3.5 * z + schweben, robby.sagt, Math.min(1, (robby.sagtBis - t) * 2)]);
+      if (robby.sagtBis > t && robby.sagt) blasen.push([px, py - h - 3.5 * z + schweben, robby.sagt, Math.min(1, (robby.sagtBis - t) * 2)]);
     } });
     const blasen = [];
     dinge.sort((p, q) => p.y - q.y);
@@ -1452,6 +1823,7 @@ export async function renderStadt(app) {
         quellen.push({ x: st.wx, y: st.wy - 6, r: 34, stark: 0.9 * flacker, farbe: stat === 'befreit' ? '255,197,61' : stat === 'aktuell' ? '255,120,60' : '226,60,255' });
       }
       for (const p of pakete) if (!paketDa(p) && p.x > x0 - 10 && p.x < x1 + 10 && p.y > y0 - 10 && p.y < y1 + 10) quellen.push({ x: p.x, y: p.y, r: 8, stark: 0.8, farbe: '47,230,255' });
+      for (const sc of schiffe.schiffe) quellen.push({ x: sc.x, y: sc.y, r: 26, stark: 0.8, farbe: '255,214,150' });
       for (const a of leben.autos) {
         if (a.x < x0 - 20 || a.x > x1 + 20 || a.y < y0 - 20 || a.y > y1 + 20) continue;
         const ox = -Math.sin(a.w) * 1.7 + Math.cos(a.w) * 8, oy = Math.cos(a.w) * 1.7 + Math.sin(a.w) * 8;
@@ -1484,7 +1856,7 @@ export async function renderStadt(app) {
       ctx.fillText(p.text, px, y);
     }
     ctx.restore();
-    for (const [bx, by, text, alpha] of blasen) sprechblase(bx, by, text, alpha);
+    for (const [bx, by, text, alpha, kopf] of blasen) sprechblase(bx, by, text, alpha, kopf);
 
     // Abendlicht-Vignette
     const g = ctx.createRadialGradient(breite / 2, hoehe / 2, Math.min(breite, hoehe) * 0.35, breite / 2, hoehe / 2, Math.max(breite, hoehe) * 0.75);
@@ -1622,7 +1994,7 @@ export async function renderStadt(app) {
     ctx.restore();
   }
 
-  function sprechblase(bx, by, text, alpha = 1) {
+  function sprechblase(bx, by, text, alpha = 1, kopf = null) {
     const fs = 12.5 * dpr;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -1638,8 +2010,15 @@ export async function renderStadt(app) {
       } else zeile = probe;
     }
     if (zeile) zeilen.push(zeile);
-    const b = Math.max(...zeilen.map((z2) => ctx.measureText(z2).width)) + 20 * dpr;
-    const h = zeilen.length * fs * 1.3 + 14 * dpr;
+    let kb = 0;
+    if (kopf) {
+      ctx.font = `800 ${fs * 0.85}px 'Atkinson Hyperlegible', sans-serif`;
+      kb = ctx.measureText(kopf).width;
+      ctx.font = `600 ${fs}px 'Atkinson Hyperlegible', sans-serif`;
+    }
+    const kh = kopf ? fs * 1.15 : 0;
+    const b = Math.max(kb, ...zeilen.map((z2) => ctx.measureText(z2).width)) + 20 * dpr;
+    const h = zeilen.length * fs * 1.3 + 14 * dpr + kh;
     const x = Math.max(6 * dpr, Math.min(cv.width - b - 6 * dpr, bx - b / 2));
     const y = by - h - 10 * dpr;
     ctx.fillStyle = '#ffffff';
@@ -1656,7 +2035,14 @@ export async function renderStadt(app) {
     ctx.fillStyle = '#1a1630';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    zeilen.forEach((z2, i) => ctx.fillText(z2, x + 10 * dpr, y + 7 * dpr + i * fs * 1.3));
+    if (kopf) {
+      ctx.font = `800 ${fs * 0.85}px 'Atkinson Hyperlegible', sans-serif`;
+      ctx.fillStyle = '#7c5cf0';
+      ctx.fillText(kopf, x + 10 * dpr, y + 7 * dpr);
+      ctx.font = `600 ${fs}px 'Atkinson Hyperlegible', sans-serif`;
+      ctx.fillStyle = '#1a1630';
+    }
+    zeilen.forEach((z2, i) => ctx.fillText(z2, x + 10 * dpr, y + 7 * dpr + kh + i * fs * 1.3));
     ctx.restore();
   }
 
@@ -1671,6 +2057,75 @@ export async function renderStadt(app) {
       ctx.globalAlpha = alpha * (0.5 + r3 * 0.5);
       ctx.fillStyle = farben[i % farben.length];
       ctx.fillRect(x0 + r1 * (b - g), y0 + r2 * (h - g), g, g * (r3 > 0.7 ? 0.4 : 1));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Brunnen: kleines Becken, Wasserbögen und Tropfen
+  function zeichneFontaene(px, py, z, saat) {
+    const r = 3.2 * z;
+    ctx.fillStyle = 'rgba(120,140,160,0.9)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 0.6 * z, r, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(70,150,220,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 0.5 * z, r * 0.82, r * 0.33, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Ringe auf dem Wasser
+    const ring = (t * 0.8 + saat) % 1;
+    ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - ring)})`;
+    ctx.lineWidth = Math.max(1, 0.15 * z);
+    ctx.beginPath();
+    ctx.ellipse(px, py + 0.5 * z, r * 0.8 * ring, r * 0.3 * ring, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Mittlere Fontäne
+    const sp = 6 * z * (0.9 + 0.1 * Math.sin(t * 9 + saat));
+    const gr = ctx.createLinearGradient(0, py - sp, 0, py);
+    gr.addColorStop(0, "rgba(150,210,255,0.2)");
+    gr.addColorStop(1, "rgba(63,160,240,0.85)");
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(px - 0.35 * z, py);
+    ctx.quadraticCurveTo(px, py - sp * 1.15, px + 0.35 * z, py);
+    ctx.fill();
+    // Tropfen auf Parabeln
+    for (let i = 0; i < 14; i++) {
+      const a = (t * 1.1 + i / 14) % 1;
+      const w = (i / 14) * Math.PI * 2 + saat;
+      const dx = Math.cos(w) * r * 0.7 * a;
+      const dy = Math.sin(w) * r * 0.25 * a;
+      const h = (4 * a * (1 - a)) * 6 * z;
+      ctx.fillStyle = `rgba(${i % 2 ? "63,160,240" : "150,210,255"},${0.95 - a * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(px + dx, py + dy - h - 0.4 * z, Math.max(1, 0.22 * z), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Straßenmusik: schwebende Noten und ein offener Hut für Kleingeld
+  function zeichneMusik(p, px, py, s) {
+    ctx.fillStyle = '#3a2a20';
+    ctx.beginPath();
+    ctx.ellipse(px + 16 * s, py + 2 * s, 7 * s, 2.8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffc53d';
+    ctx.beginPath();
+    ctx.arc(px + 15 * s, py + 1.4 * s, 1.4 * s, 0, Math.PI * 2);
+    ctx.arc(px + 18 * s, py + 2.2 * s, 1.2 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 4; i++) {
+      const a = (t * 0.5 + i / 4) % 1;
+      const nx = px + 8 * s + a * 26 * s + Math.sin(t * 3 + i * 2) * 4 * s;
+      const ny = py - 60 * s - a * 40 * s;
+      ctx.globalAlpha = Math.sin(a * Math.PI);
+      ctx.font = `700 ${Math.round((22 + i * 3) * s)}px sans-serif`;
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 3 * s;
+      ctx.strokeText(i % 2 ? "♫" : "♪", nx, ny);
+      ctx.fillStyle = ['#ff6b35', '#9b8cff', '#3fb0ff', '#ffc53d'][(i + p.id) % 4];
+      ctx.fillText(i % 2 ? '♫' : '♪', nx, ny);
     }
     ctx.globalAlpha = 1;
   }
@@ -1712,6 +2167,27 @@ export async function renderStadt(app) {
         ctx.restore();
       }
     } else {
+      // Goldfunken steigen auf
+      for (let i = 0; i < 9; i++) {
+        const a = (t * 0.45 + i / 9 + zufall(st.i * 9 + i) * 0.3) % 1;
+        const fx = px + (zufall(st.i * 31 + i) - 0.5) * 44 * mz + Math.sin(t * 2 + i * 1.7) * 2 * mz;
+        const fy = py - a * (hoch + 12 * mz);
+        const fr = Math.max(2.5 * dpr, (1 + zufall(i * 7 + st.i) * 0.9) * mz) * (1 - a * 0.5);
+        ctx.globalAlpha = Math.sin(a * Math.PI) * 0.9;
+        ctx.fillStyle = 'rgba(255,214,90,0.35)';
+        ctx.beginPath();
+        ctx.arc(fx, fy, fr * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = i % 3 ? '#ffd23f' : '#fffbe6';
+        ctx.beginPath();
+        ctx.moveTo(fx, fy - fr * 1.8);
+        ctx.lineTo(fx + fr * 0.6, fy);
+        ctx.lineTo(fx, fy + fr * 1.8);
+        ctx.lineTo(fx - fr * 0.6, fy);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       // Funke über befreiten Orten
       const img = sigille.funke;
       if (img?.complete) {
@@ -1799,12 +2275,19 @@ export async function renderStadt(app) {
 
   /* ------------------------------------------------------------ Schleife */
   let vorher = performance.now();
+  let schleifeFehler = 0;
   function schleife(jetzt) {
     if (!laufend) return;
-    const dt = Math.min(0.05, (jetzt - vorher) / 1000);
-    vorher = jetzt;
-    update(dt);
-    zeichne();
+    // rAF-Zeitstempel können vor dem ersten performance.now() liegen: nie rückwärts laufen
+    const dt = Math.max(0, Math.min(0.05, (jetzt - vorher) / 1000));
+    vorher = Math.max(vorher, jetzt);
+    // Ein Fehler in einem Bild darf die Stadt nicht einfrieren
+    try {
+      update(dt);
+      zeichne();
+    } catch (err) {
+      if (!schleifeFehler++) console.error('Stadt:', err);
+    }
     requestAnimationFrame(schleife);
   }
   requestAnimationFrame(schleife);

@@ -18,6 +18,7 @@ export const MEILENSTEINE = [
   { id: 'datensammler-100', icon: '🗄️', titel: 'Datenretter', text: '100 Datenpakete eingesammelt – Glitch gehen die Verstecke aus.', check: (s) => Object.keys(s.stadt?.pakete || {}).length >= 100 },
   { id: 'album-50', icon: '📒', titel: 'Ortskundig', text: '50 echte Orte im Orte-Album – Cafés, Läden, Haltestellen.', check: (s) => Object.keys(s.stadt?.orte || {}).length >= 50 },
   { id: 'album-250', icon: '🏙️', titel: 'Heilbronn-Insider', text: '250 echte Orte im Orte-Album. Du kennst die Stadt wie deine Westentasche.', check: (s) => Object.keys(s.stadt?.orte || {}).length >= 250 },
+  { id: 'baden-3', icon: '🛟', titel: 'Wasserratte', text: 'Dreimal in den Neckar gefallen. Vielleicht doch lieber das Boot (B)?', check: (s) => (s.stats.baden || 0) >= 3 },
   { id: 'wanderer-5', icon: '👟', titel: 'Fünf Kilometer', text: '5 km zu Fuß durch Heilbronn gelaufen.', check: (s) => (s.stadt?.schritte || 0) >= 5000 },
   { id: 'soundcheck-100', icon: '🎚️', titel: 'Hundert Mal sicher', text: '100 Soundcheck-Fragen richtig beantwortet.', check: (s) => (s.stats.soundcheckCorrect || 0) >= 100 },
   { id: 'hinterhalt-50', icon: '⭐', titel: 'Fünfzig Sterne', text: '50 Sterne in Hinterhalten gesammelt.', check: (s) => (s.stats.hinterhaltSterne || 0) >= 50 },

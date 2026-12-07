@@ -144,8 +144,9 @@ try {
   await page.waitForSelector('#pw-form', { timeout: 10000 });
   await page.fill('#pw-alt', sch.passwort);
   await page.fill('#pw-neu', 'neues-pw-123');
-  await page.click('#pw-form button');
-  await page.waitForTimeout(600);
+  // auf die Antwort warten: das Hashen dauert je nach Rechner deutlich länger als eine halbe Sekunde
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/password'), { timeout: 15000 }), page.click('#pw-form button')]);
+  await page.waitForTimeout(300);
   await shot('04-ich-passwort');
   const altLogin = await api('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pseudonym: sch.pseudonym, passwort: sch.passwort }) });
   pruefe(altLogin.status === 401, 'Altes Passwort gilt nicht mehr');

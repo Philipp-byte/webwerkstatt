@@ -566,8 +566,10 @@ a.pw-zeile:hover {
     height: 104px;
   }
   .hud-aktion {
-    max-width: calc(100% - 140px);
-    left: calc(50% + 50px);
+    max-width: none;
+    left: 128px;
+    right: 12px;
+    transform: none;
     font-size: 0.82rem;
     padding: 10px 14px;
     border-radius: 18px;

@@ -110,6 +110,24 @@ export const sound = {
     // Datenpaket eingesammelt: schnelles Aufwärts-Blip
     [988, 1319, 1760].forEach((f, i) => ton({ freq: f, dauer: 0.07, typ: 'square', vol: 0.035, start: i * 0.045 }));
   },
+  horn() {
+    // Schiffshorn: tief und lang
+    ton({ freq: 110, dauer: 0.9, typ: 'sawtooth', vol: 0.04, decay: false });
+    ton({ freq: 165, dauer: 0.9, typ: 'triangle', vol: 0.05, decay: false });
+  },
+  platsch() {
+    ton({ freq: 900, dauer: 0.25, typ: 'sawtooth', vol: 0.05, gleit: 120 });
+    ton({ freq: 300, dauer: 0.3, typ: 'triangle', vol: 0.06, gleit: 80, start: 0.03 });
+  },
+  blubb() {
+    [0, 0.18, 0.31, 0.5].forEach((st, i) => ton({ freq: 260 + i * 70, dauer: 0.08, typ: 'sine', vol: 0.06, gleit: 520 + i * 90, start: st }));
+  },
+  motor() {
+    ton({ freq: 70, dauer: 0.35, typ: 'sawtooth', vol: 0.03, gleit: 120 });
+  },
+  rempler() {
+    ton({ freq: 180, dauer: 0.08, typ: 'square', vol: 0.05, gleit: 110 });
+  },
   stempel() {
     ton({ freq: 300, dauer: 0.06, typ: 'triangle', vol: 0.07, gleit: 160 });
     ton({ freq: 1568, dauer: 0.09, typ: 'sine', vol: 0.04, start: 0.05 });

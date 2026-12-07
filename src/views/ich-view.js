@@ -61,6 +61,8 @@ export async function renderIch(app) {
           <div><strong>${(getStadt().belohnungen || []).length}</strong><small>Outfit-Teile</small></div>
           <div><strong>${(Math.round((getStadt().schritte || 0) / 100) / 10).toLocaleString('de-DE')} km</strong><small>durch Heilbronn</small></div>
           <div><strong>${Object.keys(getStadt().entdeckt || {}).length}</strong><small>Orte entdeckt</small></div>
+          <div><strong>${Object.keys(getStadt().pakete || {}).length}</strong><small>Datenpakete</small></div>
+          <div><strong>${Object.keys(getStadt().orte || {}).length}</strong><small>im Orte-Album</small></div>
           <div><strong>${sterne}</strong><small>Sterne</small></div>
           <div><strong>${s.stats.hinterhaltSterne || 0}</strong><small>Hinterhalt-Sterne</small></div>
         </div>
@@ -72,7 +74,7 @@ export async function renderIch(app) {
         <div class="stat-kachel"><strong>${genauigkeit} %</strong><small>Treffsicherheit</small></div>
         <div class="stat-kachel"><strong>${s.stats.soundcheckCorrect}</strong><small>Soundcheck-Fragen richtig</small></div>
         <div class="stat-kachel"><strong>${s.hinterhalte.runden || 0}</strong><small>Hinterhalte gespielt</small></div>
-        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Bug ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
+        <div class="stat-kachel"><strong${(naechsterOrt?.name || '').length > 12 ? ' style="font-size:1.05rem"' : ''}>${naechsterOrt ? escapeHtml(naechsterOrt.name) : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Bug ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
       </div>
 
       <div class="sektion">
