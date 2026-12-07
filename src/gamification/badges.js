@@ -7,11 +7,11 @@ const FUNKENLAND = ['16-javascript-start', '17-javascript-dom'];
 const befreit = (s, ids) => ids.every((id) => s.boss[id]?.passed);
 
 export const MEILENSTEINE = [
-  { id: 'quelle', icon: '🌊', titel: 'Angekommen', text: 'Hauptbahnhof befreit – du weißt, wie das Netz fließt.', check: (s) => befreit(s, ['01-wie-das-web-funktioniert']) },
+  { id: 'quelle', icon: '🌊', titel: 'Angekommen', text: 'Hauptbahnhof befreit – du weißt, wie das Web funktioniert.', check: (s) => befreit(s, ['01-wie-das-web-funktioniert']) },
   { id: 'runenmark', icon: '🟧', titel: 'Neckar & Markt sind frei', text: 'Alle acht Stationen vom Neckarbogen bis zum Rathaus befreit – HTML sitzt.', check: (s) => befreit(s, RUNENMARK) },
   { id: 'kaskadia', icon: '🟦', titel: 'Die Altstadt leuchtet', text: 'Alle sechs Stationen von der Kilianskirche bis zur Harmonie befreit – CSS sitzt.', check: (s) => befreit(s, KASKADIA) },
   { id: 'funkenland', icon: '🟨', titel: 'Strom an der Allee', text: 'Stadtbahn und Theater befreit – JavaScript bewegt die Seite.', check: (s) => befreit(s, FUNKENLAND) },
-  { id: 'funkenfest', icon: '🎆', titel: 'Funkenfest', text: 'Seidra an der Schule besiegt – das Netz hält, die Website geht live.', check: (s) => befreit(s, ['18-showtime']) },
+  { id: 'funkenfest', icon: '🎆', titel: 'Funkenfest', text: 'Glitch an der Schule besiegt – die Störung ist vorbei, die Website geht live.', check: (s) => befreit(s, ['18-showtime']) },
   { id: 'entdecker-10', icon: '🔍', titel: 'Entdecker', text: '10 Orte in Heilbronn entdeckt – Brunnen, Kunstwerke, Bühnen.', check: (s) => Object.keys(s.stadt?.entdeckt || {}).length >= 10 },
   { id: 'stadtkenner-30', icon: '🧭', titel: 'Stadtprofi', text: '30 Orte in Heilbronn entdeckt. Dir zeigt keiner mehr den Weg.', check: (s) => Object.keys(s.stadt?.entdeckt || {}).length >= 30 },
   { id: 'wanderer-5', icon: '👟', titel: 'Fünf Kilometer', text: '5 km zu Fuß durch Heilbronn gelaufen.', check: (s) => (s.stadt?.schritte || 0) >= 5000 },

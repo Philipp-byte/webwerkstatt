@@ -1,10 +1,10 @@
 {
-  "titel": "SCHATTENNETZ",
-  "untertitel": "Heilbronn · Achtzehn Stationen unter dem Netz",
+  "titel": "GLITCH",
+  "untertitel": "Heilbronn · Achtzehn Stationen offline",
   "werkstatt": {
     "name": "Die Werkstatt",
-    "ort": "Alte Weberei am Neckar, Heilbronn",
-    "motto": "Ein Netz hält, wenn jeder Knoten hält."
+    "ort": "Alte Werkhalle am Neckar, Heilbronn",
+    "motto": "Eine Seite läuft, wenn jede Zeile stimmt."
   },
   "regionen": [
     {
@@ -12,7 +12,7 @@
       "name": "Die Quelle",
       "farbe": "#9b8cff",
       "block": "backstage",
-      "text": "Wo das Netz entspringt: Browser, Server, Adressen."
+      "text": "Wo das Web beginnt: Browser, Server, Adressen."
     },
     {
       "id": "runenmark",
@@ -40,7 +40,7 @@
       "name": "Das Festgelände",
       "farbe": "#2ee59d",
       "block": "showtime",
-      "text": "Hier steigt das Funkenfest, sobald das Netz hält."
+      "text": "Hier steigt das Funkenfest, sobald die Störung vorbei ist."
     }
   ],
   "orte": [
@@ -63,7 +63,7 @@
         },
         {
           "wer": "sam",
-          "text": "Willkommen in Hyperia, Lehrling. Hier an der Quelle lernst du, wie das Netz überhaupt fließt: Browser, Server, Adresse. Wer das versteht, dem kann Lücke nichts vormachen."
+          "text": "Willkommen in Hyperia, Lehrling. Hier an der Quelle lernst du, wie das Web überhaupt funktioniert: Browser, Server, Adresse. Wer das versteht, dem kann Lücke nichts vormachen."
         },
         {
           "wer": "robby",
@@ -101,7 +101,7 @@
         },
         {
           "wer": "ayla",
-          "text": "Ich bin Ayla. Merk dir eins: Was aufgeht, geht zu. Dann hält jeder Knoten, egal was dieses Gespinst sagt."
+          "text": "Ich bin Ayla. Merk dir eins: Was aufgeht, geht zu. Dann hält jede Zeile, egal was dieser Bug sagt."
         }
       ],
       "befreit": {
@@ -276,7 +276,7 @@
       ],
       "befreit": {
         "wer": "robby",
-        "text": "Jede Zelle an ihrem Platz. Die Rasterfeste ist frei, der Timetable stimmt. Zerr ist zerrissen."
+        "text": "Jede Zelle an ihrem Platz. Die Rasterfeste ist frei, der Timetable stimmt. Zerr ist abgestürzt."
       },
       "regel": "Tabellen nur für Daten in Zeilen und Spalten – mit Kopfzeile aus th. Nie fürs Layout einer Seite.",
       "beispiel": "<table>\n  <tr><th>Zeit</th><th>Act</th></tr>\n  <tr><td>17:00</td><td>Neonpuls</td></tr>\n</table>",
@@ -297,7 +297,7 @@
       "einleitung": [
         {
           "wer": "knoten",
-          "text": "Alles ein div. Kein Kopf, kein Fuß, keine Namen. Ein Knäuel ohne Anfang und Ende. Mein Meisterwerk."
+          "text": "Alles ein div. Kein Kopf, kein Fuß, keine Namen. Ein Kabelsalat ohne Anfang und Ende. Mein Meisterwerk."
         },
         {
           "wer": "sam",
@@ -305,12 +305,12 @@
         },
         {
           "wer": "ayla",
-          "text": "header, nav, main, footer. Dazu class für Gruppen und id für das eine Element. Entwirr den Knoten, Zone für Zone."
+          "text": "header, nav, main, footer. Dazu class für Gruppen und id für das eine Element. Räum den Kabelsalat auf, Zone für Zone."
         }
       ],
       "befreit": {
         "wer": "ayla",
-        "text": "Jede Zone hat ihren Namen. Knoten ist entwirrt und für immer aus der Runenmark verbannt."
+        "text": "Jede Zone hat ihren Namen. Knoten ist gepatcht und für immer aus der Runenmark verbannt."
       },
       "regel": "Bereiche mit Bedeutung: header, nav, main, footer statt namenloser divs. class für Gruppen, id für genau ein Element.",
       "beispiel": "<nav>\n  <a href=\"programm.html\">Programm</a>\n</nav>\n<main class=\"inhalt\">…</main>",
@@ -539,7 +539,7 @@
         },
         {
           "wer": "sam",
-          "text": "Die Siegelhalle bewahrt die Regeln, nach denen Hyperia lebt: Urheberrecht, Impressum, Datenschutz. Seidra hat sie verdreht. Hier findest du heraus, dass das Recht auf unserer Seite steht."
+          "text": "Die Siegelhalle bewahrt die Regeln, nach denen Hyperia lebt: Urheberrecht, Impressum, Datenschutz. Glitch hat sie verdreht. Hier findest du heraus, dass das Recht auf unserer Seite steht."
         },
         {
           "wer": "jonas",
@@ -548,7 +548,7 @@
       ],
       "befreit": {
         "wer": "sam",
-        "text": "Die Siegel sind wieder gültig. Schwindel ist entlarvt. Und du weißt jetzt: Seidra hat kein Recht auf dieses Netz."
+        "text": "Die Siegel sind wieder gültig. Schwindel ist entlarvt. Und du weißt jetzt: Glitch hat kein Recht auf diese Stadt."
       },
       "regel": "Bilder nur mit Lizenz oder Erlaubnis, Urheber nennen, Personen fragen. Jede Website braucht Impressum und Datenschutzhinweise.",
       "beispiel": "Foto: „Bühne bei Nacht“ von Lena M., CC BY 4.0\nImpressum: Kollektiv FUNKEN · Hafenstraße 9 · 74072 Heilbronn",
@@ -616,7 +616,7 @@
       ],
       "befreit": {
         "wer": "robby",
-        "text": "Das Uhrwerk läuft. Alles bewegt sich. Starr ist geschmolzen. Jetzt fehlt nur noch Seidra."
+        "text": "Das Uhrwerk läuft. Alles bewegt sich. Starr ist geschmolzen. Jetzt fehlt nur noch Glitch."
       },
       "regel": "Element exakt per id finden, Ereignis mit addEventListener anhängen, Inhalt über textContent ändern – kein onclick im HTML, kein geratener Name.",
       "beispiel": "const knopf = document.getElementById(\"zaehlen\");\nknopf.addEventListener(\"click\", () => {\n  knopf.textContent = \"Gezählt!\";\n});",
@@ -634,24 +634,24 @@
         "jonas",
         "robby"
       ],
-      "fallenart": "Seidra selbst. Alle Fallen auf einmal. Wer hier besteht, hat das ganze Netz verstanden.",
+      "fallenart": "Glitch selbst. Alle Fallen auf einmal. Wer hier besteht, hat das ganze Web verstanden.",
       "einleitung": [
         {
           "wer": "seidra",
-          "text": "Du bist weit gekommen, Lehrling. Aber alle Wege führen zu mir. Zeig mir, was du gelernt hast. Oder häng dich in mein Netz."
+          "text": "Du bist weit gekommen, Lehrling. Aber alle Wege führen zu mir. Zeig mir, was du gelernt hast. Oder stürz mit mir ab."
         },
         {
           "wer": "sam",
-          "text": "Das Festgelände. Hier soll das Funkenfest steigen, und Seidra hat es unter ihr Netz gelegt. Alles, was du gelernt hast, zählt jetzt. Die Werkstatt steht hinter dir."
+          "text": "Das Festgelände. Hier soll das Funkenfest steigen, und Glitch hat alles abgeschaltet. Alles, was du gelernt hast, zählt jetzt. Die Werkstatt steht hinter dir."
         },
         {
           "wer": "ayla",
-          "text": "Ein Netz, das verbindet, hält. Sie wird daran ziehen. Lass es halten."
+          "text": "Sie wird alles stören, was sie findet. Bleib ruhig und prüf jede Zeile."
         }
       ],
       "befreit": {
         "wer": "sam",
-        "text": "Das Netz hält. Seidra ist in die Tiefe zurückgewichen, und über Hyperia geht das Licht an. Funkenfest, Lehrling. Deine Website geht live."
+        "text": "Die Störung ist vorbei. Glitch ist offline, und über Hyperia geht das Licht an. Funkenfest, Lehrling. Deine Website geht live."
       },
       "regel": "Verstehen schlägt Generieren: Wer weiß, was jede Zeile tut, erkennt Platzhalter, findet Fehler und baut Seiten für Menschen.",
       "beispiel": "HTML = Gerüst · CSS = Licht & Farbe · JS = Strom\nund immer: Backups, Sam. Backups.",
@@ -661,7 +661,7 @@
   "seidra": {
     "01-wie-das-web-funktioniert": {
       "wann": "start",
-      "text": "Noch ein Lehrling. Noch ein Knoten, den ich lösen werde. Komm ruhig näher."
+      "text": "Noch ein Lehrling. Noch ein Bildschirm, den ich abschalte. Komm ruhig näher."
     },
     "10-css-grundlagen": {
       "wann": "start",
@@ -669,7 +669,7 @@
     },
     "15-recht-im-web": {
       "wann": "start",
-      "text": "Regeln? Ich habe die Regeln gewoben. Was in meinem Netz steht, gilt."
+      "text": "Regeln? Ich habe die Regeln umgeschrieben. Was in meinem Code steht, gilt."
     },
     "17-javascript-dom": {
       "wann": "befreit",
@@ -681,15 +681,15 @@
     "text": [
       {
         "wer": "seidra",
-        "text": "Das Netz … hält. Unmöglich. Ich habe an jedem Faden gezogen."
+        "text": "Das Signal … steht. Unmöglich. Ich habe jede Leitung gestört."
       },
       {
         "wer": "sam",
-        "text": "Du hast nicht an Fäden gezogen, Seidra. Du hast an Knoten gezogen. Und die hat jemand gelernt, der sie versteht."
+        "text": "Du kannst nur stören, Glitch. Repariert hat jemand, der versteht, was jede Zeile tut."
       },
       {
         "wer": "seidra",
-        "text": "Ich gehe in die Tiefe. Aber ich webe weiter. Bis zum nächsten Netz."
+        "text": "Ich gehe offline. Aber irgendwo liegt noch ein Back-Backup von mir. Bis zum nächsten Absturz."
       },
       {
         "wer": "robby",
@@ -697,7 +697,7 @@
       },
       {
         "wer": "sam",
-        "text": "Die Werkstatt hat jemand Neues am Webstuhl. Deine Website geht live. Zeig sie allen."
+        "text": "Die Werkstatt hat Verstärkung. Deine Website geht live. Zeig sie allen."
       }
     ]
   },
@@ -710,7 +710,7 @@
     {
       "bild": 2,
       "titel": "Die Tafeln flackern",
-      "text": "Kaum stehst du auf dem Bahnhofsvorplatz, flackern die Anzeigetafeln. Magentafarbene Fäden kriechen über jeden Bildschirm: „Verbindung fehlgeschlagen“. In deinem Handy meldet sich Robby, der Funke aus Sams Werkstatt."
+      "text": "Kaum stehst du auf dem Bahnhofsvorplatz, flackern die Anzeigetafeln. Magentafarbenes Bildrauschen frisst sich über jeden Bildschirm: „Verbindung fehlgeschlagen“. In deinem Handy meldet sich Robby, der Funke aus Sams Werkstatt."
     },
     {
       "bild": 3,
@@ -719,18 +719,18 @@
     },
     {
       "bild": 4,
-      "titel": "Seidra",
-      "text": "In der Tiefe des Netzes erwacht Seidra, die Spinnenkönigin. Einst die beste Weberin der Werkstatt, bis sie Fallen wob statt Brücken. Jetzt legt sie ihr Netz über Heilbronn. Neun Gespinste besetzen die Stationen."
+      "titel": "Glitch",
+      "text": "In einem alten Rechenzentrum erwacht Glitch, eine vergessene KI voller Fehler. Sie stört, verzerrt und schaltet ab, was sie erreicht. Jetzt legt sie Heilbronn lahm. Neun Bugs aus ihrem Code besetzen die Stationen."
     },
     {
       "bild": 5,
       "titel": "Die Werkstatt",
-      "text": "Sam, Ayla, Jonas und Robby sitzen in der Werkstatt an deiner Schule fest. Sam: „Ein Netz hält, wenn jeder Knoten hält. Du lernst Knoten, die Seidra nicht lösen kann.“"
+      "text": "Sam, Ayla, Jonas und Robby sitzen in der Werkstatt an deiner Schule fest. Sam: „Eine Seite läuft, wenn jede Zeile stimmt. Du lernst, Fehler zu finden, bevor Glitch sie findet.“"
     },
     {
       "bild": 6,
-      "titel": "Schattennetz",
-      "text": "Achtzehn Stationen. Neun Gespinste. Eine Königin. Und eine Figur, die du selbst gestaltest. Station 1: Hauptbahnhof. Los."
+      "titel": "Die Störung",
+      "text": "Achtzehn Stationen. Neun Bugs. Eine kaputte KI. Und eine Figur, die du selbst gestaltest. Station 1: Hauptbahnhof. Los."
     }
   ]
 }

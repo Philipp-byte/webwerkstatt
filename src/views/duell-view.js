@@ -20,7 +20,7 @@ export async function renderDuell(app, chapterId) {
   const stimme = await stimmeFuer(chapterId);
   const idx = alle.findIndex((k) => k.id === chapterId);
   const gespinstId = ort?.gespinst || 'knoten';
-  const gespinst = figur(gespinstId) || { name: 'das Gespinst', farbe: '#e23cff' };
+  const gespinst = figur(gespinstId) || { name: 'der Bug', farbe: '#e23cff' };
   const istSeidra = gespinstId === 'seidra';
 
   if (!boss) {
@@ -53,7 +53,7 @@ export async function renderDuell(app, chapterId) {
         <span class="duell-team">${figurBild('sam', { groesse: 44, titel: 'Sam' })}Du · Werkstatt</span>
         <span class="duell-stand" id="stand">0 : 0</span>
         <span class="duell-team gegner" id="gegner-team">${escapeHtml(gespinst.name)}${sigilSvg(gespinstId, { groesse: 44, titel: gespinst.name, klasse: 'duell-sigil' })}</span>
-        <span class="duell-info">${escapeHtml(boss.title.replace(/^(Abnahme|Prüfung): /, 'Sam prüft: '))} · ab ${Math.round(boss.bestanden * 100)} % reißt das Gespinst</span>
+        <span class="duell-info">${escapeHtml(boss.title.replace(/^(Abnahme|Prüfung): /, 'Sam prüft: '))} · ab ${Math.round(boss.bestanden * 100)} % stürzt der Bug ab</span>
       </div>
       <div id="buehne"></div>
     </div>`;
@@ -82,14 +82,14 @@ export async function renderDuell(app, chapterId) {
         ${sigilSvg(gespinstId, { groesse: 150, klasse: 'sigil-gross', titel: gespinst.name })}
         <div>
           ${vorstellung ? blaseHtml(gespinstId, vorstellung, { art: 'spott' }) : ''}
-          ${blaseHtml(gespinstId, istSeidra ? 'Dein Netz gegen meins. Ein Fehler, und ich ziehe.' : drohung, { art: 'spott' })}
+          ${blaseHtml(gespinstId, istSeidra ? 'Dein Code gegen meinen. Ein Fehler, und ich schalte ab.' : drohung, { art: 'spott' })}
           ${blaseHtml('sam', boss.intro.replace(/[*_`]/g, ''), { art: 'rede' })}
         </div>
       </div>
       <div class="hinweis-box" style="margin-top:1rem">
-        <strong>So läuft das Duell:</strong> ${aufgaben.length} Aufgaben, gemischt aus dieser und früheren Stationen. Jede richtige Antwort ist ein Punkt für dich, jede falsche ein Punkt für ${escapeHtml(gespinst.name)}, und du hast <strong>einen Versuch</strong> pro Antwort. Bei Code-Aufgaben (3 Punkte) darfst du so oft prüfen, wie du willst, aber es gibt keine Tipps. Ab <strong>${Math.round(boss.bestanden * 100)} %</strong> reißt das Gespinst: ${XP.abnahme} XP beim ersten Sieg, +${XP.abnahmePerfekt} bei 100 %. Kein Nachlesen im Duell, dafür davor: <a href="#/spickzettel">Spickzettel</a>.
+        <strong>So läuft das Duell:</strong> ${aufgaben.length} Aufgaben, gemischt aus dieser und früheren Stationen. Jede richtige Antwort ist ein Punkt für dich, jede falsche ein Punkt für ${escapeHtml(gespinst.name)}, und du hast <strong>einen Versuch</strong> pro Antwort. Bei Code-Aufgaben (3 Punkte) darfst du so oft prüfen, wie du willst, aber es gibt keine Tipps. Ab <strong>${Math.round(boss.bestanden * 100)} %</strong> stürzt der Bug ab: ${XP.abnahme} XP beim ersten Sieg, +${XP.abnahmePerfekt} bei 100 %. Kein Nachlesen im Duell, dafür davor: <a href="#/spickzettel">Spickzettel</a>.
       </div>
-      <div class="schritt-buttons"><button class="btn btn-primaer btn-gross" type="button" id="start">Gespinst zerreißen →</button><a class="btn btn-geist" href="#/ort/${chapterId}">Erst nochmal nachlesen</a></div>
+      <div class="schritt-buttons"><button class="btn btn-primaer btn-gross" type="button" id="start">Bug beheben →</button><a class="btn btn-geist" href="#/ort/${chapterId}">Erst nochmal nachlesen</a></div>
     </section>`;
     buehne.querySelector('#start').addEventListener('click', () => {
       sound.klick();
@@ -193,7 +193,7 @@ export async function renderDuell(app, chapterId) {
     const spott = !passed ? stimme.fehler(4) : null;
     const samSagt = passed
       ? ort?.befreit?.text || `Passt. ${gespinst.name} ist weg. Weiter zur nächsten Station.`
-      : `Fast. Ab ${Math.round(boss.bestanden * 100)} % reißt das Gespinst. Schau dir die roten Punkte an, lies kurz nach und versuch es nochmal.`;
+      : `Fast. Ab ${Math.round(boss.bestanden * 100)} % stürzt der Bug ab. Schau dir die roten Punkte an, lies kurz nach und versuch es nochmal.`;
     const finale = passed && istSeidra ? welt.finale : null;
 
     buehne.innerHTML = `<section class="schritt abschluss auftritt duell-ende">
@@ -202,7 +202,7 @@ export async function renderDuell(app, chapterId) {
         <span class="duell-stand" style="font-size:2.4rem">${punkte} : ${gegnerPunkte}</span>
         <span class="${passed ? 'gespinst-zerrissen' : ''}">${sigilSvg(gespinstId, { groesse: 84, titel: gespinst.name })}</span>
       </div>
-      <h2>${passed ? (istSeidra ? 'Das Netz hält. Seidra weicht.' : `${escapeHtml(ort?.name || 'Die Station')} ist befreit!`) : 'Noch nicht befreit'}</h2>
+      <h2>${passed ? (istSeidra ? 'Störung behoben. Glitch geht offline.' : `${escapeHtml(ort?.name || 'Die Station')} ist befreit!`) : 'Noch nicht befreit'}</h2>
       <div class="abschluss-xp">${prozent} %</div>
       ${rueckzug ? blaseHtml(rueckzug.id, rueckzug.text, { art: 'spott' }) : ''}
       ${spott ? blaseHtml(spott.id, spott.text, { art: 'spott' }) : ''}

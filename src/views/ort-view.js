@@ -25,7 +25,7 @@ export async function renderOrt(app, chapterId) {
     const vorher = alle[index - 1];
     const vorherOrt = welt.orte.find((o) => o.chapter === vorher?.id);
     app.innerHTML = `<div class="lektion-seite"><a class="zurueck" href="#/">← Heilbronn</a>
-      <div class="karte gesperrt-karte">${sigilSvg(ort.gespinst, { groesse: 72 })}<h2>🕸 ${escapeHtml(ort.name)} liegt unter dem Netz</h2>
+      <div class="karte gesperrt-karte">${sigilSvg(ort.gespinst, { groesse: 72 })}<h2>⚡ ${escapeHtml(ort.name)} ist offline</h2>
       <p>Erst wenn ${escapeHtml(vorherOrt?.name || 'die Station davor')} befreit ist, öffnet sich der Weg hierher.</p>
       ${vorher ? `<a class="btn btn-sekundaer" href="#/ort/${vorher.id}">Zu ${escapeHtml(vorherOrt?.name || vorher.title)}</a>` : ''}</div></div>`;
     return;
@@ -45,7 +45,7 @@ export async function renderOrt(app, chapterId) {
     if (e.art === 'lektion') status = e.erledigt ? (e.versuche > 1 ? `${e.versuche}× gespielt` : 'geschafft') : e.frei ? '' : 'erst die Lektion davor';
     if (e.art === 'hinterhalt') status = e.erledigt ? `gespielt · ${e.sterne} von 3 Sternen · jederzeit wiederholbar` : e.frei ? e.untertitel : 'wird frei nach der Lektion davor';
     if (e.art === 'sturm') status = e.erledigt ? `gespielt · ${e.sterne} von 3 Sternen` : e.frei ? e.untertitel : 'wird frei, wenn alle Lektionen geschafft sind';
-    if (e.art === 'duell') status = e.bestanden ? `Gewonnen mit ${Math.round(e.best * 100)} % · jederzeit wiederholbar` : e.frei ? `Sam prüft · ab 80 % reißt das Gespinst` : 'wird frei, wenn alle Lektionen geschafft sind';
+    if (e.art === 'duell') status = e.bestanden ? `Gewonnen mit ${Math.round(e.best * 100)} % · jederzeit wiederholbar` : e.frei ? `Sam prüft · ab 80 % stürzt der Bug ab` : 'wird frei, wenn alle Lektionen geschafft sind';
     const art = e.art === 'lektion' ? e.untertitel : e.art === 'hinterhalt' ? 'Hinterhalt' : e.art === 'sturm' ? 'Warm-up' : 'Duell';
     return `<a class="${klasse}" href="${href}" ${e.frei ? '' : 'aria-disabled="true"'}>
       <span class="weg-nr">${nr}</span>
@@ -56,7 +56,7 @@ export async function renderOrt(app, chapterId) {
 
   const einleitungHtml = `<div class="karte einleitung ${gesehen ? 'zu' : ''}" id="einleitung">
       <div class="einleitung-kopf">
-        <div><span class="chip chip-gespinst">Gespinst ${escapeHtml(ort.gespinstName)}</span><h2>${escapeHtml(ort.fallenart)}</h2></div>
+        <div><span class="chip chip-gespinst">Bug ${escapeHtml(ort.gespinstName)}</span><h2>${escapeHtml(ort.fallenart)}</h2></div>
         <button class="btn btn-geist btn-klein" type="button" id="einleitung-toggle">${gesehen ? 'Einleitung lesen' : 'Zuklappen'}</button>
       </div>
       <div class="einleitung-dialog">

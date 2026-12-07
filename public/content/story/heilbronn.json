@@ -1,29 +1,29 @@
 {
-  "_hinweis": "SCHATTENNETZ in Heilbronn: der Weg vom Hauptbahnhof zur Johann-Jakob-Widmann-Schule. Jede Station gehört zu einem Kapitel (gleiche Reihenfolge wie das Curriculum) und überschreibt Name, Einleitung und Befreiungs-Satz des Ortes aus welt.json; Gespinst, Regel und Beispiel kommen weiter aus welt.json. pos = [x, y] in Karteneinheiten (0,5 m, Ursprung Nordwestecke von public/heilbronn/karte.json). Fakten bitte vor dem Unterricht gegenlesen.",
-  "titel": "SCHATTENNETZ · Heilbronn",
+  "_hinweis": "GLITCH in Heilbronn: der Weg vom Hauptbahnhof zur Johann-Jakob-Widmann-Schule. Jede Station gehört zu einem Kapitel (gleiche Reihenfolge wie das Curriculum) und überschreibt Name, Einleitung und Befreiungs-Satz des Ortes aus welt.json; Bug (Feld gespinst), Regel und Beispiel kommen weiter aus welt.json. IDs bleiben aus technischen Gründen alt: Die ID seidra (z. B. in wer) meint die Figur „Glitch“, gespinst meint die Bugs. pos = [x, y] in Karteneinheiten (0,5 m, Ursprung Nordwestecke von public/heilbronn/karte.json). Fakten bitte vor dem Unterricht gegenlesen.",
+  "titel": "GLITCH · Heilbronn",
   "ziel": "Johann-Jakob-Widmann-Schule",
   "start": [1486, 3540],
   "regionen": {
-    "quelle": { "name": "Ankunft", "text": "Der Hauptbahnhof: Hier kommst du an, hier beginnt das Netz." },
+    "quelle": { "name": "Ankunft", "text": "Der Hauptbahnhof: Hier kommst du an, hier beginnt die Störung." },
     "runenmark": { "name": "Neckar & Markt", "text": "Vom Neckarbogen über die Brücken bis zum Marktplatz: das Gerüst der Stadt – HTML." },
     "kaskadia": { "name": "Altstadt", "text": "Kirchen, Türme, Museen: Licht, Farbe und Form – CSS." },
     "funkenland": { "name": "An der Allee", "text": "Stadtbahn und Theater: Hier fließt der Strom – JavaScript." },
-    "festgelaende": { "name": "Die Schule", "text": "Die Johann-Jakob-Widmann-Schule. Sams Werkstatt. Seidras letzter Faden." }
+    "festgelaende": { "name": "Die Schule", "text": "Die Johann-Jakob-Widmann-Schule. Sams Werkstatt. Glitchs letztes Signal." }
   },
   "prolog": [
     { "wer": "erzaehler", "text": "Montag, 7:42 Uhr. Heilbronn Hauptbahnhof. Dein erster Tag an der Johann-Jakob-Widmann-Schule." },
-    { "wer": "erzaehler", "text": "Kaum stehst du auf dem Bahnhofsvorplatz, flackern die Anzeigetafeln. Magentafarbene Fäden kriechen über jeden Bildschirm." },
+    { "wer": "erzaehler", "text": "Kaum stehst du auf dem Bahnhofsvorplatz, flackern die Anzeigetafeln. Magentafarbenes Bildrauschen frisst sich über jeden Bildschirm." },
     { "wer": "robby", "text": "Psst! Hier unten, in deinem Handy! Ich bin Robby, der Funke aus Sams Werkstatt." },
-    { "wer": "robby", "text": "Seidra hat ihr Schattennetz über die Stadt gelegt. Achtzehn Orte zwischen hier und deiner Schule sind besetzt – jeder von einem Gespinst." },
-    { "wer": "sam", "text": "Hier ist Sam. Wir sitzen in der Werkstatt an deiner Schule fest. Komm zu uns – und befreie unterwegs jeden Ort. Was du lernst, zerreißt das Netz." },
+    { "wer": "robby", "text": "Das ist Glitch, eine entlaufene KI. Sie stört die ganze Stadt. Achtzehn Orte zwischen hier und deiner Schule sind offline – an jedem sitzt ein Bug." },
+    { "wer": "sam", "text": "Hier ist Sam. Wir sitzen in der Werkstatt an deiner Schule fest. Komm zu uns – und bring unterwegs jeden Ort wieder online. Was du lernst, repariert die Stadt." },
     { "wer": "robby", "text": "Folge der goldenen Spur. Wo es glüht, wartet eine Station. Die erste ist gleich hier am Bahnhof. Los!" }
   ],
   "finale": [
-    { "wer": "seidra", "text": "Das Netz … hält. Achtzehn Orte, und an jedem hast du einen Knoten gelernt, den ich nicht lösen kann." },
-    { "wer": "sam", "text": "Du hast nicht an Fäden gezogen, Seidra. Du hast gegen jemanden gespielt, der versteht, was er baut." },
-    { "wer": "seidra", "text": "Ich gehe zurück in die Tiefe. Aber ich webe weiter. Bis zum nächsten Netz." },
+    { "wer": "seidra", "text": "Das Signal … steht. Achtzehn Orte, und an jedem hast du einen Fehler behoben, den ich nicht wieder kaputt kriege." },
+    { "wer": "sam", "text": "Du kannst nur stören, Glitch. Hier baut jemand, der versteht, was jede Zeile tut." },
+    { "wer": "seidra", "text": "Ich gehe offline. Aber irgendwo liegt noch ein Back-Backup von mir. Bis zum nächsten Absturz." },
     { "wer": "robby", "text": "Alle Bildschirme an! Vom Hauptbahnhof bis zur Schule – Heilbronn leuchtet!" },
-    { "wer": "sam", "text": "Die Werkstatt hat einen neuen Weber. Deine Website ist online. Zeig sie allen." }
+    { "wer": "sam", "text": "Die Werkstatt hat Verstärkung. Deine Website ist online. Zeig sie allen." }
   ],
   "stationen": [
     {
@@ -34,14 +34,14 @@
         { "wer": "robby", "text": "Lücke hat die Leitung zwischen Browser und Server gekappt. Wer versteht, wie eine Seite vom Server zu dir kommt, kann sie flicken." },
         { "wer": "sam", "text": "Erste Lektion, Lehrling: Browser fragt, Server antwortet. Adresse, Anfrage, Antwort. Fang an." }
       ],
-      "befreit": { "wer": "sam", "text": "Die Tafeln laufen wieder. Anfrage raus, Antwort rein – genau so fließt das Netz. Weiter zum Neckarbogen!" },
+      "befreit": { "wer": "sam", "text": "Die Tafeln laufen wieder. Anfrage raus, Antwort rein – genau so funktioniert das Web. Weiter zum Neckarbogen!" },
       "belohnung": "schaffnermuetze"
     },
     {
       "nr": 2, "chapter": "02-html-erste-schritte", "id": "neckarbogen", "name": "Neckarbogen", "art": "Stadtquartier", "pos": [1442, 2440], "wahrzeichen": [1442, 2400],
       "fakt": "Der Neckarbogen ist ein junges Stadtquartier am Neckar. Er entstand zur Bundesgartenschau 2019 auf einer früheren Industrie- und Bahnfläche – mit Wohnhäusern, Gärten und Seen.",
       "ankunft": [
-        { "wer": "knoten", "text": "Neue Häuser? Ich verknote ihre Bauteile. Ein Tag offen, einer falsch geschachtelt – und das ganze Quartier wackelt." },
+        { "wer": "knoten", "text": "Neue Häuser? Ich mache Kabelsalat aus ihren Bauteilen. Ein Tag offen, einer falsch geschachtelt – und das ganze Quartier wackelt." },
         { "wer": "jonas", "text": "Ich bin Jonas, der Brückenbauer. Jedes Haus hier steht auf einem sauberen Fundament. Bei Webseiten heißt das Fundament HTML." },
         { "wer": "jonas", "text": "Öffnen, schließen, richtig verschachteln. Dann kriegt Knoten nichts mehr zu fassen." }
       ],
@@ -53,7 +53,7 @@
       "fakt": "Auf dem Bildungscampus lernen und forschen Tausende Studierende – unter anderem an der Hochschule Heilbronn, der DHBW und der Technischen Universität München.",
       "ankunft": [
         { "wer": "krakel", "text": "Überschriften, Absätze, alles ein Brei! Ich kritzle über jede Seite, bis keiner mehr weiß, was wichtig ist." },
-        { "wer": "ayla", "text": "Ich bin Ayla, die Lichtweberin. An einer Hochschule wird viel gelesen. Text braucht Ordnung: eine Hauptüberschrift, Unterüberschriften, Absätze." }
+        { "wer": "ayla", "text": "Ich bin Ayla, die Lichttechnikerin. An einer Hochschule wird viel gelesen. Text braucht Ordnung: eine Hauptüberschrift, Unterüberschriften, Absätze." }
       ],
       "befreit": { "wer": "ayla", "text": "Lesbar. Gegliedert. Krakel hat keine Chance mehr. Weiter zum Hagenbucher." },
       "belohnung": "campushoodie"
@@ -202,10 +202,10 @@
       "nr": 18, "chapter": "18-showtime", "id": "jjws", "name": "Johann-Jakob-Widmann-Schule", "art": "Deine Schule", "pos": [3470, 2140], "wahrzeichen": [3486, 2080],
       "fakt": "Die Johann-Jakob-Widmann-Schule in der Sichererstraße ist deine Schule. Hier hat Sam die Werkstatt eingerichtet – und hier geht heute die FUNKEN-Website live.",
       "ankunft": [
-        { "wer": "seidra", "text": "Du bist also der Lehrling, der meine Knoten löst. Hier, mitten in deiner eigenen Schule, ziehe ich am letzten Faden." },
-        { "wer": "sam", "text": "Da bist du ja! Zeig ihr, was du gelernt hast: Bau deine eigene Seite – Gerüst, Licht und Strom. Dann hält das Netz." }
+        { "wer": "seidra", "text": "Du bist also der Lehrling, der meine Bugs repariert. Hier, mitten in deiner eigenen Schule, schalte ich das letzte Licht aus." },
+        { "wer": "sam", "text": "Da bist du ja! Zeig ihr, was du gelernt hast: Bau deine eigene Seite – Gerüst, Licht und Strom. Dann ist die Störung vorbei." }
       ],
-      "befreit": { "wer": "sam", "text": "Das Netz hält. Heilbronn leuchtet wieder – und deine Website ist online. Willkommen in der Werkstatt." },
+      "befreit": { "wer": "sam", "text": "Die Störung ist vorbei. Heilbronn leuchtet wieder – und deine Website ist online. Willkommen in der Werkstatt." },
       "belohnung": "funkenkrone"
     }
   ]

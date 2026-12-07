@@ -1,7 +1,7 @@
 // Rendert den Vorspann als Video: Das Storyboard (scripts/intro-video/storyboard.html) wird
 // in Chromium geladen, Frame für Frame per seek(t) gestellt und fotografiert; die Bilder
 // gehen direkt an ffmpeg, dazu der synthetische Soundtrack (scripts/intro-video/musik.mjs).
-// Ergebnis: public/intro/schattennetz-intro.mp4 (H.264 + AAC), dazu schattennetz-intro.webm (VP9 + Opus,
+// Ergebnis: public/intro/glitch-intro.mp4 (H.264 + AAC), dazu glitch-intro.webm (VP9 + Opus,
 // Fallback für Browser ohne H.264), ein Poster-Bild und Untertitel (VTT).
 // Aufruf: node scripts/render-intro-video.mjs [--fps 30] [--schnell] [--nur-poster] [--ohne-webm]
 //   --schnell  rendert mit 15 fps und niedrigerer Qualität (zum Ausprobieren)
@@ -18,7 +18,7 @@ import { erzeugeSoundtrack } from './intro-video/musik.mjs';
 
 const WURZEL = path.join(import.meta.dirname, '..');
 const ZIEL_DIR = path.join(WURZEL, 'public', 'intro');
-const NAME = 'schattennetz-intro';
+const NAME = 'glitch-intro';
 const args = process.argv.slice(2);
 const schnell = args.includes('--schnell');
 const nurPoster = args.includes('--nur-poster');

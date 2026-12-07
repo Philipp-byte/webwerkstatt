@@ -1,21 +1,27 @@
 # Die Spielwelt Heilbronn
 
-Stand: 05.12.2026. Auftrag (Philipp): „Eine richtig schöne Spielumgebung: Figuren selbst erstellen mit Outfit, mit der Figur durch Heilbronn laufen, Start am Hauptbahnhof, Ziel die Schule. Es soll aussehen wie Heilbronn, man soll Teile wiedererkennen. Stopps an coolen Sehenswürdigkeiten mit Aufgaben, einem Weg folgen, eine richtige Storyline.“
+Stand: 07.12.2026. Auftrag (Philipp, 05.12.2026): „Eine richtig schöne Spielumgebung: Figuren selbst erstellen mit Outfit, mit der Figur durch Heilbronn laufen, Start am Hauptbahnhof, Ziel die Schule. Es soll aussehen wie Heilbronn, man soll Teile wiedererkennen. Stopps an coolen Sehenswürdigkeiten mit Aufgaben, einem Weg folgen, eine richtige Storyline.“ Nachtrag 07.12.2026: „Weg mit der Spinne, das ist seltsam, mach was Passenderes; Karte schöner; Figuren schneller; Gebäude mit Symbolen, angepasst an die wirkliche Map.“
+
+**Die Geschichte (seit 07.12.2026): GLITCH.** Glitch ist eine entlaufene, fehlerhafte KI aus einem alten Rechenzentrum. Sie stört Heilbronns Bildschirme und Websites (Bildrauschen, verrutschte Farbstreifen in Cyan und Magenta, Pixelblöcke). Die 18 Stationen sind offline, an jeder sitzt einer von neun **Bugs** (Knoten, Krakel, Lücke, Zerr, Schwindel, Blass, Streu, Quetsch, Starr). Die Lernenden bringen sie Station für Station wieder online. Die frühere Story SCHATTENNETZ (Spinnenkönigin Seidra, Gespinste, Netzknoten) ist ersetzt. **Interne IDs bleiben alt:** `seidra` = Glitch, `rolle: "gespinst"` bzw. Feld `gespinst` = Bug, Spielstand-Schlüssel `knoten` = Störstellen, Zustand `netz` bei Bildern und Wahrzeichen = gestört.
 
 ## 1. Was die Lernenden erleben
 
-1. **Vorspann** (Video, 74 s): Morgen am Hauptbahnhof, die Anzeigetafel flackert, Robby meldet sich, Flug über das echte Heilbronn mit den 18 Stationen, Seidra legt das Schattennetz über die Stadt und die Stationen gehen aus. Danach stehen Sam, Ayla, Jonas und Robby vor der JJWS. Zum Schluss kommt der Titel „Heilbronn · Achtzehn Stationen · Eine Königin“.
+1. **Vorspann** (Video, 74 s): Morgen am Hauptbahnhof, die Anzeigetafeln flackern, Robby meldet sich, Flug über das echte Heilbronn mit den 18 Stationen, Glitch erwacht und die Stationen gehen offline, neun Bugs erscheinen. Danach stehen Sam, Ayla, Jonas und Robby vor der JJWS. Zum Schluss kommt der Titel „GLITCH · Heilbronn“. Das Video (`public/intro/glitch-intro.*`) muss noch gerendert werden (siehe Abschnitt 5); bis dahin läuft beim ersten Start die Lesefassung mit sechs Bildern.
 2. **Figur erstellen** (`#/figur`): Hautton, Augen, 10 Frisuren mit Haarfarbe, Oberteil, Hose, Schuhe, Kopf, Brille, Hals, Rücken und Hand, jeweils mit Farben. Die Vorschau dreht sich und läuft. Ein Würfel stellt eine Zufallsfigur zusammen, dazu kommt ein Name. 18 Teile sind gesperrt, das sind Belohnungen der Stationen, mit der Nummer der Station, an der es sie gibt.
 3. **Heilbronn** (`#/`, Startseite): Die Figur steht vor dem Hauptbahnhof. Robby, Sam und Co. erzählen den Prolog. Ein goldener Pfad zeigt den Weg zur aktuellen Station.
-   - **Laufen**: WASD/Pfeile, Shift zum Rennen, Tippen/Klicken zum Hinlaufen. Am Handy gibt es Tipp-zum-Laufen und zwei Finger zum Zoomen.
+   - **Laufen**: WASD/Pfeile, Tippen/Klicken zum Hinlaufen. Gehen 9 m/s; wer die Taste hält, rennt nach etwa 1 s (17 m/s), Umschalt = sofort rennen, lange Tipp-Wege laufen im Renntempo. Am Handy gibt es Tipp-zum-Laufen und zwei Finger zum Zoomen.
+   - **E-Roller**: Taste R oder der Roller-Knopf rechts im HUD, 28 m/s, mit Fahrtwind-Strichen. Die Einstellung bleibt im Spielstand (`stadt.roller`).
    - Die Karte zeigt **echte Straßen, Gebäude, den Neckar, Brücken, Bahngleise, Stadtbahn, Parks und Bäume** aus OpenStreetMap.
-   - Passanten laufen, die Stadtbahn fährt, Gebäude haben Wände und Schatten. Die 18 Sehenswürdigkeiten sind als eigene Illustrationen gezeichnet.
-4. **Netzknoten**: Auf dem Weg liegen bis zu drei Knoten des Schattennetzes. Wer darüberläuft, löst eine kurze Wiederholungsaufgabe (Quiz, Lücke oder Fehlersuche aus dem Pool, fällige Leitner-Fragen zuerst). Das gibt XP, das Gespinst spottet und die Verbündeten loben.
+   - Passanten laufen, die Stadtbahn fährt. Gebäude haben Wände, Schatten und Fenster; Wohnhäuser und Kirchen tragen Satteldächer mit First und Ziegelreihen, große Bauten Flachdächer mit Attika und Lüftungskästen, die Dachfarben wechseln. Auf dem Neckar laufen Wellen, in Parks wachsen Grasbüschel und Blumen. Die 18 Sehenswürdigkeiten sind als eigene Illustrationen gezeichnet.
+   - **Echte Orte**: 1023 Geschäfte, Lokale und Einrichtungen aus OpenStreetMap tragen ihr Symbol als Schild auf dem Dach, z. B. Restaurant 🍽️, Imbiss 🍔, Café ☕, Bäckerei 🥨, Supermarkt 🛒, Mode 👕, Friseur 💇, Apotheke 💊, Bank 🏦, Schule 🏫, Kirche ⛪, Theater 🎭, Hotel 🏨, Parkhaus 🅿️. Die Farbe zeigt die Gruppe: Essen orange, Einkaufen blau, Dienste grün, Bildung gelb, Kultur lila. Weit weg sieht man nur Wichtiges, nah alles, Namen erst bei starkem Zoom (z. B. „DB Reisezentrum“). Antippen zeigt Name und Art, die Figur läuft hin.
+   - **Straßennamen**: 300 Beschriftungen für 235 Straßen.
+   - Offline-Stationen zeigen die Glitch-Störung (Scanlines, Farbstreifen, Pixelblöcke), über der aktuellen Station schwebt ihr Bug.
+4. **Störstellen**: Auf dem Weg flackern bis zu drei Störstellen von Glitch (früher „Netzknoten“). Wer darüberläuft, löst eine kurze Wiederholungsaufgabe (Quiz, Lücke oder Fehlersuche aus dem Pool, fällige Leitner-Fragen zuerst). Das gibt XP, der Bug spottet und die Verbündeten loben.
 5. **Station erreichen** (Taste E oder Antippen):
-   - Zuerst kommt die Ankunftsszene: Das Gespinst des Kapitels hält die Station besetzt.
+   - Zuerst kommt die Ankunftsszene: Die Station ist offline, der Bug des Kapitels hält sie besetzt.
    - Dann öffnet sich das Stationsfenster. Es zeigt ein Foto mit Bildnachweis, sobald eins da ist, sonst das generierte Ortsbild. Dazu kommen ein echter Fakt über den Ort, der Weg (Lektionen, Hinterhalte, Duell) und die Belohnung.
    - Von dort geht es in die Lektionen.
-6. **Station befreien**: Wer das Duell gewinnt (≥ 80 %), sieht beim Zurückkommen in die Stadt die Befreiungsszene. Die Station leuchtet, das Outfit-Teil wird freigeschaltet (z. B. Schaffnermütze am Hauptbahnhof) und das Ziel springt auf die nächste Station.
+6. **Station befreien** (wieder online bringen): Wer das Duell gewinnt (≥ 80 %), sieht beim Zurückkommen in die Stadt die Befreiungsszene. Die Station leuchtet, das Outfit-Teil wird freigeschaltet (z. B. Schaffnermütze am Hauptbahnhof) und das Ziel springt auf die nächste Station.
 7. **Entdeckungen**: In der Stadt warten 59 weitere echte Orte aus OpenStreetMap, z. B. Brunnen, Kunstwerke, Bühnen, Museen, die Robert-Mayer-Sternwarte und die Weiße Flotte.
    - Unentdeckte Orte zeigen ein blaues Fragezeichen.
    - Wer auf etwa 11 m herankommt, entdeckt den Ort. Das gibt 5 XP und einen kurzen Text, danach stehen Symbol und Name auf der Karte.
@@ -23,9 +29,9 @@ Stand: 05.12.2026. Auftrag (Philipp): „Eine richtig schöne Spielumgebung: Fig
    - Gedenkorte und Stolpersteine sind bewusst keine Sammelobjekte.
    - Die Liste mit eigenen Texten steht in `src/stadt/entdeckungen.js`.
    - Passanten sprechen dich an, wenn du sie antippst oder an ihnen vorbeigehst. Sie haben Alltagssätze, Tipps zu Heilbronn und kleine Web-Witze; ab drei befreiten Stationen merken sie, dass die Lichter wieder angehen. Die Stadtbahn klingelt, wenn sie an dir vorbeifährt.
-   - Robby gibt Tipps, wenn du 20 Sekunden stehst oder etwa alle 90 Sekunden: Entfernung zur Station, offene Knoten, die Richtung zur nächsten Entdeckung, Belohnungen in der Garderobe.
-8. **Stadtplan** (🗺): Übersicht mit allen Stationen und dem Weg. Zu befreiten Stationen kann man direkt reisen.
-9. **Finale** an der JJWS (Station 18): die Funkenkrone und der Abschied von Seidra.
+   - Robby gibt Tipps, wenn du 20 Sekunden stehst oder etwa alle 90 Sekunden: Entfernung zur Station, offene Störstellen, die Richtung zur nächsten Entdeckung, Belohnungen in der Garderobe.
+8. **Stadtplan** (🗺, Taste M): Übersicht mit allen Stationen und dem Weg. Schnellreise geht zu allen befreiten Stationen und zur aktuellen Station.
+9. **Finale** an der JJWS (Station 18): die Funkenkrone, Glitch geht offline.
 
 ## 2. Die 18 Stationen
 
@@ -71,25 +77,33 @@ Fotos der Sehenswürdigkeiten kommen von **Wikimedia Commons**, nur mit freier L
 | Kartendaten | `scripts/heilbronn/osm-laden.sh` | lädt 16 OSM-Kacheln (lon 9,1985–9,2335, lat 49,1355–49,1585) über die offizielle OSM-API |
 | | `scripts/heilbronn/karte-bauen.py` | projiziert auf Meter (0,5-m-Raster), vereinfacht (Douglas-Peucker, Kreuzungen bleiben), klassifiziert Gebäude/Straßen/Flächen/Wasser/Gleise/Bäume. Ergebnis: `public/heilbronn/karte.json` (≈ 670 KB, 240 KB gzip, 2,5 × 2,6 km) |
 | Welt | `src/stadt/welt.js` | Laden, Raster für Kollision (Gebäude, Wasser außer auf Brücken), Wegenetz aus den Straßen, A*-Wegsuche |
-| Zeichnen | `src/stadt/render.js` | Boden in 512-px-Kacheln mit LRU-Cache und fünf Zoomstufen: Straßen mit Rand, Gebäude mit Wänden und Schatten, Wasser, Gleise, Bäume |
-| Wahrzeichen | `src/stadt/wahrzeichen.js` | 18 gezeichnete Sehenswürdigkeiten, grau unter dem Netz und farbig nach der Befreiung |
+| Zeichnen | `src/stadt/render.js` | Boden in 512-px-Kacheln mit LRU-Cache und fünf Zoomstufen: Straßen mit Rand, Gebäude mit Wänden, Fenstern und Schatten, Sattel- und Flachdächer, Wasser mit Wellen, Gleise, Bäume mit Kontur, Parks mit Gras und Blumen; Glitch-Störung über offline-Stationen |
+| Echte Orte | `scripts/heilbronn/poi-bauen.py` | liest dieselben OSM-Kacheln wie `karte-bauen.py`, wählt Geschäfte, Lokale und Einrichtungen (Art → Symbol, Gruppe, Bezeichnung) und Straßennamen aus. `npm run poi` |
+| | `public/heilbronn/poi.json` | GENERIERT (≈ 48 KB): 1023 Orte mit Symbol und Gruppe, 300 Straßenbeschriftungen (235 Straßen), Quelle ODbL |
+| | `src/stadt/orte.js` | Anzeige der Schilder auf den Dächern und der Straßennamen je nach Zoom, Antippen → Name, Art, Hinlaufen |
+| Wahrzeichen | `src/stadt/wahrzeichen.js` | 18 gezeichnete Sehenswürdigkeiten, grau und gestört, solange offline, farbig nach der Befreiung |
 | Figuren | `src/stadt/avatar.js` | Katalog der Outfit-Teile, Paletten, Zeichnen in vier Richtungen mit Laufanimation, Passanten, NPCs |
 | Entdeckungen | `src/stadt/entdeckungen.js` | Auswahl der benannten OSM-Orte, Symbole, Texte |
-| Ansicht Stadt | `src/views/stadt-view.js` | Spielschleife, Steuerung, HUD, Minikarte, Dialoge, Stationsfenster, Netzknoten, Stadtplan |
+| Ansicht Stadt | `src/views/stadt-view.js` | Spielschleife, Steuerung (Tempo, E-Roller), HUD, Minikarte, Dialoge, Stationsfenster, Störstellen, Stadtplan mit Schnellreise |
 | Ansicht Figur | `src/views/figur-view.js` | Garderobe |
-| Spielstand | `src/store.js` | `avatar`, `stadt` (Position, gesehene Szenen, befreite Stationen, Belohnungen, Schritte, Knoten) |
+| Spielstand | `src/store.js` | `avatar`, `stadt` (Position, gesehene Szenen, befreite Stationen, Belohnungen, Schritte, `knoten` = Störstellen, `roller`) |
 
 Die Karte neu bauen (z. B. wenn sich OSM ändert):
 
 ```
 npm run karte:osm     # = sh scripts/heilbronn/osm-laden.sh /tmp/heilbronn-osm (braucht api.openstreetmap.org)
 npm run karte         # = python3 scripts/heilbronn/karte-bauen.py /tmp/heilbronn-osm/tiles
+npm run poi           # = python3 scripts/heilbronn/poi-bauen.py /tmp/heilbronn-osm/tiles
 ```
 
-Die bisherige Karte von Hyperia bleibt als Stationsübersicht erhalten (`#/uebersicht`).
+Die Overpass-API war beim Laden überlastet, deshalb holt `osm-laden.sh` die Daten über die offizielle OSM-API in 16 Kacheln.
+
+Die frühere Karte von Hyperia bleibt als Stationsübersicht erhalten (`#/uebersicht`).
 
 ## 5. Offene Punkte
 
+- **Vorspann neu rendern:** Das alte Video `schattennetz-intro.*` zeigte die Spinne und ist gelöscht. Die App sucht `public/intro/glitch-intro.{mp4,webm,vtt}` und `glitch-intro-poster.jpg`, bis dahin läuft die Lesefassung. Sobald das Storyboard `scripts/intro-video/storyboard.html` auf Glitch umgebaut ist: `npm run intro:video`. Dafür fehlt auf Philipps Rechner noch **ffmpeg** (z. B. `winget install Gyan.FFmpeg`, danach neues Terminal).
+- **Bilder neu erzeugen:** Die Bildaufträge in `scripts/grafiken/auftraege.mjs` beschreiben jetzt Glitch und die Bugs (es gibt noch keine erzeugten Figuren- oder Ortsbilder). Mit `OPENAI_API_KEY` einmal `npm run grafiken`, danach `npm run intro:video`.
 - **Fotos:** `npm run fotos` lädt je Station ein frei lizenziertes Foto von Wikimedia Commons nach `public/heilbronn/fotos/<id>.jpg` und schreibt `public/heilbronn/fotos.json` (Autor, Lizenz, Link zur Quelle). Die Liste steht in `scripts/heilbronn/fotos-laden.mjs`. Die festen Dateien sind nach Titel, Lizenz und Autor ausgewählt. Als Vorschau angesehen habe ich bisher nur Hauptbahnhof, Neckarbogen und Bildungscampus, die übrigen bitte nach dem Laden kurz ansehen. Für Kilianskirche, Deutschhof, Hafenmarktturm, Theater und JJWS nimmt das Skript den ersten freien Suchtreffer, den bitte einmal ansehen. In der Cloud-Sitzung hat Wikimedia fast alle Abfragen gebremst (HTTP 429). Auf einem normalen Rechner läuft das Skript in wenigen Minuten. Solange ein Foto fehlt, zeigt das Stationsfenster das generierte Ortsbild oder das Sigil.
 - **Fakten gegenlesen:** Die Fakten zu den Stationen (Baujahre, Geschichten wie das Käthchen, Götz von Berlichingen, die Kunstuhr) bitte einmal prüfen. Das gilt besonders für die Angaben zur JJWS.
 - **Schulposition:** Die JJWS steht an der Position aus OpenStreetMap. Falls Eingang oder Gebäude anders liegen, wird `pos` in `heilbronn.json` angepasst.

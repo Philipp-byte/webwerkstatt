@@ -30,7 +30,7 @@ function leerer() {
     showtime: { html: null, css: null, js: null, pflichtErfuellt: false },
     solutions: {},
     intro: { seen: false, video: false, komplett: false },
-    // Story: gesehene Orts-Einleitungen, vorgestellte Figuren, Seidras Auftritte
+    // Story: gesehene Orts-Einleitungen, vorgestellte Figuren, Glitchs Auftritte (Schlüssel seidra)
     story: { einleitungen: {}, vorgestellt: {}, seidra: {} },
     // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
     avatar: null,
@@ -423,7 +423,7 @@ export function addStadtSchritte(meter) {
 
 export function setStadtFlag(bereich, key, wert = true) {
   const st = load().stadt;
-  if (bereich === 'prolog' || bereich === 'finale') st[bereich] = wert;
+  if (bereich === 'prolog' || bereich === 'finale' || bereich === 'roller') st[bereich] = wert;
   else st[bereich] = { ...(st[bereich] || {}), [key]: wert };
   save();
 }
@@ -437,7 +437,7 @@ export function belohnungErhalten(id) {
   return true;
 }
 
-// Netzknoten auf dem Weg zu einer Station: [{ x, y, geloest }]
+// Störstellen auf dem Weg zu einer Station (Schlüssel heißt aus Kompatibilität knoten): [{ x, y, geloest }]
 export function setStadtKnoten(stationId, liste) {
   const st = load().stadt;
   st.knoten = { ...(st.knoten || {}), [stationId]: liste };

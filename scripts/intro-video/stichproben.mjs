@@ -1,6 +1,7 @@
 // Stichproben aus dem Storyboard: fotografiert das Vorspann-Storyboard zu bestimmten Zeitpunkten
 // (ohne Video-Rendering) – zum Prüfen von Layout und Timing.
 // Aufruf: node scripts/intro-video/stichproben.mjs <ordner> [t1,t2,...]
+// Ohne Playwright-Browser (z. B. unter Windows): CHROMIUM_PATH auf msedge.exe oder chrome.exe setzen.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,7 +13,7 @@ import { chromiumPfad } from '../lib/chromium.mjs';
 const WURZEL = path.join(import.meta.dirname, '..', '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const ordner = process.argv[2] || '/tmp/ww-intro-stichproben';
-const zeiten = (process.argv[3] || '2,7,17,23,27.4,35,46,56,65,75,83,86.3,90').split(',').map(Number);
+const zeiten = (process.argv[3] || '2,9,17,21,28,36,39,42,45,48,56,60,64,68,72.5').split(',').map(Number);
 fs.mkdirSync(ordner, { recursive: true });
 
 const port = await new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });

@@ -35,7 +35,7 @@ export async function renderKarte(app) {
       <div>
         <span class="chip chip-gold">Heilbronn ist frei</span>
         <h2>Das Funkenfest kann beginnen.</h2>
-        <p>Alle achtzehn Stationen leuchten. Seidra ist in der Tiefe. Zeig allen deine Website.</p>
+        <p>Alle achtzehn Stationen leuchten. Glitch ist offline. Zeig allen deine Website.</p>
         <a class="btn btn-primaer" href="#/showtime">Zur Showtime →</a>
       </div></div>`;
   } else if (schritt) {
@@ -80,10 +80,10 @@ export async function renderKarte(app) {
             const status = st.befreit
               ? `befreit · ${o.gespinstName} vertrieben · ${st.sterne} von ${st.maxSterne} Sternen`
               : st.jetzt
-                ? `${st.erledigt} / ${st.gesamt} Lektionen · Gespinst ${o.gespinstName}`
-                : st.frei ? `${st.erledigt} / ${st.gesamt} Lektionen` : `unter dem Netz · Gespinst ${o.gespinstName}`;
+                ? `${st.erledigt} / ${st.gesamt} Lektionen · Bug ${o.gespinstName}`
+                : st.frei ? `${st.erledigt} / ${st.gesamt} Lektionen` : `offline · Bug ${o.gespinstName}`;
             return `<a class="ort-zeile ${klasse}" href="${st.frei ? `#/ort/${o.chapter}` : '#/'}" ${st.frei ? '' : 'aria-disabled="true"'}>
-              <span class="ort-nr-kachel">${st.befreit ? o.nr : st.frei ? o.nr : '🕸'}</span>
+              <span class="ort-nr-kachel">${st.befreit ? o.nr : st.frei ? o.nr : '⚡'}</span>
               <span class="ort-zeile-text"><strong>${escapeHtml(o.name)} · ${escapeHtml(k?.title || '')}</strong><small>${status}</small></span>
               <span class="ort-zeile-rechts">${st.befreit ? sterneHtml(Math.round((st.sterne / Math.max(1, st.maxSterne)) * 3)) : st.jetzt ? '<span class="chip chip-jetzt">Jetzt</span>' : ''}</span>
             </a>`;
@@ -108,7 +108,7 @@ export async function renderKarte(app) {
         <div class="karte karte-hyperia">
           <h3>Stationen · ${befreit} von ${kapitel.length} befreit</h3>
           ${karteSvg(orte, welt.regionen, staende)}
-          <div class="stand">${alleFrei ? 'Das Netz ist zerrissen. Heilbronn leuchtet.' : 'Jede befreite Station leuchtet. Das Netz zieht sich zurück.'}</div>
+          <div class="stand">${alleFrei ? 'Die Störung ist behoben. Heilbronn leuchtet.' : 'Jede befreite Station leuchtet. Die Störung zieht sich zurück.'}</div>
         </div>
       </div>
     </div>`;

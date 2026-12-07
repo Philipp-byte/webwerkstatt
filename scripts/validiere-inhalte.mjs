@@ -386,5 +386,34 @@ try {
     }
   }
 }
+// Alte Story-Begriffe (Spinnen-Story SCHATTENNETZ) dürfen in sichtbaren Texten nicht mehr auftauchen.
+// Geprüft werden nur Textwerte; IDs und Schlüssel (seidra, gespinst, wer, rolle …) bleiben aus technischen Gründen.
+{
+  const ALT_STORY = /Spinne|Schattennetz|Gespinst|Netzknoten|Seidra/i;
+  const ID_FELDER = new Set(['_hinweis', 'wer', 'rolle', 'gespinst', 'id', 'chapter', 'region', 'pose', 'bild', 'belohnung', 'block']);
+  const pruefeTexte = (wert, wo, feld = '') => {
+    if (typeof wert === 'string') {
+      if (ID_FELDER.has(feld)) return;
+      const m = wert.match(ALT_STORY);
+      if (m) melde('WARNUNG', wo, `alter Story-Begriff „${m[0]}“ in ${feld || 'Text'} – die Gegnerin heißt jetzt Glitch, ihre Lakaien Bugs`);
+    } else if (Array.isArray(wert)) wert.forEach((w) => pruefeTexte(w, wo, feld));
+    else if (wert && typeof wert === 'object') for (const [k, w] of Object.entries(wert)) pruefeTexte(w, wo, k);
+  };
+  const dateien = ['curriculum.json', 'konzepte.json', 'story/figuren.json', 'story/welt.json', 'story/heilbronn.json'];
+  for (const f of fs.readdirSync(path.join(WURZEL, 'chapters'))) {
+    const dir = path.join(WURZEL, 'chapters', f);
+    if (!fs.statSync(dir).isDirectory()) continue;
+    dateien.push(`chapters/${f}/chapter.json`, `chapters/${f}/pool.json`, `chapters/${f}/boss.json`, ...fs.readdirSync(path.join(dir, 'lessons')).map((l) => `chapters/${f}/lessons/${l}`));
+  }
+  for (const datei of dateien) {
+    const p = path.join(WURZEL, datei);
+    if (!fs.existsSync(p)) continue;
+    try {
+      pruefeTexte(lade(p), datei);
+    } catch {
+      /* ungültiges JSON meldet die jeweilige Prüfung oben */
+    }
+  }
+}
 console.log(`\n${ziel.length} Kapitel, ${lektionen} Lektionen geprüft — ${fehler} Fehler, ${warnungen} Warnungen`);
 process.exit(fehler ? 1 : 0);

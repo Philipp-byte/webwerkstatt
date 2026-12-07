@@ -1,4 +1,4 @@
-// Die Karte von Hyperia: fünf Regionen, achtzehn Orte an der Lichtstraße, Seidras Netz
+// Die Karte von Hyperia: fünf Regionen, achtzehn Orte an der Lichtstraße, Glitchs Störung
 // über allem, was noch nicht befreit ist. Reines SVG, keine Bilder nötig.
 
 import { escapeHtml } from './markdown.js';
@@ -50,10 +50,11 @@ export function karteSvg(orte, regionen, staende, { klein = false } = {}) {
           return p ? `<text x="${p[0]}" y="${p[1]}" fill="#8b84ad" font-size="10" letter-spacing="2" text-anchor="${r.id === 'funkenland' ? 'end' : 'start'}" font-family="Unbounded Variable, sans-serif" font-weight="700">${escapeHtml(r.name.toUpperCase())}</text>` : '';
         })
         .join('');
-  // Netzfäden von Seidras Position (oben) über die noch besetzten Orte
-  const netz = `<g fill="none" stroke="#4a3a7a" stroke-width="1.4" opacity="0.9">
-      <path d="M360 20 L120 330 M360 20 L540 300 M360 20 L250 220 M360 20 L470 480 M360 20 L560 160 M360 20 L60 600"/>
-      <path d="M250 120 Q 360 90 470 130 M200 200 Q 360 160 520 230 M180 280 Q 360 240 540 330 M300 330 Q 420 300 530 400 M140 420 Q 320 380 520 470"/>
+  // Glitchs Störung: verrutschte Pixelstreifen über der Karte, ausgehend von Glitchs Position (oben)
+  const netz = `<g opacity="0.75">
+      <path d="M360 20 l-18 0 0 6 -30 0 M300 120 h-60 v4 h-40 M430 160 h70 v-4 h30 M180 260 h90 v5 h40 M330 330 h-80 v4 h-50 M420 410 h90 M140 470 h70 v4 h60 M220 560 h-80" fill="none" stroke="#c13cff" stroke-width="3"/>
+      <g fill="#2fe6ff"><rect x="252" y="96" width="9" height="9"/><rect x="496" y="250" width="7" height="7"/><rect x="118" y="318" width="8" height="8"/><rect x="470" y="356" width="6" height="6"/><rect x="210" y="430" width="9" height="9"/></g>
+      <g fill="#ff3cb0"><rect x="320" y="60" width="7" height="7"/><rect x="380" y="226" width="9" height="9"/><rect x="90" y="250" width="6" height="6"/><rect x="360" y="508" width="8" height="8"/><rect x="520" y="430" width="7" height="7"/></g>
     </g>`;
   const knoten = orte
     .map((o, i) => {
@@ -67,11 +68,11 @@ export function karteSvg(orte, regionen, staende, { klein = false } = {}) {
       const labelAnchor = x > 300 ? 'end' : 'start';
       let kern;
       if (istSeidra && !st.befreit) {
-        kern = `<foreignObject x="${x - 24}" y="${y - 22}" width="48" height="48">${sigilSvg('seidra', { groesse: 48, titel: 'Seidra' })}</foreignObject>`;
+        kern = `<foreignObject x="${x - 24}" y="${y - 22}" width="48" height="48">${sigilSvg('seidra', { groesse: 48, titel: 'Glitch' })}</foreignObject>`;
       } else {
         kern = `<circle cx="${x}" cy="${y}" r="${r}" class="ort-kreis"/><text x="${x}" y="${y + (st.jetzt ? 4.5 : 3.6)}" text-anchor="middle" class="ort-nr" font-size="${st.jetzt ? 12 : 10}">${o.nr}</text>`;
       }
-      return `<g class="ort ${klasse}" data-chapter="${o.chapter}" tabindex="${st.frei || st.befreit ? 0 : -1}" role="${st.frei || st.befreit ? 'link' : 'img'}" aria-label="Station ${o.nr}: ${escapeHtml(o.name)}${st.befreit ? ' (befreit)' : st.jetzt ? ' (jetzt)' : ' (unter dem Netz)'}">
+      return `<g class="ort ${klasse}" data-chapter="${o.chapter}" tabindex="${st.frei || st.befreit ? 0 : -1}" role="${st.frei || st.befreit ? 'link' : 'img'}" aria-label="Station ${o.nr}: ${escapeHtml(o.name)}${st.befreit ? ' (befreit)' : st.jetzt ? ' (jetzt)' : ' (offline)'}">
         ${st.jetzt ? `<circle cx="${x}" cy="${y}" r="26" class="ort-puls"/>` : ''}
         ${kern}
         ${nameZeigen ? `<text x="${labelX}" y="${y + 4}" text-anchor="${labelAnchor}" class="ort-name" font-size="${st.jetzt ? 11 : 10}">${escapeHtml(o.name)}</text>` : ''}

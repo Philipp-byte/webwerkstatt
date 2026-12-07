@@ -8,11 +8,11 @@ import { getState } from '../store.js';
 import { faellig } from '../gamification/leitner.js';
 
 export const SPIELE = [
-  { id: 'knotenjagd', icon: '🕷️', titel: 'Knotenjagd', typ: 'bug', runden: 8, zeit: 60, text: 'Eine Zeile hat den Knoten. Tipp sie an.', angriff: 'schleust Knoten in den Code' },
+  { id: 'knotenjagd', icon: '👾', titel: 'Bugjagd', typ: 'bug', runden: 8, zeit: 60, text: 'Eine Zeile hat den Bug. Tipp sie an.', angriff: 'schleust Fehler in den Code' },
   { id: 'brueckenbau', icon: '🌉', titel: 'Brückenbau', typ: 'order', runden: 5, zeit: 90, text: 'Bring die Bausteine in die richtige Reihenfolge.', angriff: 'zerlegt die Brücke in Bausteine' },
   { id: 'wahr-oder-luege', icon: '👉', titel: 'Wahr oder Lüge', typ: 'quiz', runden: 12, zeit: 60, text: 'Stimmt die Aussage? Wahr oder Lüge.', angriff: 'streut Lügen ins Netz' },
   { id: 'runenpaare', icon: '🔮', titel: 'Runenpaare', typ: 'pair', runden: 3, zeit: 90, text: 'Finde die Paare: erst links, dann rechts.', angriff: 'verschlüsselt die Runen' },
-  { id: 'faeden-flicken', icon: '🧵', titel: 'Fäden flicken', typ: 'fill', runden: 8, zeit: 90, text: 'Setz das fehlende Wort ein.', angriff: 'reißt Fäden aus dem Code' },
+  { id: 'faeden-flicken', icon: '🔧', titel: 'Code flicken', typ: 'fill', runden: 8, zeit: 90, text: 'Setz das fehlende Wort ein.', angriff: 'löscht Wörter aus dem Code' },
 ];
 
 export function spiel(id) {

@@ -72,7 +72,7 @@ export async function renderIch(app) {
         <div class="stat-kachel"><strong>${genauigkeit} %</strong><small>Treffsicherheit</small></div>
         <div class="stat-kachel"><strong>${s.stats.soundcheckCorrect}</strong><small>Soundcheck-Fragen richtig</small></div>
         <div class="stat-kachel"><strong>${s.hinterhalte.runden || 0}</strong><small>Hinterhalte gespielt</small></div>
-        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Gespinst ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
+        <div class="stat-kachel"><strong>${naechsterOrt ? naechsterOrt.name : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Bug ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
       </div>
 
       <div class="sektion">
@@ -91,7 +91,7 @@ export async function renderIch(app) {
       </div>
 
       <div class="sektion karte">
-        <h2>🕸 Hinterhalt-Rekorde</h2>
+        <h2>👾 Hinterhalt-Rekorde</h2>
         <div class="rekorde">${SPIELE.map((sp) => `<a class="rekord" href="#/hinterhalt/${naechsterOrt?.chapter || orte[0].chapter}/${sp.id}"><span>${sp.icon}</span><strong>${escapeHtml(sp.titel)}</strong><small>${s.hinterhalte.rekorde[sp.id] || 0} Punkte</small></a>`).join('')}</div>
       </div>
 

@@ -114,7 +114,7 @@ export async function oeffneNachschlagen(optionen = {}) {
         <p class="nachschlagen-leer" style="margin-top:1rem">Alle Karten auf einer Seite: <a href="#/spickzettel">Spickzettel öffnen</a></p>
       </div>
       <div class="nachschlagen-tab" data-tab="orte" ${tab === 'orte' ? '' : 'hidden'}>
-        ${befreit.length ? `<p class="nachschlagen-leer">Jede befreite Station hat dir eine Regel gegeben: der Fehler des Gespinsts und was stattdessen gilt.</p>${befreit.map(ortRegelHtml).join('')}` : '<p class="nachschlagen-leer">Noch keine Station befreit – die erste Regel gibt es nach dem ersten gewonnenen Duell.</p>'}
+        ${befreit.length ? `<p class="nachschlagen-leer">Jede befreite Station hat dir eine Regel gegeben: der Fehler des Bugs und was stattdessen gilt.</p>${befreit.map(ortRegelHtml).join('')}` : '<p class="nachschlagen-leer">Noch keine Station befreit – die erste Regel gibt es nach dem ersten gewonnenen Duell.</p>'}
       </div>
     </div>`;
   document.body.appendChild(drawer);

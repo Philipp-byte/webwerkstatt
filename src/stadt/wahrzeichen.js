@@ -381,7 +381,7 @@ export function zeichneWahrzeichen(ctx, id, sx, sy, m, { t = 0, grau = false } =
 
 /**
  * Bühnenbild einer Station (z. B. im Stationsfenster, wenn kein Foto da ist):
- * Himmel, Boden, das Wahrzeichen groß in der Mitte – unter dem Netz in Dämmerung und grau,
+ * Himmel, Boden, das Wahrzeichen groß in der Mitte – offline in Dämmerung, grau und gestört,
  * befreit im Tageslicht.
  */
 export function wahrzeichenBuehne(canvas, id, { befreit = false, t = 0 } = {}) {
@@ -433,32 +433,28 @@ export function wahrzeichenBuehne(canvas, id, { befreit = false, t = 0 } = {}) {
   // Wahrzeichen
   const m = Math.min((h * 0.7) / (HOEHE[id] || 25), (w * 0.8) / 56);
   zeichneWahrzeichen(ctx, id, w / 2, boden, m, { t, grau: !befreit });
-  // Schattennetz darüber
+  // Glitchs Störung darüber: Scanlines, verrutschte Farbstreifen, Pixelblöcke
   if (!befreit) {
-    const cx = w / 2;
-    const cy = boden - (HOEHE[id] || 25) * m * 0.55;
-    const R = Math.max(w, h) * 0.75;
+    const zf = (n) => {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    };
     ctx.save();
-    ctx.strokeStyle = 'rgba(226,60,255,0.38)';
-    ctx.lineWidth = 1.4;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + 0.2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-      ctx.stroke();
+    ctx.fillStyle = 'rgba(10,0,30,0.22)';
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    const takt = Math.floor(t * 6);
+    for (let k = 0; k < 7; k++) {
+      const r1 = zf(takt * 3.1 + k * 7), r2 = zf(takt * 5.7 + k * 3);
+      ctx.fillStyle = k % 2 ? 'rgba(47,230,255,0.35)' : 'rgba(255,60,176,0.4)';
+      ctx.fillRect((r1 - 0.3) * w * 0.4, r2 * h, w * (0.4 + r1 * 0.6), 2 + r1 * 7);
     }
-    for (let k = 1; k <= 7; k++) {
-      const rr = k * 22 + k * k * 4;
-      ctx.beginPath();
-      for (let i = 0; i <= 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + 0.2;
-        const px = cx + Math.cos(a) * rr;
-        const py = cy + Math.sin(a) * rr;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.quadraticCurveTo(cx + Math.cos(a - Math.PI / 12) * rr * 0.86, cy + Math.sin(a - Math.PI / 12) * rr * 0.86, px, py);
-      }
-      ctx.stroke();
+    const farben = ['#ff3cb0', '#2fe6ff', '#c13cff', '#ffffff'];
+    for (let i = 0; i < 26; i++) {
+      const r1 = zf(i * 1.37 + takt * 0.91), r2 = zf(i * 2.11 + takt * 1.3), r3 = zf(i * 3.3 + takt);
+      const g = 3 + r3 * 9;
+      ctx.globalAlpha = 0.35 + r3 * 0.5;
+      ctx.fillStyle = farben[i % 4];
+      ctx.fillRect(r1 * (w - g), r2 * (h - g), g, g);
     }
     ctx.restore();
   }

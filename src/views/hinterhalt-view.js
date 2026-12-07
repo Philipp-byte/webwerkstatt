@@ -27,7 +27,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
   }
   const [kapitel, ort] = await Promise.all([loadChapter(chapterId), ortFuer(chapterId)]);
   const stimme = await stimmeFuer(chapterId);
-  const gespinst = figur(stimme.gespinstId) || { name: 'Das Gespinst' };
+  const gespinst = figur(stimme.gespinstId) || { name: 'Der Bug' };
   const istSturm = knotenId === 'sturm';
   const istKnoten = !!knotenId && !istSturm;
 
@@ -206,7 +206,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     buehne.innerHTML = `<section class="schritt spiel-ergebnis auftritt">
       <div class="sterne-gross">${[1, 2, 3].map((n) => `<span class="stern ${n <= sterne ? '' : 'leer'}">★</span>`).join('')}</div>
       <div class="gross">${richtig} / ${gesamt}</div>
-      <h2>${sterne === 3 ? `${escapeHtml(gespinst.name)} zieht sich zurück!` : sterne >= 1 ? 'Hinterhalt abgewehrt' : 'Das Gespinst hat dich erwischt'}</h2>
+      <h2>${sterne === 3 ? `${escapeHtml(gespinst.name)} zieht sich zurück!` : sterne >= 1 ? 'Hinterhalt abgewehrt' : 'Der Bug hat dich erwischt'}</h2>
       <p style="color:var(--muted)">${punkte} Punkte · ${rest > 0 ? `${rest} Sekunden übrig` : 'Zeit abgelaufen'}${eintrag && eintrag.punkte > punkte ? ` · dein Rekord hier: ${eintrag.punkte}` : ''}</p>
       ${rueckzug ? `<div class="figur-blase figur-blase-spott an" style="--f:${escapeHtml(gespinst.farbe)}">${sigilSvg(stimme.gespinstId, { groesse: 44 })}<div class="figur-blase-text"><b>${escapeHtml(gespinst.name)}</b>${escapeHtml(rueckzug.text)}</div></div>` : ''}
       ${spott ? `<div class="figur-blase figur-blase-spott an" style="--f:${escapeHtml(gespinst.farbe)}">${sigilSvg(stimme.gespinstId, { groesse: 44 })}<div class="figur-blase-text"><b>${escapeHtml(gespinst.name)}</b>${escapeHtml(spott.text)}</div></div>` : ''}
@@ -243,7 +243,7 @@ async function auswahl(app, kapitel, ort, gespinst) {
   app.innerHTML = `
     <div class="auftritt">
       <a class="zurueck" href="#/ort/${kapitel.id}">← ${escapeHtml(ort?.name || kapitel.title)}</a>
-      <h1 style="margin-top:0.5rem">🕸 Hinterhalte</h1>
+      <h1 style="margin-top:0.5rem">👾 Hinterhalte</h1>
       <p style="color:var(--ink-2);max-width:60ch">Fünf kurze Spiele gegen die Uhr, mit Aufgaben aus allen befreiten Stationen. Fällige Wiederholungen kommen zuerst. Jederzeit, so oft du willst.</p>
       <div class="backstage-grid">
         ${SPIELE.map((sp) => `<div class="karte spiel-karte">

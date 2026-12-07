@@ -17,10 +17,10 @@ async function bildVorhanden(url) {
   });
 }
 
-const VIDEO = () => new URL('intro/schattennetz-intro.mp4', document.baseURI).href;
-const VIDEO_WEBM = () => new URL('intro/schattennetz-intro.webm', document.baseURI).href;
-const POSTER = () => new URL('intro/schattennetz-intro-poster.jpg', document.baseURI).href;
-const UNTERTITEL = () => new URL('intro/schattennetz-intro.vtt', document.baseURI).href;
+const VIDEO = () => new URL('intro/glitch-intro.mp4', document.baseURI).href;
+const VIDEO_WEBM = () => new URL('intro/glitch-intro.webm', document.baseURI).href;
+const POSTER = () => new URL('intro/glitch-intro-poster.jpg', document.baseURI).href;
+const UNTERTITEL = () => new URL('intro/glitch-intro.vtt', document.baseURI).href;
 
 export async function renderIntro(app) {
   const [welt, kapitel] = await Promise.all([loadWelt(), loadAlleKapitel()]);
@@ -131,9 +131,9 @@ export async function renderIntro(app) {
     setIntroGesehen(true);
     const st = getState();
     const regeln = [
-      ['Fehler sind Fäden.', 'Jeder Fehler bekommt eine genaue Rückmeldung, die Gespinste verraten dabei mehr, als sie wollen. Nachlesen geht immer, abschreiben nie.'],
-      ['Wiederholung hält das Netz.', 'Soundcheck und Hinterhalte holen Altes zurück, bis es sitzt. Erst dann hält ein Knoten, wenn Seidra daran zieht.'],
-      ['Jede Station leuchtet.', 'Achtzehn Stationen vom Hauptbahnhof bis zur Schule: Lektionen, Hinterhalte, ein Duell. Ab 80 % reißt das Gespinst, die nächste Station öffnet sich.'],
+      ['Fehler sind Hinweise.', 'Jeder Fehler bekommt eine genaue Rückmeldung, die Bugs verraten dabei mehr, als sie wollen. Nachlesen geht immer, abschreiben nie.'],
+      ['Wiederholung macht stabil.', 'Soundcheck und Hinterhalte holen Altes zurück, bis es sitzt. Erst dann hält dein Code, wenn Glitch ihn stört.'],
+      ['Jede Station leuchtet.', 'Achtzehn Stationen vom Hauptbahnhof bis zur Schule: Lektionen, Hinterhalte, ein Duell. Ab 80 % stürzt der Bug ab, die nächste Station öffnet sich.'],
     ];
     intro.innerHTML = `<div class="intro-onboarding">
       <div class="karte auftritt">

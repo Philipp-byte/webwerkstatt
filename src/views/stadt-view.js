@@ -1,15 +1,17 @@
 // Die Stadt: Mit der eigenen Figur durch Heilbronn laufen – vom Hauptbahnhof zur
-// Johann-Jakob-Widmann-Schule. Achtzehn Stationen (heilbronn.json), an jeder ein Gespinst,
+// Johann-Jakob-Widmann-Schule. Achtzehn Stationen (heilbronn.json), an jeder ein Bug von Glitch,
 // eine Szene, ein echtes Foto und der Weg durch das Kapitel (Lektionen, Hinterhalte, Duell).
 //
-// Steuerung: WASD/Pfeile (Umschalt = rennen), Tippen/Klicken = hinlaufen, E/Enter = Station,
-// M = Stadtplan, +/− oder Mausrad = Zoom.
+// Steuerung: WASD/Pfeile (wer die Taste hält, wird schneller; Umschalt = sofort rennen),
+// R = E-Roller an/aus, Tippen/Klicken = hinlaufen, E/Enter = Station, M = Stadtplan,
+// +/− oder Mausrad = Zoom.
 
 import { ladeWelt, gesperrt, freierPunkt, wegVonNach, naechsterKnoten, sichtfrei, punktInPoly, zufall, weglaenge, gebaeudeBei } from '../stadt/welt.js';
 import { KachelCache, baueUebersicht } from '../stadt/render.js';
 import { zeichneWahrzeichen, HOEHE, wahrzeichenBuehne } from '../stadt/wahrzeichen.js';
 import { drawAvatar, avatarPortrait, NPC, passant, BELOHNUNGEN } from '../stadt/avatar.js';
 import { entdeckungenAus } from '../stadt/entdeckungen.js';
+import { ladeOrte, baueOrte } from '../stadt/orte.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
 import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen } from '../store.js';
 import { renderStep } from '../engine/steps.js';
@@ -26,8 +28,10 @@ import { toast } from '../gamification/celebrate.js';
 const ZOOM_MIN = 1.2;
 const ZOOM_MAX = 8;
 const FIGUR = 0.15; // Figurengröße je Pixel/Meter
-const TEMPO = 5.2; // m/s
-const RENNEN = 9.5;
+const TEMPO = 9; // m/s, Gehen (bewusst flott – die Stadt ist 2,5 km groß)
+const RENNEN = 17; // Rennen: Umschalt, lange Tipp-Wege oder nach einer Sekunde Taste halten
+const ROLLER = 28; // E-Roller (Taste R oder 🛴)
+const ANLAUF = 1.1; // Sekunden, bis Gehen in Rennen übergeht
 const STATION_RADIUS = 16;
 const STUFEN = [1.2, 2, 3.2, 5, 8]; // Gerätepixel je Meter, in denen Kacheln gerendert werden
 
@@ -63,7 +67,8 @@ export async function renderStadt(app) {
     return null;
   }
   app.innerHTML = '<p class="laden">Heilbronn lädt …</p>';
-  const [W, hn, kapitel, orte, figurenDaten, fotos, manifest] = await Promise.all([ladeWelt(), loadHeilbronn(), loadAlleKapitel(), alleOrte(), loadFiguren(), ladeFotos(), ladeManifest()]);
+  const [W, hn, kapitel, orte, figurenDaten, fotos, manifest, poiRoh] = await Promise.all([ladeWelt(), loadHeilbronn(), loadAlleKapitel(), alleOrte(), loadFiguren(), ladeFotos(), ladeManifest(), ladeOrte()]);
+  const echteOrte = baueOrte(W, poiRoh); // Schilder an Gebäuden und Straßennamen (OpenStreetMap)
   const FIG = figurenDaten.figuren;
   const E = W.meta.einheit;
   document.body.classList.add('stadt-aktiv');
@@ -96,7 +101,7 @@ export async function renderStadt(app) {
       if (d < 20) tipps.push(`Wir sind da! Drück E (oder tipp auf die Station), dann geht’s los.`);
       else tipps.push(`Folge der goldenen Spur – noch etwa ${Math.round(d / 10) * 10} m bis ${a.name}.`);
       const offen = (getStadt().knoten?.[a.id] || []).filter((k) => !k.geloest).length;
-      if (offen) tipps.push(`Auf dem Weg liegen noch ${offen === 1 ? 'ein Knoten' : `${offen} Knoten`} von Seidra. Lauf drüber, dann lösen wir sie!`);
+      if (offen) tipps.push(`Auf dem Weg flackern noch ${offen === 1 ? 'eine Störstelle' : `${offen} Störstellen`} von Glitch. Lauf drüber, dann reparieren wir sie!`);
     } else tipps.push('Alle Stationen leuchten. Lust, noch ein paar Orte zu entdecken?');
     let nah = null, nd = 70;
     for (const e of entdeckungen) {
@@ -114,6 +119,7 @@ export async function renderStadt(app) {
     }
     const neu = getStadt().belohnungen.length;
     if (neu) tipps.push('Schon die Garderobe (👕) ausprobiert? Deine Belohnungen warten dort.');
+    if (!roller) tipps.push('Zu weit zu Fuß? Drück R (oder den Roller-Knopf rechts) – mit dem E-Roller bist du ruckzuck da.');
     tipps.push('Sprich Leute in der Stadt an – manche wissen echt was über Heilbronn.');
     return tipps[robbyTippNr++ % tipps.length];
   }
@@ -141,6 +147,7 @@ export async function renderStadt(app) {
       <div class="hud-ziel" id="ziel"></div>
       <div class="hud-knoepfe">
         <button class="hud-knopf" type="button" id="k-karte" title="Stadtplan (M)">🗺️</button>
+        <button class="hud-knopf" type="button" id="k-roller" title="E-Roller an/aus (R)" aria-label="E-Roller an oder aus" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4h3l1 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 17h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="6" cy="18.5" r="2.4" fill="currentColor"/><circle cx="19" cy="18.5" r="2.4" fill="currentColor"/></svg></button>
         <a class="hud-knopf" href="#/figur" title="Figur und Outfit">👕</a>
         <a class="hud-knopf" href="#/projekt" title="Deine FUNKEN-Website">🌐</a>
         <button class="hud-knopf" type="button" id="k-plus" title="Näher (+)">＋</button>
@@ -151,7 +158,7 @@ export async function renderStadt(app) {
       <div class="hud-dialog" id="dialog" hidden></div>
       <div class="stadt-panel" id="panel" hidden></div>
       <div class="stadt-plan" id="plan" hidden></div>
-      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen · Tippen = hinlaufen · E = Station · M = Stadtplan</div>
+      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · Tippen = hinlaufen · E = Station · M = Stadtplan</div>
       <div class="hud-quelle">Karte © OpenStreetMap-Mitwirkende</div>
     </div>`;
   const wurzel = app.querySelector('#stadt');
@@ -191,6 +198,8 @@ export async function renderStadt(app) {
   let robbyNaechster = 25;
   let robbyLetzter = 0;
   let robbyTippNr = 0;
+  let roller = !!getStadt().roller; // E-Roller an?
+  let haltZeit = 0; // wie lange schon in Bewegung (für den Anlauf)
 
   const cache = new KachelCache(W, 70);
   const uebersicht = baueUebersicht(W, 640);
@@ -238,20 +247,22 @@ export async function renderStadt(app) {
     'Alt-Text ist kein Text von früher. Der ist für alle, die das Bild nicht sehen.',
     'Ich hab mein CSS mit !important repariert. Jetzt ist alles kaputt.',
     'Komisch, seit heute flackern die Anzeigetafeln.',
-    'Hast du auch diese lila Fäden gesehen? Gruselig.',
+    'Hast du das Bildrauschen auf den Anzeigetafeln gesehen? Gruselig.',
     'Ich geh noch schnell zum Neckar, Enten gucken.',
     'Viel Glück an der Schule!',
-    'Eine Spinnenkönigin? Pff. Gibt’s doch gar nicht.',
+    'Eine KI, die alles kaputt macht? Pff. Wahrscheinlich nur ein Update.',
     'Heilbronn hat mehr Brunnen, als man denkt. Zähl mal mit!',
     'Flexbox? Ist das nicht so ein Turnprogramm?',
     'Ein Link ohne Ziel ist wie eine Brücke ins Nichts.',
-    'Mein Neffe macht irgendwas mit Websites. Mit Netzen. Oder so.',
+    'Mein Neffe macht irgendwas mit Websites. Mit Code. Oder so.',
+    'Probier mal einen E-Roller – die stehen hier überall rum.',
+    'Mein Handy zeigt nur noch Pixelbrei. Hast du das auch?',
     'Am Wochenende ist hier Markt – frischer geht’s nicht.',
     'Kennst du den Götzenturm? Götz von Berlichingen, genau der.',
   ];
   const SPRUECHE_FREI = [
     'Die Lichter an den Stationen sind wieder an – warst du das?',
-    'Ich hab gehört, jemand löst Seidras Knoten. Respekt!',
+    'Ich hab gehört, jemand repariert, was Glitch kaputt gemacht hat. Respekt!',
     'Seit gestern laden die Seiten wieder richtig. Endlich!',
   ];
   let spruchNr = Math.floor(Math.random() * SPRUECHE.length);
@@ -377,6 +388,7 @@ export async function renderStadt(app) {
       stationBetreten(naheStation);
     }
     if (k === 'm') planAuf();
+    if (k === 'r') rollerUmschalten();
     if (k === '+' || k === '=') zoom(1.2);
     if (k === '-') zoom(1 / 1.2);
   };
@@ -395,6 +407,21 @@ export async function renderStadt(app) {
   app.querySelector('#k-plus').addEventListener('click', () => zoom(1.25));
   app.querySelector('#k-minus').addEventListener('click', () => zoom(1 / 1.25));
   app.querySelector('#k-karte').addEventListener('click', planAuf);
+  const elRoller = app.querySelector('#k-roller');
+  function rollerUmschalten() {
+    roller = !roller;
+    setStadtFlag('roller', null, roller);
+    elRoller.setAttribute('aria-pressed', String(roller));
+    elRoller.classList.toggle('an', roller);
+    sound.klick?.();
+    toast({ titel: roller ? 'E-Roller an' : 'Zu Fuß unterwegs', text: roller ? 'Dreimal so schnell. Taste R oder Roller-Knopf zum Absteigen.' : 'Taste halten = schneller, Umschalt = rennen.', icon: roller ? '⚡' : '🚶', art: 'ok', dauer: 2200 });
+  }
+  elRoller.setAttribute('aria-pressed', String(roller));
+  elRoller.classList.toggle('an', roller);
+  elRoller.addEventListener('click', () => {
+    rollerUmschalten();
+    cv.focus();
+  });
   mini.addEventListener('click', planAuf);
 
   // Tippen/Klicken: hinlaufen (oder Station antippen)
@@ -451,6 +478,14 @@ export async function renderStadt(app) {
           return;
         }
       }
+    }
+    // Schild an einem Gebäude angetippt? Dann zeigen, was dort wirklich ist, und hinlaufen
+    const schild = echteOrte?.treffer((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
+    if (schild) {
+      toast({ titel: schild.name || schild.art.name, text: `${schild.art.name} · ein echter Ort in Heilbronn`, icon: schild.art.icon, art: 'ok', dauer: 3200 });
+      sound.klick?.();
+      laufeZu(schild.x, schild.y + 3);
+      return;
     }
     // Station angetippt?
     for (const st of stationen) {
@@ -552,7 +587,7 @@ export async function renderStadt(app) {
     const stat = status(st);
     if (stat === 'gesperrt') {
       const vor = stationen[st.i - 1];
-      toast({ titel: 'Das Netz ist zu dicht', text: `Erst ${vor ? `Station ${vor.nr} · ${vor.name}` : 'die vorherige Station'} befreien.`, icon: '🕸️', art: 'fehler' });
+      toast({ titel: 'Hier ist noch alles offline', text: `Erst ${vor ? `Station ${vor.nr} · ${vor.name}` : 'die vorherige Station'} wieder online bringen.`, icon: '📡', art: 'fehler' });
       return;
     }
     if (stat !== 'befreit' && !getStadt().ankunft[st.id]) {
@@ -595,7 +630,7 @@ export async function renderStadt(app) {
           <span class="panel-nr">Station ${st.nr} / ${stationen.length}</span></div>
         <div class="panel-inhalt">
           <div class="panel-kopf"><div><span class="chip" style="--f:${st.ort?.regionFarbe || '#9b8cff'}">${escapeHtml(st.ort?.regionName || '')} · ${escapeHtml(st.art)}</span><h2>${escapeHtml(st.name)}</h2></div>
-            <span class="panel-status panel-${stat}">${stat === 'befreit' ? '✨ befreit' : stat === 'gesperrt' ? '🕸️ unter dem Netz' : `${sigilSvg(st.gespinst, { groesse: 28 })} ${escapeHtml(g?.name || '')} hält den Ort`}</span></div>
+            <span class="panel-status panel-${stat}">${stat === 'befreit' ? '✨ befreit' : stat === 'gesperrt' ? '📡 offline' : `${sigilSvg(st.gespinst, { groesse: 28 })} ${escapeHtml(g?.name || '')} hält den Ort`}</span></div>
           <div class="panel-fakt"><strong>Wusstest du?</strong> ${escapeHtml(st.fakt)}</div>
           ${st.kapitel ? `<div class="panel-kapitel"><span>📘 ${escapeHtml(st.kapitel.title || st.kapitel.titel || '')}</span>${stand ? `<span>${stand.erledigt} / ${stand.gesamt} Lektionen</span>` : ''}</div>` : ''}
           ${stat === 'befreit' && st.ort?.regel ? `<div class="panel-regel"><strong>Regel des Ortes</strong><p>${escapeHtml(st.ort.regel)}</p></div>` : ''}
@@ -642,10 +677,10 @@ export async function renderStadt(app) {
         }).join('')}
         <span class="plan-ich" style="left:${(spieler.x * zm * 100) / 640}%;top:${(spieler.y * zm * 100) / uebersicht.canvas.height}%"></span>
       </div>
-      <p class="plan-hinweis">Befreite Stationen sind Schnellreise-Punkte: antippen und hinspringen. Gold = befreit, orange = jetzt dran, lila = unter dem Netz.</p>
+      <p class="plan-hinweis">Schnellreise mit der Stadtbahn: Befreite Stationen und die Station, die jetzt dran ist, antippen und hinspringen. Gold = befreit, orange = jetzt dran, lila = noch offline.</p>
       <ol class="plan-liste">${stationen.map((st) => {
         const stat = status(st);
-        return `<li class="plan-${stat}"><button type="button" data-i="${st.i}"><b>${st.nr}</b> ${escapeHtml(st.name)} <small>${stat === 'befreit' ? '✨' : stat === 'aktuell' ? '◀ jetzt' : stat === 'gesperrt' ? '🕸️' : ''}</small></button></li>`;
+        return `<li class="plan-${stat}"><button type="button" data-i="${st.i}"><b>${st.nr}</b> ${escapeHtml(st.name)} <small>${stat === 'befreit' ? '✨' : stat === 'aktuell' ? '◀ jetzt' : stat === 'gesperrt' ? '📡' : ''}</small></button></li>`;
       }).join('')}</ol>
     </div>`;
     const pc = elPlan.querySelector('#plan-cv');
@@ -674,7 +709,7 @@ export async function renderStadt(app) {
       b.addEventListener('click', () => {
         const st = stationen[+b.dataset.i];
         const stat = status(st);
-        if (stat === 'befreit' || istLehrkraft() || st.i === 0) {
+        if (stat !== 'gesperrt' || istLehrkraft()) {
           spieler.x = st.px;
           spieler.y = st.py + 4;
           [spieler.x, spieler.y] = freierPunkt(W, spieler.x, spieler.y);
@@ -690,7 +725,7 @@ export async function renderStadt(app) {
         } else {
           planZu();
           laufeZu(st.px, st.py);
-          toast({ titel: `Unterwegs zu ${st.name}`, text: stat === 'gesperrt' ? 'Noch unter dem Netz – schau sie dir an, betreten geht erst später.' : 'Folge der goldenen Spur.', icon: '🚶', art: 'ok' });
+          toast({ titel: `Unterwegs zu ${st.name}`, text: 'Noch offline – schau sie dir an, betreten geht erst später.', icon: '🚶', art: 'ok' });
         }
       })
     );
@@ -702,9 +737,9 @@ export async function renderStadt(app) {
     cv.focus();
   }
 
-  /* ------------------------------------------------------------ Netzknoten unterwegs */
-  // Auf dem Weg zur nächsten Station liegen bis zu drei Knoten aus Seidras Netz. Wer
-  // drüberläuft, löst eine kurze Aufgabe aus dem, was schon gelernt ist (Wiederholung).
+  /* ------------------------------------------------------------ Störstellen unterwegs */
+  // Auf dem Weg zur nächsten Station flackern bis zu drei Störstellen von Glitch (intern
+  // „Knoten“). Wer drüberläuft, löst eine kurze Aufgabe aus dem, was schon gelernt ist.
   function legeKnoten(st, pfadListe) {
     const lang = weglaenge(pfadListe);
     if (lang < 140) return setStadtKnoten(st.id, []);
@@ -745,8 +780,8 @@ export async function renderStadt(app) {
     }
     const stimme = await stimmeFuer(st.chapter);
     const g = FIG[st.gespinst];
-    elPanel.innerHTML = `<div class="panel-karte knoten-karte" role="dialog" aria-label="Netzknoten">
-      <div class="knoten-kopf">${sigilSvg(st.gespinst, { groesse: 48 })}<div><span class="chip">Netzknoten · auf dem Weg zu ${escapeHtml(st.name)}</span><h2>${escapeHtml(g?.name || 'Ein Gespinst')} versperrt den Weg</h2></div>
+    elPanel.innerHTML = `<div class="panel-karte knoten-karte" role="dialog" aria-label="Störstelle">
+      <div class="knoten-kopf">${sigilSvg(st.gespinst, { groesse: 48 })}<div><span class="chip">⚡ Störstelle · auf dem Weg zu ${escapeHtml(st.name)}</span><h2>Bug ${escapeHtml(g?.name || '')} blockiert den Weg</h2></div>
         <button class="btn btn-geist btn-klein" type="button" id="knoten-spaeter">Später</button></div>
       <div class="karte schritt knoten-aufgabe" id="knoten-aufgabe"></div>
     </div>`;
@@ -780,7 +815,7 @@ export async function renderStadt(app) {
         setTimeout(() => {
           schliessen();
           const rest = (getStadt().knoten?.[st.id] || []).filter((k) => !k.geloest).length;
-          toast({ titel: 'Knoten gelöst!', text: rest ? `Noch ${rest} auf dem Weg zu ${st.name}.` : `Der Weg zu ${st.name} ist frei.`, icon: '🧵', art: 'ok' });
+          toast({ titel: 'Störstelle repariert!', text: rest ? `Noch ${rest} auf dem Weg zu ${st.name}.` : `Der Weg zu ${st.name} ist frei.`, icon: '🔧', art: 'ok' });
         }, 1400);
       },
       wrong: () => {
@@ -837,8 +872,13 @@ export async function renderStadt(app) {
     }
     const len = Math.hypot(vx, vy);
     spieler.laeuft = len > 0;
+    haltZeit = len > 0 ? haltZeit + dt : 0;
     if (len > 0) {
-      const v = (tasten.has('shift') || (pfad && pfad.length > 6) ? RENNEN : TEMPO) * dt;
+      // Gehen → nach kurzem Anlauf rennen; lange Tipp-Wege und Umschalt sofort schnell; Roller am schnellsten
+      const anlauf = Math.min(1, haltZeit / ANLAUF);
+      const tempo = roller ? ROLLER : tasten.has('shift') || (pfad && pfad.length > 4) ? RENNEN : TEMPO + (RENNEN - TEMPO) * anlauf * anlauf;
+      spieler.tempo = tempo;
+      const v = tempo * dt;
       vx = (vx / len) * v;
       vy = (vy / len) * v;
       const ax = spieler.x, ay = spieler.y;
@@ -849,7 +889,7 @@ export async function renderStadt(app) {
       schritteSeitSpeichern += bewegt;
       if (Math.abs(vx) > Math.abs(vy)) spieler.dir = vx < 0 ? 'links' : 'rechts';
       else spieler.dir = vy < 0 ? 'hinten' : 'vorne';
-      spieler.phase += dt * (v / dt > TEMPO + 1 ? 13 : 9);
+      spieler.phase += dt * (roller ? 4 : v / dt > TEMPO + 1 ? 14 : 10);
       spieler.frame = Math.floor(spieler.phase) % 4;
     } else spieler.frame = -1;
 
@@ -882,7 +922,7 @@ export async function renderStadt(app) {
       naheStation = nah;
       if (nah && !dialogAktiv) {
         const stat = status(nah);
-        elAktion.innerHTML = stat === 'gesperrt' ? `🕸️ ${escapeHtml(nah.name)} – noch unter dem Netz` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten`;
+        elAktion.innerHTML = stat === 'gesperrt' ? `📡 ${escapeHtml(nah.name)} – noch offline` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten`;
         elAktion.hidden = false;
         elAktion.classList.toggle('gesperrt', stat === 'gesperrt');
         if (stat === 'aktuell') sound.xp?.();
@@ -898,7 +938,7 @@ export async function renderStadt(app) {
       leit = Math.hypot(a.px - spieler.x, a.py - spieler.y) < 12 ? null : wegVonNach(W, spieler.x, spieler.y, a.px, a.py);
       if (leit && a.i > 0 && !getStadt().knoten?.[a.id]) legeKnoten(a, leit);
     }
-    // Netzknoten berühren
+    // Störstellen berühren
     if (!dialogAktiv && !panelOffen && !knotenOffen && a) {
       const liste = getStadt().knoten?.[a.id] || [];
       liste.forEach((k, i) => {
@@ -1081,6 +1121,9 @@ export async function renderStadt(app) {
       ctx.stroke();
     }
 
+    const ansicht = { welt2bild, kz: kamera.zoom, dpr, breite, hoehe };
+    echteOrte?.zeichneStrassen(ctx, ansicht);
+
     const a0 = aktuelle();
     // Stationsböden
     for (const st of stationen) {
@@ -1106,27 +1149,20 @@ export async function renderStadt(app) {
       ctx.restore();
     }
 
-    // Netzknoten auf dem Weg
+    // Störstellen auf dem Weg
     if (a0) {
       for (const k of getStadt().knoten?.[a0.id] || []) {
         if (k.geloest || k.x < x0 - 10 || k.x > x1 + 10 || k.y < y0 - 10 || k.y > y1 + 10) continue;
         const [px, py] = welt2bild(k.x, k.y);
         const p = 0.5 + 0.5 * Math.sin(t * 3 + k.x);
         ctx.save();
-        ctx.fillStyle = `rgba(226,60,255,${0.18 + 0.12 * p})`;
+        // flackerndes Pixelfeld auf dem Boden
+        ctx.fillStyle = `rgba(193,60,255,${0.16 + 0.1 * p})`;
         ctx.beginPath();
-        ctx.ellipse(px, py, 5 * z, 3 * z, 0, 0, Math.PI * 2);
+        ctx.ellipse(px, py, 5.5 * z, 3.2 * z, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#e23cff';
-        ctx.lineWidth = Math.max(1, 0.18 * z);
-        for (let s2 = 0; s2 < 8; s2++) {
-          const w = (s2 / 8) * Math.PI * 2 + t * 0.4;
-          ctx.beginPath();
-          ctx.moveTo(px, py - 2 * z);
-          ctx.lineTo(px + Math.cos(w) * 5 * z, py - 2 * z + Math.sin(w) * 3 * z);
-          ctx.stroke();
-        }
-        const img = sigille.knoten;
+        stoerPixel(px - 5 * z, py - 3 * z, 10 * z, 6 * z, k.x * 7 + k.y, 9, 0.9);
+        const img = sigille[a0.gespinst] || sigille.knoten;
         const gr = Math.max(18 * dpr, 4.5 * z);
         if (img.complete) ctx.drawImage(img, px - gr / 2, py - gr - 1.5 * z - p * 0.6 * z, gr, gr);
         ctx.restore();
@@ -1167,6 +1203,9 @@ export async function renderStadt(app) {
       }
     }
     ctx.restore();
+
+    // Schilder der echten Orte (Cafés, Läden, Schulen …) auf den Dächern
+    echteOrte?.zeichnePunkte(ctx, ansicht);
 
     // Tiefensortierte Dinge: Wahrzeichen, Figuren
     const dinge = [];
@@ -1218,7 +1257,25 @@ export async function renderStadt(app) {
     }
     dinge.push({ y: spieler.y, zeichne: () => {
       const [px, py] = welt2bild(spieler.x, spieler.y);
-      drawAvatar(ctx, getAvatar(), { x: px, y: py, s: FIGUR * 1.05 * z, dir: spieler.dir, frame: spieler.frame });
+      if (roller) zeichneRoller(px, py, FIGUR * 1.05 * z, spieler.dir);
+      drawAvatar(ctx, getAvatar(), { x: px, y: py - (roller ? 7 * FIGUR * 1.05 * z : 0), s: FIGUR * 1.05 * z, dir: spieler.dir, frame: roller ? -1 : spieler.frame });
+      // Fahrtwind-Striche bei hohem Tempo
+      if (spieler.laeuft && (spieler.tempo || 0) > TEMPO + 3) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = Math.max(1, 0.25 * z);
+        ctx.lineCap = 'round';
+        const rx = spieler.dir === 'links' ? 1 : spieler.dir === 'rechts' ? -1 : 0, ry = spieler.dir === 'hinten' ? 1 : spieler.dir === 'vorne' ? -1 : 0;
+        for (let i = 0; i < 3; i++) {
+          const ox = (i - 1) * 2.2 * z * (ry ? 1 : 0), oy = (i - 1) * 2.2 * z * (rx ? 1 : 0) - 5 * z;
+          const l = (2 + ((t * 9 + i * 0.37) % 1) * 3) * z;
+          ctx.beginPath();
+          ctx.moveTo(px + ox + rx * 3 * z, py + oy + ry * 3 * z);
+          ctx.lineTo(px + ox + rx * (3 * z + l), py + oy + ry * (3 * z + l));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     } });
     dinge.push({ y: robby.y, zeichne: () => {
       if (!robby.bild.complete || !robby.bild.naturalWidth) return;
@@ -1275,6 +1332,53 @@ export async function renderStadt(app) {
     zeichneMini();
   }
 
+  // E-Roller unter der Figur (s = Figurenmaßstab wie bei drawAvatar)
+  function zeichneRoller(px, py, s, dir) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    const seit = dir === 'links' || dir === 'rechts';
+    const vor = dir === 'links' ? -1 : 1;
+    ctx.fillStyle = 'rgba(20,15,40,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 1 * s, (seit ? 22 : 9) * s, 4 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (seit) {
+      // Trittbrett, Räder, Lenkstange
+      ctx.strokeStyle = '#1d1b2e';
+      ctx.lineWidth = 3.4 * s;
+      ctx.beginPath();
+      ctx.moveTo(px - 15 * s * vor, py - 3 * s);
+      ctx.lineTo(px + 13 * s * vor, py - 3 * s);
+      ctx.stroke();
+      ctx.strokeStyle = '#2ee59d';
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(px + 13 * s * vor, py - 3 * s);
+      ctx.lineTo(px + 17 * s * vor, py - 46 * s);
+      ctx.lineTo(px + 11 * s * vor, py - 47 * s);
+      ctx.stroke();
+      ctx.fillStyle = '#1d1b2e';
+      for (const wx of [-15, 15]) {
+        ctx.beginPath();
+        ctx.arc(px + wx * s * vor, py - 1 * s, 3.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = '#2ee59d';
+      ctx.lineWidth = 2.4 * s;
+      const hy = dir === 'hinten' ? -40 : -44;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 2 * s);
+      ctx.lineTo(px, py + hy * s);
+      ctx.moveTo(px - 9 * s, py + hy * s);
+      ctx.lineTo(px + 9 * s, py + hy * s);
+      ctx.stroke();
+      ctx.fillStyle = '#1d1b2e';
+      ctx.fillRect(px - 4 * s, py - 6 * s, 8 * s, 8 * s);
+    }
+    ctx.restore();
+  }
+
   // Sprechblase über einer Figur (Bildkoordinaten, Spitze zeigt nach unten auf by)
   function sprechblase(bx, by, text, alpha = 1) {
     const fs = 12.5 * dpr;
@@ -1314,45 +1418,53 @@ export async function renderStadt(app) {
     ctx.restore();
   }
 
+  // Zufällige Pixelblöcke in Glitch-Farben, die im Takt springen (Bildkoordinaten)
+  function stoerPixel(x0, y0, b, h, saat, anzahl, alpha = 1) {
+    const takt = Math.floor(t * 10);
+    const farben = ['#ff3cb0', '#2fe6ff', '#c13cff', '#ffffff'];
+    for (let i = 0; i < anzahl; i++) {
+      const r1 = zufall(saat + i * 1.37 + takt * 0.91), r2 = zufall(saat * 0.7 + i * 2.11 + takt * 1.3), r3 = zufall(saat + i * 3.3 + takt);
+      if (r3 < 0.25) continue;
+      const g = Math.max(2 * dpr, (0.06 + r3 * 0.09) * Math.min(b, h * 2));
+      ctx.globalAlpha = alpha * (0.5 + r3 * 0.5);
+      ctx.fillStyle = farben[i % farben.length];
+      ctx.fillRect(x0 + r1 * (b - g), y0 + r2 * (h - g), g, g * (r3 > 0.7 ? 0.4 : 1));
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function zeichneStation(st, z) {
     const stat = status(st);
     const [px, py] = welt2bild(st.wx, st.wy);
     const mz = z * 0.8;
     zeichneWahrzeichen(ctx, st.id, px, py, mz, { t, grau: stat === 'gesperrt' });
     const hoch = (HOEHE[st.id] || 25) * mz;
-    // Schattennetz über besetzten Orten
+    // Glitchs Störung über Orten, die noch offline sind: Bildrauschen, verrutschte Streifen, Pixelblöcke
     if (stat !== 'befreit') {
+      const breiteW = 58 * mz, x0w = px - breiteW / 2, y0w = py - hoch * 1.08;
       ctx.save();
-      ctx.globalAlpha = stat === 'aktuell' ? 0.85 : 0.5;
-      ctx.strokeStyle = '#e23cff';
-      ctx.lineWidth = Math.max(1, 0.12 * z);
-      const cx = px, cy = py - hoch * 0.55, r = hoch * 0.75;
-      for (let k = 0; k < 10; k++) {
-        const w = (k / 10) * Math.PI * 2 + Math.sin(t * 0.3) * 0.05;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(w) * r, cy + Math.sin(w) * r * 0.8);
-        ctx.stroke();
+      ctx.globalAlpha = stat === 'aktuell' ? 1 : 0.6;
+      // Scanlines
+      ctx.fillStyle = 'rgba(30,8,60,0.16)';
+      for (let y = y0w; y < py; y += Math.max(2, 0.55 * z)) ctx.fillRect(x0w, y, breiteW, Math.max(1, 0.2 * z));
+      // verrutschte Farbstreifen (wechseln mehrmals pro Sekunde)
+      const takt = Math.floor(t * (stat === 'aktuell' ? 9 : 4));
+      for (let k = 0; k < 4; k++) {
+        const r1 = zufall(takt * 3.1 + k * 7 + st.i), r2 = zufall(takt * 5.7 + k * 3 + st.i);
+        if (r1 < 0.35) continue;
+        const sy = y0w + r2 * hoch, sh = (0.4 + r1 * 1.3) * z, versatz = (r1 - 0.6) * 9 * z;
+        ctx.fillStyle = k % 2 ? 'rgba(47,230,255,0.55)' : 'rgba(255,60,176,0.55)';
+        ctx.fillRect(x0w + versatz, sy, breiteW * (0.5 + r2 * 0.5), sh);
       }
-      for (let ring = 1; ring <= 3; ring++) {
-        ctx.beginPath();
-        for (let k = 0; k <= 10; k++) {
-          const w = (k / 10) * Math.PI * 2;
-          const rr = (r * ring) / 3.2;
-          const qx = cx + Math.cos(w) * rr, qy = cy + Math.sin(w) * rr * 0.8;
-          if (k) ctx.lineTo(qx, qy);
-          else ctx.moveTo(qx, qy);
-        }
-        ctx.stroke();
-      }
+      stoerPixel(x0w, y0w, breiteW, hoch, st.i * 13 + takt, stat === 'aktuell' ? 14 : 7, 0.8);
       ctx.restore();
-      // Gespinst schwebt darüber
+      // Der Bug schwebt darüber
       const img = sigille[st.gespinst];
       if (img?.complete && stat === 'aktuell') {
         const gr = Math.max(26 * dpr, 7 * z);
         const schw = Math.sin(t * 2.2 + st.i) * 0.8 * z;
         ctx.save();
-        ctx.shadowColor = '#e23cff';
+        ctx.shadowColor = '#c13cff';
         ctx.shadowBlur = 18 * dpr;
         ctx.drawImage(img, px - gr / 2, py - hoch - gr - 2 * z + schw, gr, gr);
         ctx.restore();
