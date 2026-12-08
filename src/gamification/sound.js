@@ -82,6 +82,23 @@ export const sound = {
   alarm() {
     ton({ freq: 330, dauer: 0.35, typ: 'sawtooth', vol: 0.07, gleit: 240 });
   },
+  kasse() {
+    // Münzen klimpern: „Ka-tsching“
+    [0, 0.07, 0.14].forEach((st, i) => ton({ freq: 1760 + i * 220, dauer: 0.12, typ: 'triangle', vol: 0.06, start: st }));
+    ton({ freq: 2637, dauer: 0.35, typ: 'sine', vol: 0.07, start: 0.22 });
+  },
+  drucker() {
+    // Fahrkartenautomat druckt: kurzes Rattern
+    for (let i = 0; i < 9; i++) ton({ freq: 180 + (i % 2) * 60, dauer: 0.04, typ: 'square', vol: 0.03, start: i * 0.055 });
+  },
+  pfiff() {
+    // Kontrolleur: kurzer Pfiff
+    ton({ freq: 2200, dauer: 0.18, typ: 'sine', vol: 0.06, gleit: 2600 });
+    ton({ freq: 2600, dauer: 0.3, typ: 'sine', vol: 0.06, start: 0.2, gleit: 2300 });
+  },
+  plumps() {
+    ton({ freq: 160, dauer: 0.25, typ: 'sine', vol: 0.12, gleit: 60 });
+  },
   gong() {
     // Haltestellen-Ansage: „Ding-dong“
     ton({ freq: 784, dauer: 0.5, typ: 'sine', vol: 0.07 });

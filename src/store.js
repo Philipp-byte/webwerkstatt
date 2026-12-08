@@ -35,6 +35,8 @@ function leerer() {
     // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
     avatar: null,
     // Heilbronn: Position (Meter), gesehene Szenen, erhaltene Belohnungen
+    // Geld der Stadt Heilbronn (in Cent): verdient mit Aufgaben, ausgegeben für Fahrkarten
+    geld: { cent: 300, verdient: 0, konto: [], einzel: 0, tagBis: null, schwarz: 0, kontrollen: 0, brief: false },
     stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0, entdeckt: {}, pakete: {}, orte: {} },
   };
 }
@@ -55,6 +57,8 @@ function migriere(s) {
   out.stats = { ...basis.stats, ...(s?.stats || {}) };
   out.story = { ...basis.story, ...(s?.story || {}) };
   out.stadt = { ...basis.stadt, ...(s?.stadt || {}) };
+  out.geld = { ...basis.geld, ...(s?.geld || {}) };
+  if (!Array.isArray(out.geld.konto)) out.geld.konto = [];
   if (!Array.isArray(out.stadt.belohnungen)) out.stadt.belohnungen = [];
   if (!out.stadt.entdeckt || typeof out.stadt.entdeckt !== 'object') out.stadt.entdeckt = {};
   out.avatar = s?.avatar && typeof s.avatar === 'object' ? s.avatar : null;
@@ -155,6 +159,78 @@ export function vergibXp(betrag, { key = null } = {}) {
   const levelNachher = levelAus(s.xp);
   save();
   return { xp: menge, levelup: levelNachher > levelVorher ? levelNachher : null };
+}
+
+/* ---------- Geld und Fahrkarten ---------- */
+
+export const PREISE = { einzel: 200, tag: 500, strafe: 300 };
+
+export function euro(cent) {
+  return `${(cent / 100).toFixed(2).replace('.', ',')} €`;
+}
+
+// Geld gutschreiben (key = nur einmal, z. B. erste fehlerfreie Lektion). Gibt den Betrag zurück.
+export function verdiene(cent, { key = null, grund = '' } = {}) {
+  const s = load();
+  cent = Math.round(cent);
+  if (!cent || (key && s.granted[`€${key}`])) return 0;
+  s.geld.cent += cent;
+  if (cent > 0) s.geld.verdient += cent;
+  s.geld.konto.unshift({ t: Date.now(), cent, grund });
+  s.geld.konto = s.geld.konto.slice(0, 40);
+  if (key) s.granted[`€${key}`] = true;
+  save();
+  return cent;
+}
+
+export function bezahle(cent, grund = '') {
+  const s = load();
+  if (s.geld.cent < cent) return false;
+  s.geld.cent -= cent;
+  s.geld.konto.unshift({ t: Date.now(), cent: -cent, grund });
+  s.geld.konto = s.geld.konto.slice(0, 40);
+  save();
+  return true;
+}
+
+export function tageskarteGilt() {
+  return load().geld.tagBis === heute();
+}
+
+export function kaufeFahrkarte(art) {
+  const s = load();
+  if (art === 'tag' && tageskarteGilt()) return false;
+  if (!bezahle(PREISE[art], art === 'tag' ? 'Tageskarte Stadtbahn' : 'Einzelfahrt Stadtbahn')) return false;
+  if (art === 'tag') s.geld.tagBis = heute();
+  else s.geld.einzel += 1;
+  save();
+  return true;
+}
+
+// Beim Einsteigen: Tageskarte zeigen oder eine Einzelfahrt entwerten. null = ohne Fahrkarte.
+export function entwerte() {
+  const s = load();
+  if (tageskarteGilt()) return 'tag';
+  if (s.geld.einzel > 0) {
+    s.geld.einzel -= 1;
+    save();
+    return 'einzel';
+  }
+  return null;
+}
+
+export function geldBriefGelesen() {
+  load().geld.brief = true;
+  save();
+}
+
+export function erwischt() {
+  const s = load();
+  s.geld.schwarz += 1;
+  save();
+  const strafe = s.geld.cent >= PREISE.strafe ? PREISE.strafe : 0;
+  if (strafe) bezahle(strafe, 'Strafe: ohne Fahrkarte erwischt');
+  return strafe;
 }
 
 /* ---------- Statistik ---------- */

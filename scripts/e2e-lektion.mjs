@@ -114,6 +114,15 @@ try {
   const eintrag = gespeichert.lessons[`${chapterId}/${lessonId}`];
   console.log(`✔ ${chapterId}/${lessonId}: ${lektion.steps.length} Schritte, ${sterne} Sterne, Kopfzeile ${xp}, gespeichert: ${JSON.stringify(eintrag)}, XP gesamt ${gespeichert.xp}`);
   if (!eintrag?.done || sterne !== 3 || gespeichert.xp <= 0) throw new Error('Abschluss unvollständig');
+  // Lohn vom Bürgermeister: fehlerfrei = 3 € Lohn + 2 € Prämie zusätzlich zum Startgeld
+  const geld = gespeichert.geld?.cent;
+  console.log(`  Lohn: Guthaben ${geld} Cent, Lohnzettel ${(await page.$('.abschluss .lohnzettel')) ? 'da' : 'FEHLT'}`);
+  if (!(geld >= 800)) throw new Error('Kein Lohn für die fehlerfreie Lektion');
+  const bild = process.argv.find((a) => a.startsWith('--bild='));
+  if (bild) {
+    await page.waitForTimeout(2200);
+    await page.screenshot({ path: bild.slice(7) });
+  }
   if (fehler.length) throw new Error(fehler.join('\n'));
 } catch (e) {
   console.error(`✘ ${chapterId}/${lessonId}:`, e.message);

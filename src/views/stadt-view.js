@@ -18,9 +18,10 @@ import { baueSchiffe, zeichneBoot, wasserBei, landBei, anderesUfer } from '../st
 import { charakterFuer, MUSIK, FUNDSACHEN, woText, WETTER_SPRUECHE, SCHNEEBALL } from '../stadt/leute.js';
 import { baueWetter, weihnachtsmarkt, zeichneBude, zeichneBaum, istAdvent } from '../stadt/wetter.js';
 import { HUNDE, zeichneHund, zeichneKatze } from '../stadt/tiere.js';
-import { baueHalte, zeichneHaltestelle, zeichneBahn } from '../stadt/bahn.js';
+import { baueHalte, zeichneHaltestelle, zeichneBahn, zeichneAutomat } from '../stadt/bahn.js';
+import { muenzenFliegen, lohnzettel, AUTOMAT_BILD, KONTROLLEUR_BILD, bild as bildBM, BUERGERMEISTER } from '../gamification/geld.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
-import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln } from '../store.js';
+import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln, verdiene, euro, kaufeFahrkarte, entwerte, erwischt, tageskarteGilt, PREISE, geldBriefGelesen } from '../store.js';
 import { renderStep } from '../engine/steps.js';
 import { antwort as leitnerAntwort, faellig } from '../gamification/leitner.js';
 import { stimmeFuer, blaseEinhaengen } from '../engine/figuren.js';
@@ -179,6 +180,9 @@ export async function renderStadt(app) {
       <div class="hud-dialog" id="dialog" hidden></div>
       <div class="stadt-panel" id="panel" hidden></div>
       <div class="stadt-plan" id="plan" hidden></div>
+      <div class="automat-fenster" id="automat" hidden></div>
+      <div class="kontrolle" id="kontrolle" hidden></div>
+      <div class="buergermeister-brief" id="brief" hidden></div>
       <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · B = Boot · E = Station/Reden/Einsteigen · Q = Schneeball (bei Schnee) · M = Stadtplan</div>
       <div class="hud-quelle">Karte © OpenStreetMap-Mitwirkende</div>
     </div>`;
@@ -192,6 +196,9 @@ export async function renderStadt(app) {
   const elDialog = app.querySelector('#dialog');
   const elPanel = app.querySelector('#panel');
   const elPlan = app.querySelector('#plan');
+  const elAutomat = app.querySelector('#automat');
+  const elKontrolle = app.querySelector('#kontrolle');
+  const elBrief = app.querySelector('#brief');
 
   /* ------------------------------------------------------------ Zustand */
   const st0 = getStadt();
@@ -679,7 +686,10 @@ export async function renderStadt(app) {
       elRoller.setAttribute('aria-pressed', 'false');
       elRoller.classList.remove('an');
     }
-    bahnFahrt = { b, ab: t };
+    const karte = entwerte(); // 'tag', 'einzel' oder null (ohne Fahrkarte)
+    // Kontrolle: nicht bei jeder Fahrt, aber oft – ohne Fahrkarte noch etwas öfter
+    const kontrolleAb = zufall(t * 3.7 + b.nr) < (karte ? 0.45 : 0.65) ? t + 5 + zufall(t * 1.3) * 5 : null;
+    bahnFahrt = { b, ab: t, karte, kontrolleAb };
     b.halt = Math.min(Math.max(b.halt, 1.5), 2.5); // Türen schließen sich gleich
     pfad = null;
     tippZiel = null;
@@ -689,10 +699,15 @@ export async function renderStadt(app) {
     zaehle('bahnfahrten');
     const erg = vergibXp(5, { key: 'erste-bahnfahrt' });
     if (erg) verarbeiteXp(erg);
-    toast({ titel: 'Einsteigen bitte! 🚋', text: `Du fährst ab ${b.haltBei || 'hier'} mit der Stadtbahn. An der nächsten Haltestelle kannst du mit E aussteigen.`, icon: '🚋', art: 'ok', dauer: 3600 });
+    if (karte === 'einzel') sound.stempel?.();
+    toast(
+      karte
+        ? { titel: karte === 'tag' ? 'Tageskarte gilt 📅' : 'Einzelfahrt entwertet 🎫', text: `Gute Fahrt ab ${b.haltBei || 'hier'}! An der nächsten Haltestelle kannst du mit E aussteigen.`, icon: '🚋', art: 'ok', dauer: 3600 }
+        : { titel: 'Ohne Fahrkarte eingestiegen! 😬', text: 'Wenn kontrolliert wird, fliegst du an der nächsten Haltestelle raus. Fahrkarten gibt’s am Automaten neben dem grünen H.', icon: '⚠️', art: 'fehler', dauer: 4200 },
+    );
     meldeMeilensteine(meilensteinePruefen({ ereignis: 'bahn' }));
   }
-  function bahnAussteigen() {
+  function bahnAussteigen(still = false) {
     if (!bahnFahrt) return;
     const b = bahnFahrt.b;
     const h = halte.find((h) => h.name === b.haltBei);
@@ -702,12 +717,141 @@ export async function renderStadt(app) {
     robby.y = spieler.y - 1;
     spieler.dir = 'vorne';
     bahnFahrt = null;
+    kontrolleWeg(still ? 1600 : 0);
+    if (still) return;
     sound.klick?.();
     if (b.haltBei) toast({ titel: b.haltBei, text: 'Ausgestiegen. Danke, dass du mit der Stadtbahn gefahren bist!', icon: '🚏', art: 'ok', dauer: 2600 });
   }
+  /* ------------------------------------------------------------ Fahrkarten: Automat, Kontrolle, Rauswurf */
+  let automatOffen = false;
+  let rauswurf = null; // { ab, x0, y0, gelandet }
+  const automatPos = (h) => [h.sx + 2.8, h.sy + 0.4];
+  function automatInfo() {
+    const g = getState().geld;
+    if (tageskarteGilt()) return '📅 Deine Tageskarte gilt heute – fahr, so oft du willst.';
+    if (g.einzel) return `🎫 Du hast ${g.einzel} Einzelfahrt${g.einzel > 1 ? 'en' : ''}. Sie wird beim Einsteigen entwertet.`;
+    return '⚠️ Du hast keine Fahrkarte. Wer ohne fährt, fliegt bei der Kontrolle raus.';
+  }
+  function automatZeichnen(h) {
+    const g = getState().geld;
+    elAutomat.innerHTML = `<div class="automat-karte" role="dialog" aria-label="Fahrkartenautomat">
+      <button class="automat-zu" type="button" aria-label="Schließen">✕</button>
+      <div class="automat-bild"><img src="${AUTOMAT_BILD}" alt="" width="150" height="240"><div class="automat-ticket" id="aut-ticket"><b>HEILBRONN</b><span>🚋 Stadtbahn</span></div></div>
+      <div class="automat-rechts">
+        <div class="automat-kopf">🚏 Haltestelle ${escapeHtml(h.name)}</div>
+        <h3>Fahrkarte kaufen</h3>
+        <div class="automat-guthaben"><span>Dein Guthaben</span><b>${euro(g.cent)}</b></div>
+        <div class="automat-wahl">
+          <button type="button" data-art="einzel" ${g.cent < PREISE.einzel ? 'disabled' : ''}><span class="aw-name">🎫 Einzelfahrt</span><b>${euro(PREISE.einzel)}</b><small>eine Fahrt, bis du aussteigst</small></button>
+          <button type="button" data-art="tag" ${g.cent < PREISE.tag || tageskarteGilt() ? 'disabled' : ''}><span class="aw-name">📅 Tageskarte</span><b>${euro(PREISE.tag)}</b><small>heute beliebig oft</small></button>
+        </div>
+        <p class="automat-info">${automatInfo()}</p>
+        ${g.cent < PREISE.einzel ? `<p class="automat-tipp"><img src="${bildBM('sorge')}" alt="" width="52" height="52"><span>Zu wenig Geld? ${escapeHtml(BUERGERMEISTER.kurz)} bezahlt jede Aufgabe: Lektionen, Störstellen, Hinterhalte und Duelle. <b>Fehlerfrei gibt’s mehr!</b></span></p>` : ''}
+      </div>
+    </div>`;
+    elAutomat.querySelector('.automat-zu').addEventListener('click', automatZu);
+    elAutomat.querySelectorAll('[data-art]').forEach((k) => k.addEventListener('click', () => fahrkarteKaufen(k.dataset.art, h)));
+  }
+  function automatAuf(h) {
+    automatOffen = true;
+    tasten.clear();
+    pfad = null;
+    tippZiel = null;
+    elAutomat.hidden = false;
+    automatZeichnen(h);
+    sound.klick?.();
+  }
+  function automatZu() {
+    automatOffen = false;
+    elAutomat.hidden = true;
+    elAutomat.innerHTML = '';
+  }
+  function fahrkarteKaufen(art, h) {
+    if (!kaufeFahrkarte(art)) {
+      sound.falsch?.();
+      return;
+    }
+    sound.drucker?.();
+    elAutomat.querySelectorAll('[data-art]').forEach((k) => (k.disabled = true));
+    const tk = elAutomat.querySelector('#aut-ticket');
+    tk.classList.add('druckt');
+    setTimeout(() => {
+      if (!automatOffen) return;
+      automatZeichnen(h);
+      sound.stempel?.();
+      toast({ titel: art === 'tag' ? 'Tageskarte gekauft 📅' : 'Einzelfahrt gekauft 🎫', text: `−${euro(PREISE[art])} · ${art === 'tag' ? 'Gilt heute für alle Fahrten.' : 'Wird beim Einsteigen entwertet.'}`, icon: '🎫', art: 'ok', dauer: 2600 });
+    }, 1500);
+  }
+  function kontrolleWeg(ms = 0) {
+    setTimeout(() => {
+      if (bahnFahrt?.kontrolle && !bahnFahrt.kontrolleFertig) return;
+      elKontrolle.classList.remove('rein');
+      setTimeout(() => {
+        if (!elKontrolle.classList.contains('rein')) elKontrolle.hidden = true;
+      }, 400);
+    }, ms);
+  }
+  function kontrolleStart() {
+    const f = bahnFahrt;
+    f.kontrolle = true;
+    sound.pfiff?.();
+    zaehle('kontrollen');
+    elKontrolle.className = 'kontrolle';
+    elKontrolle.hidden = false;
+    elKontrolle.innerHTML = `<img src="${KONTROLLEUR_BILD}" alt="Kontrolleur" width="120" height="120"><div class="kontrolle-text"><b>Fahrkartenkontrolle!</b><span>Die Fahrscheine, bitte.</span><span class="kontrolle-scan"></span></div>`;
+    void elKontrolle.offsetWidth;
+    elKontrolle.classList.add('rein');
+    setTimeout(() => {
+      if (bahnFahrt !== f) return;
+      f.kontrolleFertig = true;
+      const text = elKontrolle.querySelector('.kontrolle-text');
+      if (f.karte) {
+        elKontrolle.classList.add('ok');
+        text.innerHTML = `<b>✅ Alles in Ordnung.</b><span>${f.karte === 'tag' ? 'Tageskarte' : 'Einzelfahrt'} – danke und gute Weiterfahrt!</span>`;
+        sound.richtig?.();
+        setTimeout(() => {
+          if (bahnFahrt === f) kontrolleWeg();
+        }, 2600);
+      } else {
+        const strafe = erwischt();
+        f.raus = true;
+        elKontrolle.classList.add('erwischt');
+        text.innerHTML = `<b>🚨 Ohne Fahrschein?!</b><span>An der nächsten Haltestelle ist für dich Schluss.${strafe ? ` Strafe: ${euro(strafe)}.` : ''}</span>`;
+        sound.alarm?.();
+      }
+    }, 1900);
+  }
+  function rauswerfen() {
+    const b = bahnFahrt.b;
+    const x0 = b.x, y0 = b.y;
+    b.verbot = t + 20; // in diese Bahn lässt dich der Kontrolleur so schnell nicht wieder rein
+    bahnAussteigen(true);
+    rauswurf = { ab: t, x0, y0, gelandet: false };
+    sound.wusch?.();
+    toast({ titel: 'Rausgeflogen! 😵', text: 'Ohne Fahrkarte darfst du nicht mitfahren. Fahrkarten gibt’s am Automaten neben dem grünen H – das Geld verdienst du mit Aufgaben.', icon: '🚨', art: 'fehler', dauer: 5000 });
+    robby.sagt = 'Autsch! Beim nächsten Mal ziehen wir vorher eine Fahrkarte, ja?';
+    robby.sagtBis = t + 6;
+  }
+  // Brief vom Bürgermeister (einmal): erklärt Lohn, Startgeld und Fahrkarten
+  function briefZeigen() {
+    elBrief.hidden = false;
+    elBrief.innerHTML = `<div class="brief-karte" role="dialog" aria-label="Brief vom Bürgermeister">
+      ${lohnzettel({ titel: 'Post vom Rathaus', stimmung: 'freude', summe: 0, satz: `Willkommen in Heilbronn! Die Stadt beauftragt dich, Glitchs Störungen zu reparieren. Jede Aufgabe bezahle ich dir: fehlerfrei gibt’s eine Prämie, Fehler und Tipps kosten etwas. Als Startgeld bekommst du ${euro(300)} – genug für eine Fahrkarte. Wer ohne Fahrkarte Stadtbahn fährt, fliegt bei der Kontrolle raus!` })}
+      <ul class="brief-preise"><li>🏁 Lektion: 3 € <b>+2 € fehlerfrei</b>, −0,50 € je Fehler</li><li>🔧 Störstelle: 1 € (mit Fehler 0,50 €)</li><li>⚔️ Station befreit: 10 € <b>+5 € fehlerfrei</b></li><li>🎫 Einzelfahrt ${euro(PREISE.einzel)} · Tageskarte ${euro(PREISE.tag)}</li></ul>
+      <button class="btn btn-primaer" type="button" id="brief-ok">Alles klar, los geht’s!</button>
+    </div>`;
+    elBrief.querySelector('.lohn-summe')?.remove();
+    elBrief.querySelector('#brief-ok').addEventListener('click', () => {
+      geldBriefGelesen();
+      elBrief.hidden = true;
+      elBrief.innerHTML = '';
+      sound.klick?.();
+    });
+  }
+
   function bahnInDerNaehe() {
     for (const b of bahnen) {
-      if (!(b.halt > 0.8) || !b.haltBei) continue;
+      if (!(b.halt > 0.8) || !b.haltBei || b.verbot > t) continue;
       for (const [sx, sy] of b.spur) if (Math.abs(sx - spieler.x) < 6 && Math.abs(sy - spieler.y) < 6 && Math.hypot(sx - spieler.x, sy - spieler.y) < 6) return b;
       if (Math.hypot(b.x - spieler.x, b.y - spieler.y) < 6) return b;
     }
@@ -842,6 +986,10 @@ export async function renderStadt(app) {
 
   /* ------------------------------------------------------------ Eingabe */
   const tasteRunter = (e) => {
+    if (automatOffen || !elBrief.hidden) {
+      if (e.key === 'Escape' && automatOffen) automatZu();
+      return;
+    }
     if (dialogAktiv) {
       if ([' ', 'Enter', 'e', 'E', 'Escape'].includes(e.key)) {
         e.preventDefault();
@@ -1007,7 +1155,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, schneeball, baelle, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, bahnen, halte, get bahnFahrt() { return bahnFahrt; }, bahnEinsteigen, bahnAussteigen, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
+  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, schneeball, baelle, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, bahnen, halte, get bahnFahrt() { return bahnFahrt; }, bahnEinsteigen, bahnAussteigen, kontrolleStart, automatAuf, get rauswurf() { return rauswurf; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -1182,7 +1330,7 @@ export async function renderStadt(app) {
         }).join('')}
         <span class="plan-ich" style="left:${(spieler.x * zm * 100) / 640}%;top:${(spieler.y * zm * 100) / uebersicht.canvas.height}%"></span>
       </div>
-      <p class="plan-hinweis">Schnellreise mit der Stadtbahn: Befreite Stationen und die Station, die jetzt dran ist, antippen und hinspringen. Gold = befreit, orange = jetzt dran, lila = noch offline.</p>
+      <p class="plan-hinweis">Schnellreise mit der Stadtbahn (kostet eine Fahrkarte, Tageskarte gilt): Befreite Stationen und die Station, die jetzt dran ist, antippen und hinspringen. Gold = befreit, orange = jetzt dran, lila = noch offline.</p>
       ${albumHtml()}
       <ol class="plan-liste">${stationen.map((st) => {
         const stat = status(st);
@@ -1216,6 +1364,17 @@ export async function renderStadt(app) {
         const st = stationen[+b.dataset.i];
         const stat = status(st);
         if (stat !== 'gesperrt' || istLehrkraft()) {
+          // Schnellreise = Stadtbahn: Tageskarte, Einzelfahrt oder am Automaten eine ziehen
+          let karte = istLehrkraft() ? 'lehrkraft' : entwerte();
+          if (!karte && kaufeFahrkarte('einzel')) karte = entwerte() && 'gekauft';
+          if (!karte) {
+            planZu();
+            sound.falsch?.();
+            toast({ titel: 'Keine Fahrkarte 🎫', text: `Für die Schnellreise brauchst du eine Fahrkarte (${euro(PREISE.einzel)}), aber dein Guthaben reicht nicht. Erledige Aufgaben – der Bürgermeister bezahlt dich!`, icon: '🚫', art: 'fehler', dauer: 4600 });
+            return;
+          }
+          automatZu();
+          bahnFahrt = null;
           boot = false;
           unter = null;
           bahnFahrt = null;
@@ -1231,7 +1390,7 @@ export async function renderStadt(app) {
           leit = null;
           sound.klick?.();
           planZu();
-          toast({ titel: `Schnellreise: ${st.name}`, text: 'Mit der Stadtbahn ist alles nah.', icon: '🚋', art: 'ok' });
+          toast({ titel: `Schnellreise: ${st.name}`, text: karte === 'tag' ? 'Mit deiner Tageskarte – gute Fahrt!' : karte === 'gekauft' ? `Fahrkarte am Automaten gezogen (−${euro(PREISE.einzel)}) und entwertet.` : karte === 'einzel' ? 'Einzelfahrt entwertet. Mit der Stadtbahn ist alles nah.' : 'Mit der Stadtbahn ist alles nah.', icon: '🚋', art: 'ok' });
         } else {
           planZu();
           laufeZu(st.px, st.py);
@@ -1345,6 +1504,15 @@ export async function renderStadt(app) {
         const erg = vergibXp(versucht ? 5 : 15, { key: `knoten:${st.id}:${index}` });
         verarbeiteXp(erg, karte);
         sound.richtig?.();
+        // Die Stadt zahlt: beim ersten Versuch richtig 1 €, sonst 50 Cent
+        const lohn = verdiene(versucht ? 50 : 100, { key: `knoten:${st.id}:${index}`, grund: 'Störstelle repariert' });
+        if (lohn) {
+          const z = document.createElement('div');
+          z.className = 'lohn-mini';
+          z.innerHTML = `🏛️ <b>+${euro(lohn)}</b> von der Stadt${versucht ? ' <small>(mit Fehler nur die Hälfte)</small>' : ' <small>– fehlerfrei!</small>'}`;
+          karte.appendChild(z);
+          setTimeout(() => muenzenFliegen(z, lohn), 200);
+        }
         const lob = stimme.erfolg();
         if (lob) blaseEinhaengen(karte, lob.id, lob.text, { art: 'lob', pose: lob.pose, klein: true });
         setTimeout(() => {
@@ -1385,7 +1553,7 @@ export async function renderStadt(app) {
     t += dt;
     elAktion.style.visibility = dialogAktiv || panelOffen ? 'hidden' : '';
     let vx = 0, vy = 0;
-    if (!dialogAktiv && !panelOffen && elPlan.hidden && !unter && !bahnFahrt) {
+    if (!dialogAktiv && !panelOffen && elPlan.hidden && !unter && !bahnFahrt && !automatOffen && elBrief.hidden) {
       if (tasten.has('arrowleft') || tasten.has('a')) vx -= 1;
       if (tasten.has('arrowright') || tasten.has('d')) vx += 1;
       if (tasten.has('arrowup') || tasten.has('w')) vy -= 1;
@@ -1532,19 +1700,25 @@ export async function renderStadt(app) {
       }
     }
     const bahnNah = !bahnFahrt && !boot && !unter ? bahnInDerNaehe() : null;
+    const automatH = !bahnFahrt && !boot && !unter && !bahnNah ? halte.find((h) => { const [ax, ay] = automatPos(h); return Math.abs(ax - spieler.x) < 4 && Math.abs(ay - spieler.y) < 4; }) : null;
     let neu = null;
-    if (dialogAktiv || unter) neu = null;
-    else if (nah && !bahnFahrt) {
+    if (dialogAktiv || unter || automatOffen) neu = null;
+    // Eine noch gesperrte Station verdeckt nicht das Einsteigen in eine wartende Bahn
+    else if (nah && !bahnFahrt && !(bahnNah && status(nah) === 'gesperrt')) {
       const stat = status(nah);
       const st = nah;
       neu = { key: `st${nah.i}${stat}`, taste: 'e', gesperrt: stat === 'gesperrt', klang: stat === 'aktuell', tun: () => stationBetreten(st),
         html: stat === 'gesperrt' ? `📡 ${escapeHtml(nah.name)} – noch offline` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten` };
     } else if (bahnFahrt) {
       const b = bahnFahrt.b;
-      neu = b.halt > 0.6 && b.haltBei && t - bahnFahrt.ab > 3 ? { key: `raus${b.haltBei}`, taste: 'e', tun: bahnAussteigen, html: `<kbd>E</kbd> 🚏 Aussteigen: ${escapeHtml(b.haltBei)}` } : { key: 'bahnfahrt', gesperrt: true, html: '🚋 Gute Fahrt! Aussteigen an der nächsten Haltestelle' };
+      neu = bahnFahrt.raus ? { key: 'raus-kontrolle', gesperrt: true, html: '🚨 Der Kontrolleur bringt dich zur Tür …' } : b.halt > 0.6 && b.haltBei && t - bahnFahrt.ab > 3 ? { key: `raus${b.haltBei}`, taste: 'e', tun: bahnAussteigen, html: `<kbd>E</kbd> 🚏 Aussteigen: ${escapeHtml(b.haltBei)}` } : { key: 'bahnfahrt', gesperrt: true, html: '🚋 Gute Fahrt! Aussteigen an der nächsten Haltestelle' };
     } else if (bahnNah) {
       const b = bahnNah;
-      neu = { key: `rein${b.nr}${b.haltBei}`, taste: 'e', tun: () => bahnEinsteigen(b), klang: true, html: `<kbd>E</kbd> 🚋 Einsteigen (${escapeHtml(b.haltBei)})` };
+      const hatKarte = tageskarteGilt() || getState().geld.einzel > 0;
+      neu = { key: `rein${b.nr}${b.haltBei}${hatKarte}`, taste: 'e', tun: () => bahnEinsteigen(b), klang: true, html: hatKarte ? `<kbd>E</kbd> 🚋 Einsteigen (${escapeHtml(b.haltBei)}) · 🎫` : '<kbd>E</kbd> 🚋 Einsteigen – ohne Fahrkarte! 😬' };
+    } else if (automatH) {
+      const h = automatH;
+      neu = { key: `aut${h.name}`, taste: 'e', tun: () => automatAuf(h), html: '<kbd>E</kbd> 🎫 Fahrkarte kaufen' };
     } else if (boot) {
       const land = landBei(W, spieler.x, spieler.y, 9);
       neu = land ? { key: 'aus', taste: 'b', tun: aussteigen, html: '<kbd>B</kbd> ⚓ Aussteigen' } : { key: 'fahrt', gesperrt: true, html: '⛵ Ahoi! Zum Aussteigen ans Ufer fahren' };
@@ -1752,7 +1926,7 @@ export async function renderStadt(app) {
         b.halt = mit ? 9 : 7;
         b.haltBei = h.name;
         b.letzterHalt = h.name;
-        if (mit) {
+        if (mit && !bahnFahrt.raus) {
           sound.gong?.();
           toast({ titel: h.name, text: 'Haltestelle – drück E oder tippe auf „Aussteigen“. Sitzen bleiben fährt weiter.', icon: '🚏', art: 'ok', dauer: 3200 });
         }
@@ -1785,6 +1959,18 @@ export async function renderStadt(app) {
         if (b.spur.length > 22) b.spur.shift();
       }
     }
+
+    // Fahrkartenkontrolle während der Fahrt; ohne Fahrkarte an der nächsten Haltestelle raus
+    if (bahnFahrt && !bahnFahrt.kontrolle && bahnFahrt.kontrolleAb && t > bahnFahrt.kontrolleAb && bahnFahrt.b.halt <= 0) kontrolleStart();
+    if (bahnFahrt?.raus && bahnFahrt.b.halt > 0 && bahnFahrt.b.haltBei) rauswerfen();
+    if (rauswurf && !rauswurf.gelandet && t - rauswurf.ab >= 0.8) {
+      rauswurf.gelandet = true;
+      sound.plumps?.();
+      for (let i = 0; i < 10; i++) staub.push({ x: spieler.x + (zufall(t * 3 + i) - 0.5) * 5, y: spieler.y + (zufall(t * 7 + i) - 0.5) * 2, ab: t, farbe: '#d8cdb8', r: 1.6 });
+    }
+    if (rauswurf && t - rauswurf.ab > 4) rauswurf = null;
+    // Brief vom Bürgermeister beim ersten Besuch seit dem Geldsystem
+    if (!getState().geld.brief && elBrief.hidden && !dialogAktiv && !panelOffen && t > 3) briefZeigen();
 
     // Autos, Enten, Tauben
     leben.update(dt, t, spieler);
@@ -2254,6 +2440,11 @@ export async function renderStadt(app) {
         const [px, py] = welt2bild(h.sx, h.sy);
         zeichneHaltestelle(ctx, px, py, z, h.name, { mitName: kamera.zoom >= 2.4, dpr, wartet: kommt });
       } });
+      const [ax, ay] = automatPos(h);
+      dinge.push({ y: ay, zeichne: () => {
+        const [px, py] = welt2bild(ax, ay);
+        zeichneAutomat(ctx, px, py, z, { t, nah: Math.hypot(ax - spieler.x, ay - spieler.y) < 4, nacht: zeit.dunkel });
+      } });
     }
     for (const p of pakete) {
       if (p.x < x0 - 5 || p.x > x1 + 5 || p.y < y0 - 5 || p.y > y1 + 10 || paketDa(p)) continue;
@@ -2296,6 +2487,18 @@ export async function renderStadt(app) {
     if (!bahnFahrt) dinge.push({ y: spieler.y, zeichne: () => {
       const [px, py] = welt2bild(spieler.x, spieler.y);
       const sf = FIGUR * 1.05 * z;
+      if (rauswurf && t - rauswurf.ab < 0.8) {
+        // aus der Bahn geworfen: im hohen Bogen mit Salto auf den Bahnsteig
+        const k = (t - rauswurf.ab) / 0.8;
+        const [ax, ay] = welt2bild(rauswurf.x0, rauswurf.y0);
+        const fx = ax + (px - ax) * k, fy = ay + (py - ay) * k - Math.sin(k * Math.PI) * 9 * z;
+        ctx.save();
+        ctx.translate(fx, fy - 36 * sf);
+        ctx.rotate(k * Math.PI * 2.5);
+        drawAvatar(ctx, getAvatar(), { x: 0, y: 36 * sf, s: sf, dir: 'vorne', frame: 1 });
+        ctx.restore();
+        return;
+      }
       if (unter) {
         // langsam versinken: Figur rutscht unter die Wasserlinie, Luftblasen steigen auf
         const k = Math.min(1, (t - unter.ab) / 1.1);
@@ -2333,6 +2536,16 @@ export async function renderStadt(app) {
       const hops = t - auftauchen < 0.4 ? Math.sin(((t - auftauchen) / 0.4) * Math.PI) * 4 * z : 0;
       if (roller) zeichneRoller(px, py, sf, spieler.dir);
       drawAvatar(ctx, getAvatar(), { x: px + schuettel, y: py - hops - (roller ? 7 * sf : 0), s: sf, dir: spieler.dir, frame: roller ? -1 : spieler.frame });
+      if (rauswurf && t - rauswurf.ab < 4) {
+        // benommen: Sterne kreisen um den Kopf
+        ctx.font = `${Math.round(16 * sf)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < 3; i++) {
+          const w = t * 5 + i * 2.1;
+          ctx.fillText(i % 2 ? '💫' : '⭐', px + Math.cos(w) * 16 * sf, py - 80 * sf + Math.sin(w) * 5 * sf);
+        }
+      }
       if (auftrag?.gefunden && !auftrag.ding.katze) {
         ctx.font = `${Math.round(22 * sf)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
         ctx.textAlign = 'center';

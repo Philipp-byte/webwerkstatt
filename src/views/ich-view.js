@@ -1,7 +1,8 @@
 // „Ich“ (Route #/ich): Name, Level, befreite Orte, Sterne, Meilensteine, was sitzt,
 // Hinterhalt-Rekorde, Spielstand sichern/laden, Einstellungen, Lehrkraft.
 
-import { getState, setName, exportSpielstand, importSpielstand, spielstandLoeschen, getSettings, setSetting, meilensteinePruefen, istLehrkraft, getAvatar, getStadt } from '../store.js';
+import { getState, setName, exportSpielstand, importSpielstand, spielstandLoeschen, getSettings, setSetting, meilensteinePruefen, istLehrkraft, getAvatar, getStadt, euro, tageskarteGilt, PREISE } from '../store.js';
+import { bild as bildBM, BUERGERMEISTER } from '../gamification/geld.js';
 import { levelFortschritt } from '../gamification/xp.js';
 import { MEILENSTEINE } from '../gamification/badges.js';
 import { loadKonzepte, loadAlleKapitel, alleOrte } from '../content.js';
@@ -74,7 +75,20 @@ export async function renderIch(app) {
         <div class="stat-kachel"><strong>${genauigkeit} %</strong><small>Treffsicherheit</small></div>
         <div class="stat-kachel"><strong>${s.stats.soundcheckCorrect}</strong><small>Soundcheck-Fragen richtig</small></div>
         <div class="stat-kachel"><strong>${s.hinterhalte.runden || 0}</strong><small>Hinterhalte gespielt</small></div>
-        <div class="stat-kachel"><strong${(naechsterOrt?.name || '').length > 12 ? ' style="font-size:1.05rem"' : ''}>${naechsterOrt ? escapeHtml(naechsterOrt.name) : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Bug ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
+        <div class="stat-kachel"><strong${(naechsterOrt?.name || '').length > 9 ? ' style="font-size:0.86rem;line-height:1.6;overflow-wrap:normal"' : ''}>${naechsterOrt ? escapeHtml(naechsterOrt.name) : 'Alles befreit'}</strong><small>${naechsterOrt ? `nächste Station · Bug ${escapeHtml(naechsterOrt.gespinstName)}` : 'Heilbronn ist frei'}</small></div>
+      </div>
+
+      <div class="sektion karte konto" id="geld">
+        <h2>💶 Dein Konto bei der Stadt Heilbronn</h2>
+        <div class="konto-kopf">
+          <img src="${bildBM(s.geld.verdient ? 'freude' : 'sorge')}" alt="" width="96" height="96">
+          <div>
+            <div class="konto-stand">${euro(s.geld.cent)}</div>
+            <div class="konto-meta">insgesamt verdient: ${euro(s.geld.verdient)} · Fahrkarten: ${tageskarteGilt() ? '📅 Tageskarte gilt heute' : s.geld.einzel ? `🎫 ${s.geld.einzel} Einzelfahrt${s.geld.einzel > 1 ? 'en' : ''}` : 'keine'}${s.geld.schwarz ? ` · 🚨 ${s.geld.schwarz}× ohne Fahrkarte erwischt` : ''}</div>
+            <p class="konto-satz">${escapeHtml(BUERGERMEISTER.name)} bezahlt jede Aufgabe. Lektion 3 € (+2 € fehlerfrei, −0,50 € je Fehler), Störstelle 1 €, Hinterhalt bis 2,50 €, Station befreit 10 € (+5 € fehlerfrei). Einzelfahrt ${euro(PREISE.einzel)}, Tageskarte ${euro(PREISE.tag)}.</p>
+          </div>
+        </div>
+        ${s.geld.konto.length ? `<ul class="konto-liste">${s.geld.konto.slice(0, 12).map((k) => `<li><span>${new Date(k.t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}</span><span>${escapeHtml(k.grund || '')}</span><b class="${k.cent < 0 ? 'minus' : ''}">${k.cent < 0 ? '−' : '+'}${euro(Math.abs(k.cent))}</b></li>`).join('')}</ul>` : '<p class="konto-leer">Noch keine Buchungen. Erledige eine Lektion – dann zahlt die Stadt.</p>'}
       </div>
 
       <div class="sektion">

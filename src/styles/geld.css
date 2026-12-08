@@ -1,0 +1,734 @@
+/* Geld der Stadt Heilbronn: Geld-Pille, fliegende Münzen, Lohnzettel des Bürgermeisters,
+   Fahrkartenautomat, Fahrkartenkontrolle, Brief vom Rathaus */
+
+/* ---------- Geld-Pille in der Kopfzeile ---------- */
+.geld-pille {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.75rem 0.28rem 0.5rem;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, #2ee59d 55%, transparent);
+  background: linear-gradient(180deg, rgba(46, 229, 157, 0.16), rgba(46, 229, 157, 0.06));
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: transform 0.2s;
+}
+.geld-pille b {
+  color: #2ee59d;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme='hell'] .geld-pille b {
+  color: #0f8a5a;
+}
+.geld-pille .geld-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #6b4500;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc53d 55%, #d8901a);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 0 8px rgba(255, 197, 61, 0.45);
+}
+.geld-pille .geld-ticket {
+  font-size: 0.9rem;
+  margin-left: 0.1rem;
+  filter: drop-shadow(0 0 4px rgba(255, 197, 61, 0.7));
+}
+.geld-pille:hover {
+  transform: translateY(-1px);
+}
+.geld-pille.klimper {
+  animation: klimper 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes klimper {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.22) rotate(-3deg); box-shadow: 0 0 0 6px rgba(46, 229, 157, 0.25); }
+  70% { transform: scale(0.95) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+.muenze-flug {
+  position: fixed;
+  z-index: 200;
+  font-size: 1.6rem;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+/* ---------- Lohnzettel des Bürgermeisters ---------- */
+.lohnzettel {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 1rem;
+  align-items: end;
+  margin: 1rem 0 0.5rem;
+  padding: 0.9rem 1.1rem 0.9rem 0.6rem;
+  border-radius: 20px;
+  text-align: left;
+  background:
+    radial-gradient(120% 140% at 0% 100%, rgba(46, 229, 157, 0.16), transparent 60%),
+    linear-gradient(160deg, var(--panel-2), var(--panel-solid));
+  border: 2px solid color-mix(in srgb, #2ee59d 40%, var(--line));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  animation: lohn-rein 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.lohnzettel.sorge {
+  background:
+    radial-gradient(120% 140% at 0% 100%, rgba(255, 197, 61, 0.16), transparent 60%),
+    linear-gradient(160deg, var(--panel-2), var(--panel-solid));
+  border-color: color-mix(in srgb, var(--funke) 45%, var(--line));
+}
+@keyframes lohn-rein {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.lohn-bild {
+  width: 120px;
+  height: auto;
+  align-self: end;
+  margin-bottom: -0.9rem;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  animation: lohn-wink 2.8s ease-in-out 0.6s infinite;
+  transform-origin: 50% 100%;
+}
+.lohn-ersatz {
+  font-size: 4rem;
+  text-align: center;
+}
+@keyframes lohn-wink {
+  0%, 100% { transform: rotate(0); }
+  10% { transform: rotate(-4deg); }
+  20% { transform: rotate(3deg); }
+  30% { transform: rotate(0); }
+}
+.lohn-kopf {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lohn-satz {
+  margin: 0.35rem 0 0.55rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.lohn-satz small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lohn-posten {
+  list-style: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  font-size: 0.88rem;
+}
+.lohn-posten li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.22rem 0;
+  border-bottom: 1px dashed var(--line-strong);
+  animation: lohn-zeile 0.4s ease both;
+}
+.lohn-posten li:nth-child(2) { animation-delay: 0.15s; }
+.lohn-posten li:nth-child(3) { animation-delay: 0.3s; }
+.lohn-posten li span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: #2ee59d;
+  font-weight: 700;
+}
+.lohn-posten li.minus span:last-child {
+  color: var(--fail);
+}
+@keyframes lohn-zeile {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+.lohn-summe {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-display);
+}
+.lohn-summe span {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.lohn-summe b {
+  font-size: 1.5rem;
+  color: #2ee59d;
+  text-shadow: 0 0 18px rgba(46, 229, 157, 0.45);
+}
+.lohn-stand {
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.lohn-mini {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(46, 229, 157, 0.12);
+  border: 1px solid rgba(46, 229, 157, 0.4);
+  font-size: 0.92rem;
+  animation: lohn-rein 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.lohn-mini b {
+  color: #2ee59d;
+}
+@media (max-width: 520px) {
+  .lohnzettel {
+    grid-template-columns: 78px 1fr;
+    gap: 0.6rem;
+  }
+  .lohn-bild {
+    width: 78px;
+  }
+}
+
+/* ---------- Fahrkartenautomat ---------- */
+.automat-fenster,
+.buergermeister-brief {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(10, 8, 24, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: einblenden 0.25s ease;
+}
+.automat-fenster[hidden],
+.buergermeister-brief[hidden],
+.kontrolle[hidden] {
+  display: none;
+}
+.automat-karte {
+  position: relative;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 1.2rem;
+  width: min(620px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1.2rem 1.4rem 1.2rem 1rem;
+  border-radius: 24px;
+  color: var(--ink);
+  background: linear-gradient(165deg, #2a2350, #17132e);
+  border: 2px solid rgba(242, 183, 5, 0.7);
+  box-shadow: 0 0 0 6px rgba(242, 183, 5, 0.12), 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: lohn-rein 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+:root[data-theme='hell'] .automat-karte {
+  background: linear-gradient(165deg, #fffaf0, #f3ecff);
+}
+.automat-zu {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--ink);
+  cursor: pointer;
+  z-index: 3;
+}
+.automat-bild {
+  position: relative;
+  display: grid;
+  place-items: end center;
+}
+.automat-bild img {
+  width: 150px;
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.4));
+  animation: automat-wackel 3s ease-in-out infinite;
+}
+@keyframes automat-wackel {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.automat-ticket {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  width: 92px;
+  padding: 0.35rem 0.4rem;
+  border-radius: 6px;
+  background: #fffdf5;
+  color: #1a1630;
+  border: 2px dashed #c0392b;
+  font-size: 0.62rem;
+  text-align: center;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translate(-50%, -10px) scaleY(0.2);
+  transform-origin: top center;
+  pointer-events: none;
+}
+.automat-ticket b {
+  display: block;
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+}
+.automat-ticket.druckt {
+  animation: ticket-druck 1.5s cubic-bezier(0.3, 0.8, 0.3, 1) forwards;
+}
+@keyframes ticket-druck {
+  0% { opacity: 1; transform: translate(-50%, -14px) scaleY(0.1); }
+  45% { opacity: 1; transform: translate(-50%, 18px) scaleY(1); }
+  60% { transform: translate(-50%, 14px) rotate(-4deg) scale(1.05); }
+  100% { opacity: 1; transform: translate(-50%, 34px) rotate(6deg) scale(1.15); box-shadow: 0 0 22px rgba(255, 197, 61, 0.8); }
+}
+.automat-kopf {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #0a8a3a;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.automat-rechts h3 {
+  margin: 0.5rem 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.automat-guthaben {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.5rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(46, 229, 157, 0.1);
+  border: 1px solid rgba(46, 229, 157, 0.35);
+  font-size: 0.85rem;
+}
+.automat-guthaben b {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: #2ee59d;
+}
+.automat-wahl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin: 0.7rem 0;
+}
+.automat-wahl button {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  border: 2px solid #f2b705;
+  background: linear-gradient(180deg, rgba(242, 183, 5, 0.18), rgba(242, 183, 5, 0.06));
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.automat-wahl button:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(242, 183, 5, 0.25);
+}
+.automat-wahl button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+.automat-wahl .aw-name {
+  font-weight: 700;
+}
+.automat-wahl b {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: #f2b705;
+}
+.automat-wahl small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.automat-info {
+  margin: 0.2rem 0;
+  font-size: 0.88rem;
+}
+.automat-tipp {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  background: var(--funke-bg);
+  font-size: 0.84rem;
+}
+.automat-tipp img {
+  width: 52px;
+  height: auto;
+  flex: none;
+}
+@media (max-width: 560px) {
+  .automat-karte {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+  .automat-bild img {
+    width: 96px;
+  }
+  .automat-ticket {
+    bottom: 20%;
+  }
+}
+
+/* ---------- Fahrkartenkontrolle ---------- */
+.kontrolle {
+  position: absolute;
+  left: 16px;
+  bottom: 212px;
+  z-index: 35;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.2rem;
+  max-width: min(440px, calc(100% - 32px));
+  pointer-events: none;
+  transform: translateX(-120%) rotate(-6deg);
+  transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.kontrolle.rein {
+  transform: none;
+}
+.kontrolle img {
+  width: 120px;
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+  animation: kontrolle-zeig 0.9s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+@keyframes kontrolle-zeig {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg) translateY(-3px); }
+}
+.kontrolle-text {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 1.4rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 16px 16px 16px 4px;
+  background: rgba(15, 12, 31, 0.94);
+  border: 2px solid #3fb0ff;
+  color: #fff;
+  font-size: 0.9rem;
+  overflow: hidden;
+}
+.kontrolle-text b {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.kontrolle-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: #ff3b3b;
+  box-shadow: 0 0 12px #ff3b3b;
+  animation: scan 0.9s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  from { top: 0; }
+  to { top: calc(100% - 3px); }
+}
+.kontrolle.ok .kontrolle-text {
+  border-color: #2ee59d;
+}
+.kontrolle.erwischt .kontrolle-text {
+  border-color: #ff4d6d;
+  animation: wackeln 0.5s ease 2;
+}
+.kontrolle.erwischt img {
+  animation: kontrolle-schimpf 0.25s ease-in-out infinite alternate;
+}
+@keyframes kontrolle-schimpf {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg) scale(1.04); }
+}
+@keyframes wackeln {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* ---------- Brief vom Rathaus ---------- */
+.brief-karte {
+  width: min(600px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1rem 1.2rem 1.2rem;
+  border-radius: 24px;
+  background: var(--panel-solid);
+  border: 2px solid rgba(46, 229, 157, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: lohn-rein 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.brief-karte .lohnzettel {
+  margin-top: 0;
+  box-shadow: none;
+}
+.brief-preise {
+  list-style: none;
+  margin: 0.8rem 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.8rem;
+  font-size: 0.86rem;
+}
+.brief-preise li {
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.brief-preise b {
+  color: #2ee59d;
+}
+.brief-karte .btn {
+  width: 100%;
+}
+@media (max-width: 520px) {
+  .brief-preise {
+    grid-template-columns: 1fr;
+  }
+  .kontrolle img {
+    width: 84px;
+  }
+}
+:root[data-motion='aus'] .lohnzettel,
+:root[data-motion='aus'] .lohn-bild,
+:root[data-motion='aus'] .automat-bild img,
+:root[data-motion='aus'] .kontrolle img {
+  animation: none;
+}
+
+/* ---------- Konto unter „Ich“ ---------- */
+.konto-kopf {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.konto-kopf img {
+  width: 96px;
+  height: auto;
+  flex: none;
+}
+.konto-stand {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: #2ee59d;
+}
+.konto-meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.konto-satz {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+}
+.konto-liste {
+  list-style: none;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  font-size: 0.88rem;
+}
+.konto-liste li {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr auto;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+.konto-liste li span:first-child {
+  color: var(--muted);
+}
+.konto-liste b {
+  color: #2ee59d;
+  font-variant-numeric: tabular-nums;
+}
+.konto-liste b.minus {
+  color: var(--fail);
+}
+@media (max-width: 520px) {
+  .konto-kopf img {
+    width: 64px;
+  }
+  .konto-stand {
+    font-size: 1.5rem;
+  }
+}
+
+/* ---------- Kopfleiste: nichts bricht um, bei wenig Platz fallen Beschriftungen weg ---------- */
+.topbar-rechts > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.orte-pille,
+.xp-pille {
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .orte-pille span {
+    display: none;
+  }
+  .xp-pille .xp-balken {
+    width: 44px;
+  }
+}
+@media (max-width: 1000px) {
+  .brand > span:last-child {
+    display: none;
+  }
+  .topbar-nav {
+    margin-left: 0;
+  }
+  .topbar-nav a {
+    padding: 0.35rem 0.55rem;
+  }
+}
+@media (max-width: 860px) {
+  .xp-pille .xp-balken {
+    display: none;
+  }
+  .topbar {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+}
+@media (max-width: 440px) {
+  .topbar-rechts {
+    gap: 0.3rem;
+  }
+  .geld-pille {
+    padding: 0.22rem 0.55rem 0.22rem 0.4rem;
+  }
+  .geld-pille .geld-icon {
+    display: none;
+  }
+  .xp-pille .xp-zahl {
+    display: none;
+  }
+  .xp-pille {
+    padding: 0.2rem;
+  }
+}
+
+/* Stadt: Hinweiszeile nicht über die Stationskarte legen – bei mittlerer Breite darunter */
+@media (min-width: 721px) and (max-width: 1240px) {
+  .hud-hilfe {
+    left: 14px;
+    top: 98px;
+    transform: none;
+    max-width: 330px;
+    white-space: normal;
+    border-radius: 12px;
+    line-height: 1.35;
+  }
+}
+
+/* Lektionsabschluss: XP-Posten als kompakte Chips statt langer Liste */
+.abschluss-liste.xp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: 560px;
+  margin: 0.5rem auto 0.25rem;
+}
+.abschluss-liste.xp-chips li {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(127, 127, 160, 0.1);
+  font-size: 0.82rem;
+}
+.abschluss-liste.xp-chips li b {
+  color: var(--spark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ich-Seite: Rang-Chip nicht über die ganze Breite ziehen, leeres Konto dezent */
+.profil-mitte > .chip {
+  justify-self: start;
+}
+@media (max-width: 760px) {
+  .profil-mitte > .chip {
+    justify-self: center;
+  }
+}
+.konto-leer {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.profil-zahlen {
+  justify-self: stretch;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .profil-mitte {
+    width: 100%;
+  }
+  .profil-mitte .keycard-name-input {
+    text-align: center;
+    margin-inline: auto;
+  }
+  .profil-zahlen {
+    grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  }
+}
+
+/* Brief am Handy: kompakter, und der OK-Knopf bleibt immer sichtbar */
+.brief-karte .btn {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 -10px 18px var(--panel-solid);
+}
+@media (max-width: 520px) {
+  .brief-karte {
+    padding: 0.7rem 0.75rem 0.8rem;
+    border-radius: 18px;
+  }
+  .brief-karte .lohnzettel {
+    padding: 0.7rem 0.8rem 0.7rem 0.4rem;
+  }
+  .brief-karte .lohn-satz {
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+  .brief-preise {
+    gap: 0.3rem;
+    font-size: 0.78rem;
+    margin: 0.6rem 0 0.7rem;
+  }
+  .brief-preise li {
+    padding: 0.3rem 0.5rem;
+  }
+}

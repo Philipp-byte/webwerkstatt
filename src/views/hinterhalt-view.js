@@ -3,7 +3,7 @@
 // Sturm vor dem Duell ist freiwillig, und alle Spiele sind jederzeit frei spielbar.
 
 import { loadChapter, loadAlleKapitel, loadKonzepte, ortFuer } from '../content.js';
-import { getState, vergibXp, zaehle, hinterhaltSpeichern, getHinterhalt, meilensteinePruefen, frageGestellt } from '../store.js';
+import { getState, vergibXp, zaehle, hinterhaltSpeichern, getHinterhalt, meilensteinePruefen, frageGestellt, verdiene } from '../store.js';
 import { antwort as leitnerAntwort } from '../gamification/leitner.js';
 import { XP } from '../gamification/xp.js';
 import { renderStep } from '../engine/steps.js';
@@ -16,6 +16,7 @@ import { stimmeFuer, blaseEinhaengen, figur } from '../engine/figuren.js';
 import { sigilSvg, figurBild } from '../engine/sigil.js';
 import { oeffneNachschlagen } from '../engine/nachschlagen.js';
 import { hinterhaltKnotenId } from '../progress.js';
+import { lohnzettel, muenzenFliegen } from '../gamification/geld.js';
 
 export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
   const alle = await loadAlleKapitel();
@@ -197,6 +198,8 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     }
     let erg = { xp: 0 };
     if (istKnoten && !schonGespielt) erg = vergibXp(XP.hinterhalt + sterne * XP.hinterhaltStern, { key: `${chapterId}#${knotenId}` });
+    const lohnCent = istKnoten && !schonGespielt && sterne > 0 ? verdiene(100 + sterne * 50, { key: `${chapterId}#${knotenId}#lohn`, grund: 'Hinterhalt abgewehrt' }) : 0;
+    const lohn = lohnCent ? { posten: [['Hinterhalt abgewehrt', 100], [`${sterne} Stern${sterne > 1 ? 'e' : ''} × 0,50 €`, sterne * 50]], summe: lohnCent, stimmung: sterne === 3 ? 'freude' : 'sorge', satz: sterne === 3 ? 'Drei Sterne! Der Bug hatte keine Chance.' : 'Abgewehrt, gut so! Mit mehr Sternen gibt’s mehr Geld.' } : null;
     const neu = meilensteinePruefen({ ereignis: 'hinterhalt' });
     const konzepteAlle = await loadKonzepte().catch(() => []);
     const verteidigt = [...konzepte].slice(0, 3).map((id) => konzepteAlle.find((k) => k.id === id)).filter(Boolean);
@@ -211,6 +214,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
       ${rueckzug ? `<div class="figur-blase figur-blase-spott an" style="--f:${escapeHtml(gespinst.farbe)}">${sigilSvg(stimme.gespinstId, { groesse: 44 })}<div class="figur-blase-text"><b>${escapeHtml(gespinst.name)}</b>${escapeHtml(rueckzug.text)}</div></div>` : ''}
       ${spott ? `<div class="figur-blase figur-blase-spott an" style="--f:${escapeHtml(gespinst.farbe)}">${sigilSvg(stimme.gespinstId, { groesse: 44 })}<div class="figur-blase-text"><b>${escapeHtml(gespinst.name)}</b>${escapeHtml(spott.text)}</div></div>` : ''}
       ${erg.xp ? `<div class="abschluss-xp">+${erg.xp} XP</div>` : ''}
+      ${lohn ? lohnzettel(lohn) : ''}
       ${verteidigt.length ? `<div class="merksaetze"><h3>🛡️ Das hast du verteidigt</h3><ul>${verteidigt.map((k) => `<li><b>${escapeHtml(k.titel)}:</b> ${escapeHtml(k.merke || k.kurz || '')} <button class="btn btn-geist btn-klein nachlesen-konzept" type="button" data-id="${escapeHtml(k.id)}">📖</button></li>`).join('')}</ul></div>` : ''}
       <div class="abschluss-buttons">
         ${naechsteLektion ? `<a class="btn btn-primaer" href="#/lektion/${chapterId}/${naechsteLektion}">Weiter an der Station →</a>` : istSturm ? `<a class="btn btn-primaer" href="#/duell/${chapterId}">Zum Duell →</a>` : ''}
@@ -222,6 +226,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     if (sterne >= 2) konfetti(sterne === 3 ? 'gross' : 'mittel');
     sound.fanfare();
     verarbeiteXp(erg, buehne);
+    if (lohn) setTimeout(() => muenzenFliegen(buehne.querySelector('.lohn-summe'), lohn.summe), 700);
     meldeMeilensteine(neu);
   }
 

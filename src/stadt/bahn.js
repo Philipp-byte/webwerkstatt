@@ -250,3 +250,51 @@ export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mi
   }
   ctx.restore();
 }
+
+// Fahrkartenautomat neben dem Haltestellenschild (gelb, Bildschirm, Ausgabeschacht)
+export function zeichneAutomat(ctx, px, py, z, { t = 0, nah = false, nacht = 0 } = {}) {
+  const s = Math.max(0.6, z * 0.25);
+  const w = 9 * s, h = 17 * s;
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(px, py, w * 0.7, 1.6 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Sockel
+  ctx.fillStyle = '#9aa1ad';
+  ctx.fillRect(px - w * 0.4, py - 2 * s, w * 0.8, 2 * s);
+  // Gehäuse
+  ctx.fillStyle = '#f2b705';
+  ctx.strokeStyle = '#3b2f10';
+  ctx.lineWidth = Math.max(1, 0.6 * s);
+  ctx.beginPath();
+  ctx.roundRect?.(px - w / 2, py - h - 2 * s, w, h, 1.6 * s);
+  if (!ctx.roundRect) ctx.rect(px - w / 2, py - h - 2 * s, w, h);
+  ctx.fill();
+  ctx.stroke();
+  // Seitenwand (dunkler) für etwas Tiefe
+  ctx.fillStyle = '#c99400';
+  ctx.fillRect(px + w / 2 - 1.6 * s, py - h - 1.2 * s, 1.2 * s, h - 1.6 * s);
+  // Bildschirm
+  const leucht = 0.75 + 0.25 * Math.sin(t * 3);
+  ctx.fillStyle = nacht > 0.3 ? `rgba(120,230,255,${leucht})` : '#5fd3f3';
+  ctx.fillRect(px - w / 2 + 1.4 * s, py - h + 0.2 * s, w - 4.2 * s, 6 * s);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `${Math.round(4.2 * s)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🚋', px - 1 * s, py - h + 3.3 * s);
+  // Münzschlitz und Ausgabeschacht
+  ctx.fillStyle = '#4b5563';
+  ctx.fillRect(px + w / 2 - 2.6 * s, py - h + 1 * s, 0.6 * s, 2.4 * s);
+  ctx.fillStyle = '#2b2f38';
+  ctx.fillRect(px - w / 2 + 2 * s, py - 6.5 * s, w - 4 * s, 1.6 * s);
+  // ein Ticket schaut heraus, wenn du davorstehst
+  if (nah) {
+    const raus = 1.2 * s + Math.abs(Math.sin(t * 2.5)) * 1.4 * s;
+    ctx.fillStyle = '#fffdf5';
+    ctx.fillRect(px - 2 * s, py - 5.2 * s, 4 * s, raus);
+    ctx.strokeStyle = '#c0392b';
+    ctx.lineWidth = Math.max(0.5, 0.3 * s);
+    ctx.strokeRect(px - 2 * s, py - 5.2 * s, 4 * s, raus);
+  }
+}

@@ -22,6 +22,7 @@ import { oeffneNachschlagen, nachschlagenSchliessen } from '../engine/nachschlag
 import { stimmeFuer, blaseEinhaengen } from '../engine/figuren.js';
 import { figurBild, sigilSvg } from '../engine/sigil.js';
 import { spielFuerKnoten } from '../engine/weg.js';
+import { lohnLektion, lohnzettel, muenzenFliegen } from '../gamification/geld.js';
 
 function xpFuerStep(step) {
   if (step.etappe) return XP.etappe;
@@ -450,6 +451,8 @@ export async function renderLesson(app, chapterId, lessonId) {
         ctx.xpListe.push(['⭐ 3 Sterne', erg2.xp]);
       }
     }
+    // Lohn vom Bürgermeister: fehlerfrei gibt’s eine Prämie, Fehler und Tipps kosten etwas
+    const lohn = lohnLektion({ key, erster, fehler: ctx.fehler, tipps: ctx.tipps, loesungGesehen: ctx.loesungGesehen, titel: lektion.title });
     const fertigKapitel = kapitelFertig(kapitel);
     const neu = meilensteinePruefen({ ereignis: 'lektion' });
     const naechste = await naechsteLektion(chapterId, lessonId);
@@ -476,7 +479,8 @@ export async function renderLesson(app, chapterId, lessonId) {
       <h2>${erster ? 'Lektion geschafft!' : 'Nochmal geschafft!'}</h2>
       <div class="sterne-gross">${[1, 2, 3].map((n) => `<span class="stern ${n <= sterne ? '' : 'leer'}">★</span>`).join('')}</div>
       <p style="color:var(--muted)">${begruendung}</p>
-      ${ctx.xpGesamt ? `<div class="abschluss-xp">+${ctx.xpGesamt} XP</div><ul class="abschluss-liste">${ctx.xpListe.map(([t, x]) => `<li><span>${t}</span><span>+${x}</span></li>`).join('')}</ul>` : '<p style="color:var(--muted)">Wiederholt – keine neuen XP, aber Übung macht sicher.</p>'}
+      ${lohnzettel(lohn)}
+      ${ctx.xpGesamt ? `<div class="abschluss-xp">+${ctx.xpGesamt} XP</div><ul class="abschluss-liste xp-chips">${ctx.xpListe.map(([t, x]) => `<li><span>${t}</span><b>+${x}</b></li>`).join('')}</ul>` : '<p style="color:var(--muted)">Wiederholt – keine neuen XP, aber Übung macht sicher.</p>'}
       ${merksaetze.length ? `<div class="merksaetze"><h3>💡 Das nimmst du mit</h3><ul>${merksaetze.map((k) => `<li><b>${escapeHtml(k.titel)}:</b> ${escapeHtml(k.merke)}</li>`).join('')}</ul><button class="btn btn-geist btn-klein" type="button" id="merk-nachlesen" style="margin-top:0.5rem">📖 Karten im Spickzettel ansehen</button></div>` : ''}
       ${wiederholt ? `<div class="merksaetze"><h3>🔁 Wiederholung</h3><p style="margin:0;font-size:0.92rem">Diese Lektion hat Altes neu verknüpft. Was noch wackelt, kommt im Soundcheck und in Hinterhalten automatisch wieder – und steht jederzeit im <a href="#/spickzettel">Spickzettel</a>.</p></div>` : ''}
       ${hinterhalt && !hinterhaltGespielt ? `<div class="hinweis-box hinterhalt-hinweis" style="margin-top:0.75rem">${sigilSvg(ort?.gespinst || 'knoten', { groesse: 40 })} <span>👾 <strong>Hinterhalt!</strong> ${escapeHtml(ort?.gespinstName || 'Der Bug')} ${escapeHtml(hinterhalt.angriff)}. Eine Runde ${escapeHtml(hinterhalt.titel)}, dann geht es weiter.</span></div>` : ''}
@@ -494,6 +498,7 @@ export async function renderLesson(app, chapterId, lessonId) {
     zeige(seiten.length, 'vor');
     sound.fanfare();
     konfetti(sterne === 3 ? 'gross' : 'mittel');
+    setTimeout(() => muenzenFliegen(abschlussKarte.querySelector('.lohn-summe'), lohn.summe), 700);
     if (erg.levelup || erg2?.levelup) setTimeout(() => zeigeLevelup(erg.levelup || erg2.levelup), 900);
     meldeMeilensteine(neu);
   }
