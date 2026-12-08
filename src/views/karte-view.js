@@ -33,9 +33,9 @@ export async function renderKarte(app) {
     weiterHtml = `<div class="karte weiter-karte frei">
       ${sigilSvg('funke', { groesse: 72, titel: 'Funkenfest' })}
       <div>
-        <span class="chip chip-gold">Hyperia ist frei</span>
+        <span class="chip chip-gold">Heilbronn ist frei</span>
         <h2>Das Funkenfest kann beginnen.</h2>
-        <p>Alle achtzehn Orte leuchten. Seidra ist in der Tiefe. Zeig allen deine Website.</p>
+        <p>Alle achtzehn Stationen leuchten. Glitch ist offline. Zeig allen deine Website.</p>
         <a class="btn btn-primaer" href="#/showtime">Zur Showtime →</a>
       </div></div>`;
   } else if (schritt) {
@@ -53,14 +53,14 @@ export async function renderKarte(app) {
     weiterHtml = `<div class="karte weiter-karte">
       ${sigilSvg(ort.gespinst, { groesse: 72, titel: ort.gespinstName })}
       <div>
-        <span class="chip chip-gespinst">Ort ${ort.nr} · ${escapeHtml(ort.name)} · ${escapeHtml(ort.regionName)}</span>
+        <span class="chip chip-gespinst">Station ${ort.nr} · ${escapeHtml(ort.name)} · ${escapeHtml(ort.regionName)}</span>
         <h2>${escapeHtml(titel)}</h2>
         <p>${unter}</p>
         ${erstesMal && zitat ? `<div class="gespinst-zeile">${escapeHtml(ort.gespinstName.toUpperCase())} › „${escapeHtml(zitat)}“</div>` : ''}
         <a class="btn btn-primaer" href="${href}">${escapeHtml(knopf)}</a>
       </div></div>`;
   } else {
-    weiterHtml = `<div class="karte weiter-karte"><div><h2>Hyperia wartet.</h2><a class="btn btn-primaer" href="#/ort/${kapitel[0].id}">Quellgrund betreten →</a></div></div>`;
+    weiterHtml = `<div class="karte weiter-karte"><div><h2>Heilbronn wartet.</h2><a class="btn btn-primaer" href="#/ort/${kapitel[0].id}">Zum Hauptbahnhof →</a></div></div>`;
   }
 
   // Seidras Auftritt beim aktuellen Ort (einmal, bis weggeklickt)
@@ -80,10 +80,10 @@ export async function renderKarte(app) {
             const status = st.befreit
               ? `befreit · ${o.gespinstName} vertrieben · ${st.sterne} von ${st.maxSterne} Sternen`
               : st.jetzt
-                ? `${st.erledigt} / ${st.gesamt} Lektionen · Gespinst ${o.gespinstName}`
-                : st.frei ? `${st.erledigt} / ${st.gesamt} Lektionen` : `unter dem Netz · Gespinst ${o.gespinstName}`;
+                ? `${st.erledigt} / ${st.gesamt} Lektionen · Bug ${o.gespinstName}`
+                : st.frei ? `${st.erledigt} / ${st.gesamt} Lektionen` : `offline · Bug ${o.gespinstName}`;
             return `<a class="ort-zeile ${klasse}" href="${st.frei ? `#/ort/${o.chapter}` : '#/'}" ${st.frei ? '' : 'aria-disabled="true"'}>
-              <span class="ort-nr-kachel">${st.befreit ? o.nr : st.frei ? o.nr : '🕸'}</span>
+              <span class="ort-nr-kachel">${st.befreit ? o.nr : st.frei ? o.nr : '⚡'}</span>
               <span class="ort-zeile-text"><strong>${escapeHtml(o.name)} · ${escapeHtml(k?.title || '')}</strong><small>${status}</small></span>
               <span class="ort-zeile-rechts">${st.befreit ? sterneHtml(Math.round((st.sterne / Math.max(1, st.maxSterne)) * 3)) : st.jetzt ? '<span class="chip chip-jetzt">Jetzt</span>' : ''}</span>
             </a>`;
@@ -101,14 +101,14 @@ export async function renderKarte(app) {
           ${seidra ? `<div class="seidra-auftritt" id="seidra">${blaseHtml('seidra', seidra.text, { art: 'spott' })}<button class="btn btn-geist btn-klein" type="button" id="seidra-weg">Weiter ohne sie</button></div>` : ''}
           <div class="orte-liste">${regionHtml}</div>
           <div class="schnellzugriff">
-            <a class="schnell-karte" href="#/projekt"><span class="icon">🌐</span><span><strong>Deine Website</strong><small>Die FUNKEN-Seite wächst mit jedem Ort</small></span></a>
+            <a class="schnell-karte" href="#/projekt"><span class="icon">🌐</span><span><strong>Deine Website</strong><small>Die FUNKEN-Seite wächst mit jeder Station</small></span></a>
             <a class="schnell-karte" href="#/spickzettel"><span class="icon">📖</span><span><strong>Spickzettel</strong><small>Alle Regeln als Karten</small></span></a>
           </div>
         </div>
         <div class="karte karte-hyperia">
-          <h3>Hyperia · ${befreit} von ${kapitel.length} Orten befreit</h3>
+          <h3>Stationen · ${befreit} von ${kapitel.length} befreit</h3>
           ${karteSvg(orte, welt.regionen, staende)}
-          <div class="stand">${alleFrei ? 'Das Netz ist zerrissen. Hyperia leuchtet.' : 'Jeder befreite Ort leuchtet. Das Netz zieht sich zurück.'}</div>
+          <div class="stand">${alleFrei ? 'Die Störung ist behoben. Heilbronn leuchtet.' : 'Jede befreite Station leuchtet. Die Störung zieht sich zurück.'}</div>
         </div>
       </div>
     </div>`;

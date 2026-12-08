@@ -1,8 +1,8 @@
-// Soundtrack für den Vorspann SCHATTENNETZ – komplett synthetisch (kein Sample, keine Lizenzfrage).
+// Soundtrack für den Vorspann SCHATTENNETZ · Heilbronn – komplett synthetisch (kein Sample, keine Lizenzfrage).
 // Erzeugt eine 16-Bit-Stereo-WAV-Datei, deterministisch, passend zum Storyboard (74 s, 100 BPM):
 //    0–12,8 s  Weberei: Drone in d-Moll, Spieluhr-Töne, langsamer Herzschlag
-//   12,8–22,2 s Webstuhl: die Fäden leuchten auf (aufsteigende Plucks), Riser, warmer Impact „Tor“
-//   22,2–34,0 s Hyperia: heller Beat, Arpeggio, Glocken für die Regionen
+//   12,8–22,2 s Anzeigetafel: Klappern, Störungen, Riser, dunkler Einschlag (19,8 s), Robbys Signal
+//   22,2–34,0 s Flug über Heilbronn: heller Beat, Arpeggio, Glocken für die Stationen
 //   34,0–50,6 s Seidra: Beat bricht ab, Dissonanz, Krabbeln, großer Impact (37 s), düsterer Halftime-Beat,
 //               absteigende Töne (Lichter gehen aus), neun Glitches (Gespinste), Riss (50,2 s)
 //   50,2–62,2 s Werkstatt: warme Dur-Fläche, fünf Glocken (das Team), Riser bis zum Titel
@@ -204,19 +204,21 @@ pad(0.6, 13.0, [D3, F3, A3], 0.07, 700, { a: 2.5 });
 for (let t = 6.0; t < 12.8; t += BAR) kick(t, 0.22);
 for (let i = 0; i < 14; i++) tick(4.0 + i * 0.63 + rnd() * 0.1, 0.03);
 
-/* ---------- B: 12,8–22,2 s – Der Große Webstuhl ---------- */
+/* ---------- B: 12,8–22,2 s – Die Anzeigetafeln flackern ---------- */
 drone(12.0, 11.0, D1, 0.13, 260);
-pad(13.0, 7.0, [D3, F3, A3, D4], 0.08, 900, { a: 1.5 });
-// Die Fäden leuchten auf: 28 Plucks, aufsteigend durch d-Moll
-const TONLEITER = [D4, E4, F4, G4, A4, Bb4, C5, D5, E5, F5, G5, A5, Bb4 + 12, C5 + 12];
-for (let i = 0; i < 28; i++) pluck(14.0 + i * 0.09, TONLEITER[i % TONLEITER.length] + (i >= 14 ? 12 : 0), 0.06 + 0.004 * i, Math.sin(i) * 0.6);
-for (let t = 15.6; t < 19.6; t += BEAT / 2) pluck(t, [D5, A4, F5, D5][Math.round((t - 15.6) / (BEAT / 2)) % 4], 0.07);
-rauschSweep(17.4, 2.4, 300, 8000, 0.2);
+pad(13.0, 7.0, [D3, F3, A3, D4], 0.07, 800, { a: 1.5 });
+// Klappern der Anzeigetafel, dann Störungen
+for (let t = 13.2; t < 19.6; t += 0.11 + 0.05 * rnd()) tick(t, 0.035 + 0.03 * ((t - 13.2) / 6.4));
+for (let i = 0; i < 6; i++) pluck(13.6 + i * 0.45, [D5, F5, A5, D5, E5, F5][i], 0.05, Math.sin(i) * 0.5);
+[15.9, 16.2, 16.9, 17.3, 17.6, 18.1, 18.3, 18.7, 19.0, 19.2, 19.4, 19.6].forEach((t) => glitch(t, 0.04 + rnd() * 0.07, 0.14 + 0.1 * ((t - 15.9) / 3.7)));
+rauschSweep(17.4, 2.4, 300, 8000, 0.22);
 hinzu(17.4, 2.4, (t) => Math.sin(2 * Math.PI * (120 + 400 * Math.pow(t / 2.4, 2)) * t) * (t / 2.4) * 0.5, { vol: 0.1 });
-// Das Tor öffnet sich (19,8 s): warmer Impact, F-Dur-Fläche, Glocken-Schimmer
-impact(TOR, { groesse: 0.8 });
-pad(TOR, 3.4, [F3, A3, C4, F4], 0.14, 2200, { a: 0.3 });
-[[0.0, A5], [0.25, C5 + 12], [0.5, F5 + 12], [0.8, A5], [1.2, C5 + 12], [1.7, F5 + 12]].forEach(([d, n]) => glocke(TOR + d, n, 0.1, 2.2, 0.4 - d * 0.4));
+// Das Netz reißt die Tafel (19,8 s): dunkler Einschlag, Dissonanz
+impact(TOR, { groesse: 0.9 });
+pad(TOR, 2.6, [D3, Eb3, A3, Bb3], 0.11, 1400, { a: 0.05, r: 1.2 });
+krabbeln(TOR + 0.1, 1.2, 0.08);
+// Robby meldet sich im Handy (freundliches Signal)
+[[20.6, A5], [20.75, D6], [20.9, F5 + 12]].forEach(([t, n]) => glocke(t, n, 0.1, 1.6, 0.3));
 
 /* ---------- C: 22,2–34,0 s – Hyperia ---------- */
 beatAbschnitt(HYPERIA, SEIDRA, [FD, CD, DM, BB], { kickVol: 0.7, snareVol: 0.3, hatVol: 0.14, leadVol: 0.08, bassVol: 0.3, padVol: 0.11 });

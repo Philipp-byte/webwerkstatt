@@ -13,6 +13,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 
 const WURZEL = path.join(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -53,7 +54,7 @@ for (let i = 0; i < 60; i++) {
 }
 log(`Server läuft auf ${BASIS} (Instanz ${instanz})`);
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 const page = await context.newPage();
 const seitenfehler = [];
@@ -143,8 +144,9 @@ try {
   await page.waitForSelector('#pw-form', { timeout: 10000 });
   await page.fill('#pw-alt', sch.passwort);
   await page.fill('#pw-neu', 'neues-pw-123');
-  await page.click('#pw-form button');
-  await page.waitForTimeout(600);
+  // auf die Antwort warten: das Hashen dauert je nach Rechner deutlich länger als eine halbe Sekunde
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/password'), { timeout: 15000 }), page.click('#pw-form button')]);
+  await page.waitForTimeout(300);
   await shot('04-ich-passwort');
   const altLogin = await api('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pseudonym: sch.pseudonym, passwort: sch.passwort }) });
   pruefe(altLogin.status === 401, 'Altes Passwort gilt nicht mehr');

@@ -1,0 +1,925 @@
+/* Heilbronn: Spielansicht, HUD, Dialoge, Stationen, Stadtplan, Garderobe */
+
+body.stadt-aktiv #app {
+  max-width: none;
+  padding: 0;
+}
+body.stadt-aktiv .seitenfuss {
+  display: none;
+}
+
+.stadt {
+  position: relative;
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
+  min-height: 420px;
+  overflow: hidden;
+  background: #e7e0d2;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.stadt-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  cursor: pointer;
+  touch-action: none; /* Zwei-Finger-Zoom übernimmt das Spiel */
+}
+
+/* Ziel oben links */
+.hud-ziel {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  max-width: min(360px, calc(100% - 140px));
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(15, 12, 31, 0.86);
+  color: #f1eefc;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.hud-ziel strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+.hud-ziel small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #bdb6d9;
+  font-size: 0.85rem;
+}
+.ziel-chip {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffb38a;
+}
+
+.hud-knoepfe {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  gap: 8px;
+}
+.hud-knopf {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  text-decoration: none;
+  color: #f1eefc;
+  background: rgba(15, 12, 31, 0.86);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.hud-knopf:hover,
+.hud-knopf:focus-visible {
+  background: #2a2150;
+  outline: 2px solid #ffc53d;
+}
+
+.hud-mini {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.hud-aktion {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 200px);
+  padding: 12px 20px;
+  border: 2px solid #ffc53d;
+  border-radius: 999px;
+  background: rgba(15, 12, 31, 0.92);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 0 0 6px rgba(255, 197, 61, 0.18), 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: aktion-puls 1.6s ease-in-out infinite;
+}
+.hud-aktion.gesperrt {
+  border-color: #9b8cff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: none;
+  cursor: default;
+}
+.hud-aktion kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  padding: 0 0.3em;
+  margin-right: 0.4em;
+  border-radius: 6px;
+  background: #ffc53d;
+  color: #1a1200;
+  font-family: var(--font-code);
+}
+@keyframes aktion-puls {
+  50% {
+    box-shadow: 0 0 0 12px rgba(255, 197, 61, 0.06), 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+:root[data-motion='aus'] .hud-aktion {
+  animation: none;
+}
+
+.hud-hilfe {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 12, 31, 0.7);
+  color: #e8e4f7;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.hud-hilfe.weg {
+  opacity: 0;
+}
+.hud-quelle {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 0.68rem;
+  color: rgba(40, 30, 60, 0.75);
+  pointer-events: none;
+}
+
+/* Dialog */
+.hud-dialog {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 28px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(15, 12, 31, 0.95);
+  border: 2px solid #ffc53d;
+  color: #f1eefc;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  z-index: 5;
+  animation: dialog-rein 0.25s ease-out;
+}
+.hud-dialog.dialog-spott {
+  border-color: #e23cff;
+  box-shadow: 0 0 40px rgba(226, 60, 255, 0.35), 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+.hud-dialog.dialog-erzaehler-zeile {
+  border-color: #9b8cff;
+}
+@keyframes dialog-rein {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+.dialog-bild {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #241e42;
+  overflow: hidden;
+}
+.dialog-bild img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+.dialog-erzaehler {
+  font-size: 2.2rem;
+}
+.dialog-wer {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+.dialog-wer small {
+  color: #bdb6d9;
+  font-weight: 400;
+}
+.dialog-text p {
+  margin: 4px 0 0;
+  font-size: 1.08rem;
+  line-height: 1.45;
+  min-height: 3em;
+}
+.dialog-weiter {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffc53d;
+  color: #1a1200;
+  font-size: 1.4rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Stationspanel */
+.stadt-panel,
+.stadt-plan {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(10, 8, 24, 0.55);
+  backdrop-filter: blur(3px);
+  overflow: auto;
+}
+.panel-karte,
+.plan-karte {
+  position: relative;
+  width: min(880px, 100%);
+  max-height: calc(100% - 10px);
+  overflow: auto;
+  border-radius: 22px;
+  background: var(--panel-solid, #1a1630);
+  color: var(--ink, #f1eefc);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  animation: dialog-rein-panel 0.25s ease-out;
+}
+@keyframes dialog-rein-panel {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+.panel-karte {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.panel-zu {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(15, 12, 31, 0.8);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.panel-foto {
+  position: relative;
+  min-height: 260px;
+  background: #241e42;
+}
+.panel-foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.panel-buehne {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.panel-nachweis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 10px 6px;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
+}
+.panel-nr {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 12, 31, 0.85);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  color: #ffc53d;
+}
+.panel-inhalt {
+  padding: 20px 22px 22px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.panel-kopf h2 {
+  margin: 6px 0 0;
+  font-size: 1.5rem;
+}
+.panel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--ink-2, #bdb6d9);
+}
+.panel-befreit {
+  color: #ffc53d;
+}
+.panel-fakt {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 197, 61, 0.1);
+  border-left: 4px solid #ffc53d;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.panel-regel {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(46, 229, 157, 0.1);
+  border-left: 4px solid #2ee59d;
+}
+.panel-regel p {
+  margin: 4px 0 0;
+}
+.panel-kapitel {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--ink-2, #bdb6d9);
+}
+.panel-weg {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.pw-zeile {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: inherit;
+  text-decoration: none;
+}
+a.pw-zeile:hover {
+  border-color: #ffc53d;
+}
+.pw-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #241e42;
+  font-weight: 700;
+}
+.pw-text {
+  display: grid;
+}
+.pw-text small {
+  color: var(--muted, #8b84ad);
+  font-size: 0.8rem;
+}
+.pw-erledigt .pw-icon {
+  background: #2ee59d;
+  color: #0f0c1f;
+}
+.pw-naechste .pw-zeile {
+  border-color: #ff6b35;
+  background: rgba(255, 107, 53, 0.12);
+}
+.pw-naechste .pw-icon {
+  background: #ff6b35;
+  color: #fff;
+}
+.pw-gesperrt {
+  opacity: 0.55;
+}
+.panel-knoepfe {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.panel-belohnung {
+  font-size: 0.9rem;
+  color: var(--ink-2, #bdb6d9);
+}
+.panel-belohnung.hat {
+  color: #ffc53d;
+}
+
+/* Stadtplan */
+.plan-karte {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.plan-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.plan-kopf h2 {
+  margin: 0;
+}
+.plan-kopf .panel-zu {
+  position: static;
+}
+.plan-flaeche {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.plan-flaeche canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.plan-punkt {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+  background: #9b8cff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.plan-punkt.plan-befreit {
+  background: #ffc53d;
+  color: #1a1200;
+}
+.plan-punkt.plan-aktuell {
+  background: #ff6b35;
+  width: 32px;
+  height: 32px;
+}
+.plan-ich {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #e23cff;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgba(226, 60, 255, 0.35);
+}
+.plan-hinweis {
+  margin: 0;
+  color: var(--muted, #8b84ad);
+  font-size: 0.85rem;
+}
+.plan-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+.plan-liste button {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.plan-liste .plan-befreit button {
+  border-color: rgba(255, 197, 61, 0.5);
+}
+.plan-liste .plan-aktuell button {
+  border-color: #ff6b35;
+  background: rgba(255, 107, 53, 0.12);
+}
+.plan-liste .plan-gesperrt button {
+  opacity: 0.6;
+}
+
+@media (max-width: 760px) {
+  .stadt {
+    height: calc(100vh - 52px);
+    height: calc(100dvh - 52px);
+  }
+  .panel-karte {
+    grid-template-columns: 1fr;
+  }
+  .panel-foto {
+    min-height: 190px;
+  }
+  .hud-mini {
+    width: 104px;
+    height: 104px;
+  }
+  .hud-aktion {
+    max-width: none;
+    left: 128px;
+    right: 12px;
+    transform: none;
+    font-size: 0.82rem;
+    padding: 10px 14px;
+    border-radius: 18px;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .hud-hilfe {
+    display: none;
+  }
+  .hud-dialog {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  .dialog-bild,
+  .dialog-bild img {
+    width: 52px;
+    height: 52px;
+  }
+  .dialog-weiter {
+    display: none;
+  }
+  .dialog-text p {
+    font-size: 0.98rem;
+  }
+  .hud-knopf {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Garderobe */
+.figur-seite h1 {
+  margin: 0.4rem 0 0.2rem;
+}
+.figur-kopf p {
+  color: var(--ink-2);
+  margin: 0 0 1rem;
+}
+.figur-lage {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+  gap: 1rem;
+  align-items: start;
+}
+.figur-buehne {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  position: sticky;
+  top: 70px;
+}
+.figur-buehne canvas {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 40%, #2a2150, #15112b 70%);
+}
+.figur-drehen {
+  display: flex;
+  gap: 0.5rem;
+}
+.figur-name {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.figur-name input {
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+}
+.figur-reiter {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+.figur-reiter button {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.figur-reiter button.aktiv {
+  background: var(--spark-2);
+  border-color: var(--spark-2);
+  color: #1a1200;
+  font-weight: 700;
+}
+.figur-feld h3 {
+  margin: 0.9rem 0 0.4rem;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.figur-teile {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 0.5rem;
+}
+.teil {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.teil canvas {
+  width: 64px;
+  height: 64px;
+}
+.teil.aktiv {
+  border-color: var(--spark-2);
+  box-shadow: 0 0 0 3px rgba(255, 197, 61, 0.25);
+}
+.teil.gesperrt {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.teil.gesperrt canvas {
+  filter: grayscale(1) brightness(0.6);
+}
+.figur-farben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.farbe {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--line-strong);
+  background: var(--c);
+  cursor: pointer;
+}
+.farbe.aktiv {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px var(--spark-2);
+}
+.figur-unten {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+@media (max-width: 760px) {
+  .figur-lage {
+    grid-template-columns: 1fr;
+  }
+  .figur-buehne {
+    position: static;
+  }
+  .figur-buehne canvas {
+    max-width: 220px;
+  }
+}
+
+.stadt [hidden] {
+  display: none !important;
+}
+
+/* Station in Heilbronn auf der Ort-Seite */
+.ort-station {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+.ort-station p {
+  margin: 0.4rem 0 0.7rem;
+  color: var(--ink-2);
+}
+.ort-foto {
+  margin: 0;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ort-foto img,
+.ort-buehne {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.ort-foto figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 6px 3px;
+  font-size: 0.62rem;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+}
+.ort-station:not(:has(.ort-foto)) {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 640px) {
+  .ort-station {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Netzknoten-Aufgabe */
+.knoten-karte {
+  display: block;
+  padding: 18px;
+  width: min(720px, 100%);
+}
+.knoten-kopf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.knoten-kopf > div {
+  flex: 1;
+}
+.knoten-kopf h2 {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+}
+.knoten-aufgabe {
+  margin: 0;
+}
+
+/* Ich: Figur als Profilbild */
+a.profil-bild {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--ink-2);
+}
+a.profil-bild img {
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 40%, #2a2150, #15112b 75%);
+}
+a.profil-bild small {
+  font-size: 0.75rem;
+}
+
+/* Touch-Geräte: keine Tastenhinweise */
+@media (pointer: coarse) {
+  .hud-aktion kbd {
+    display: none;
+  }
+}
+.panel-nachweis a,
+.ort-foto figcaption a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Orte-Album und Datenpakete im Stadtplan */
+.plan-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  margin-right: 10px;
+}
+.plan-album {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.plan-album h3 {
+  margin: 0;
+  font-size: 1rem;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.plan-album h3 small {
+  color: var(--muted, #8b84ad);
+  font-weight: 600;
+}
+.album-gruppen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 14px;
+}
+.album-gruppe {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  font-size: 0.82rem;
+}
+.album-gruppe .balken {
+  grid-column: 1 / -1;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.album-gruppe .balken i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.album-arten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.album-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 1.15rem;
+  background: rgba(255, 255, 255, 0.05);
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.album-art.da {
+  filter: none;
+  opacity: 1;
+  background: color-mix(in srgb, var(--f, #888) 26%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--f, #888);
+}
+.album-art small {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}

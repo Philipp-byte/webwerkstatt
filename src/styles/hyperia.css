@@ -29,6 +29,8 @@
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; background: var(--f, var(--spark)); color: #0f0c1f; font-family: var(--font-display); font-weight: 800; font-size: 0.42em; flex: none; vertical-align: middle; }
 .avatar[style*='width:44px'], .avatar[style*='width:56px'] { font-size: 1rem; }
 .figur-bild { object-fit: contain; flex: none; vertical-align: middle; }
+.avatar-npc { overflow: hidden; }
+.avatar-npc img { width: 100%; height: 100%; display: block; }
 
 /* ---------- Sprechblasen der Figuren ---------- */
 .figur-blase { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: center; margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: 4px 16px 16px 16px; border: 2px solid var(--line); background: var(--panel-2); opacity: 0; transform: translateY(6px); transition: opacity 0.25s ease, transform 0.25s ease; }
@@ -188,11 +190,11 @@ body.sync-fehler .topbar::after { content: 'Nicht gespeichert – Server nicht e
 .hinterhalt-hinweis { display: flex; align-items: center; gap: 0.75rem; text-align: left; }
 
 /* ---------- Ich ---------- */
-.profil { display: grid; grid-template-columns: auto 1fr auto; gap: 1.25rem; align-items: center; margin-top: 0.75rem; }
-@media (max-width: 760px) { .profil { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+.profil { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center; margin-top: 0.75rem; }
+@media (max-width: 760px) { .profil { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .profil-zahlen { flex-wrap: wrap; justify-content: center; } }
 .profil-mitte { min-width: 0; display: grid; gap: 0.35rem; }
-.profil-zahlen { display: flex; gap: 0.75rem; }
-.profil-zahlen div { text-align: center; padding: 0.5rem 0.75rem; border-radius: 12px; background: var(--panel-2); min-width: 72px; }
+.profil-zahlen { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 0.6rem; }
+.profil-zahlen div { text-align: center; padding: 0.55rem 0.5rem; border-radius: 12px; background: var(--panel-2); min-width: 0; }
 .profil-zahlen strong { display: block; font-family: var(--font-display); font-size: 1.2rem; color: var(--funke); }
 .profil-zahlen small { color: var(--muted); font-size: 0.72rem; }
 .rekorde { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; }
@@ -218,6 +220,13 @@ body.sync-fehler .topbar::after { content: 'Nicht gespeichert – Server nicht e
 .intro-lesen-nr { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 3rem; color: var(--funke); border: 3px solid var(--funke); }
 .intro-lesen-karte h2 { margin: 0.4rem 0 0.5rem; }
 .intro-lesen-karte p { margin: 0; font-size: 1.1rem; line-height: 1.55; color: var(--ink-2); }
+/* Lesemodus: Knöpfe unter der Karte statt darüber (sonst verdecken sie auf dem Handy den Text) */
+.intro-lesen .intro-steuerung { position: static; background: none; padding: 0.4rem 0; }
+@media (max-width: 440px) {
+  .intro-kopf { gap: 0.6rem; padding: 0.5rem 0.75rem; }
+  .intro-kopf .brand { font-size: 0; gap: 0; }
+  .intro-kopf .rechts .btn { padding-inline: 0.7rem; white-space: nowrap; }
+}
 
 /* ---------- Login, Klassen ---------- */
 .login-seite { max-width: 520px; margin: 2rem auto; }
@@ -249,4 +258,11 @@ body.sync-fehler .topbar::after { content: 'Nicht gespeichert – Server nicht e
   .xp-pille .xp-zahl { display: none; }
   .xp-pille .xp-balken { width: 36px; }
   .topbar-rechts .chip { display: none; }
+}
+/* Schmale Handys: Schriftzug ausblenden, sonst ist die Kopfzeile breiter als der Bildschirm
+   (die ganze Seite verrutscht und der Ton-Knopf fällt raus) */
+@media (max-width: 440px) {
+  .topbar { gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  .brand > span:not(.brand-mark) { display: none; }
+  .topbar-rechts { gap: 0.35rem; }
 }

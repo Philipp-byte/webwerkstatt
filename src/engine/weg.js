@@ -38,7 +38,7 @@ export async function wegFuer(kapitel, ort, { kapitelIstFrei = true } = {}) {
       const gespielt = s.hinterhalte.knoten[`${kapitel.id}/${knotenId}`];
       eintraege.push({
         art: 'hinterhalt', id: knotenId, spiel, href: `#/hinterhalt/${kapitel.id}/${spiel.id}/${knotenId}`,
-        titel: `Hinterhalt: ${spiel.titel}`, untertitel: `${ort?.gespinst ? 'Das Gespinst lauert auf. ' : ''}${spiel.text}`, icon: spiel.icon,
+        titel: `Hinterhalt: ${spiel.titel}`, untertitel: `${ort?.gespinst ? 'Der Bug lauert auf. ' : ''}${spiel.text}`, icon: spiel.icon,
         erledigt: !!gespielt, frei: kapitelIstFrei && (!!eintrag?.done || istLehrkraft()), sterne: gespielt?.sterne || 0,
       });
     }
@@ -47,7 +47,7 @@ export async function wegFuer(kapitel, ort, { kapitelIstFrei = true } = {}) {
     const sturm = SPIELE[2];
     const sturmGespielt = s.hinterhalte.knoten[`${kapitel.id}/sturm`];
     eintraege.push({ art: 'sturm', id: 'sturm', spiel: sturm, href: `#/hinterhalt/${kapitel.id}/${sturm.id}/sturm`, titel: 'Sturm: Warm-up', untertitel: 'Eine Runde mit Aufgaben dieses Ortes, bevor es ins Duell geht', icon: '🌩️', erledigt: !!sturmGespielt, frei: kapitelIstFrei && (abnahmeFrei(kapitel) || istLehrkraft()), optional: true, sterne: sturmGespielt?.sterne || 0 });
-    eintraege.push({ art: 'duell', id: 'duell', href: `#/duell/${kapitel.id}`, titel: `Duell gegen ${ort?.gespinstName || 'das Gespinst'}`, untertitel: boss.title || 'Sam prüft jeden Knoten', icon: stand.abgenommen ? '✨' : '⚔️', erledigt: stand.abgenommen, frei: kapitelIstFrei && abnahmeFrei(kapitel), bestanden: stand.abgenommen, best: stand.abnahme?.best || 0 });
+    eintraege.push({ art: 'duell', id: 'duell', href: `#/duell/${kapitel.id}`, titel: `Duell gegen ${ort?.gespinstName || 'den Bug'}`, untertitel: boss.title || 'Sam prüft jede Zeile', icon: stand.abgenommen ? '✨' : '⚔️', erledigt: stand.abgenommen, frei: kapitelIstFrei && abnahmeFrei(kapitel), bestanden: stand.abgenommen, best: stand.abnahme?.best || 0 });
   }
 
   let naechsteGefunden = false;

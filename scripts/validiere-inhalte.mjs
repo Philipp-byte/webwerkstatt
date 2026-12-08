@@ -330,6 +330,36 @@ try {
 } catch (e) {
   melde('FEHLER', 'story/welt', `welt.json fehlt oder ungültig: ${e.message}`);
 }
+// Heilbronn (story/heilbronn.json): 18 Stationen in Curriculum-Reihenfolge, Positionen in der Karte,
+// Szenen mit bekannten Sprechern, Belohnungen aus dem Figuren-Katalog
+try {
+  const hn = lade(path.join(STORY, 'heilbronn.json'));
+  const karte = lade(path.join(WURZEL, '..', 'heilbronn', 'karte.json'));
+  const maxX = karte.meta.breite / karte.meta.einheit, maxY = karte.meta.hoehe / karte.meta.einheit;
+  const katalog = fs.readFileSync(path.join(WURZEL, '..', '..', 'src', 'stadt', 'avatar.js'), 'utf8');
+  const belohnungen = new Set([...katalog.matchAll(/belohnung: '([a-z]+)'/g)].map((m) => m[1]));
+  const ids = new Set();
+  if ((hn.stationen || []).length !== alleKapitel.length) melde('FEHLER', 'story/heilbronn', `${(hn.stationen || []).length} Stationen statt ${alleKapitel.length}`);
+  (hn.stationen || []).forEach((st, i) => {
+    const wo = `story/heilbronn/${st.id || i + 1}`;
+    for (const feld of ['nr', 'chapter', 'id', 'name', 'art', 'pos', 'wahrzeichen', 'fakt', 'ankunft', 'befreit', 'belohnung']) if (st[feld] == null) melde('FEHLER', wo, `Feld ${feld} fehlt`);
+    if (st.nr !== i + 1) melde('FEHLER', wo, `nr ${st.nr} ≠ Position ${i + 1}`);
+    if (alleKapitel[i] !== st.chapter) melde('FEHLER', wo, `Station ${i + 1} gehört zu ${st.chapter}, im Curriculum steht dort ${alleKapitel[i]}`);
+    if (ids.has(st.id)) melde('FEHLER', wo, 'id doppelt');
+    ids.add(st.id);
+    for (const p of [st.pos, st.wahrzeichen]) if (!Array.isArray(p) || p[0] < 0 || p[1] < 0 || p[0] > maxX || p[1] > maxY) melde('FEHLER', wo, `Position ${JSON.stringify(p)} liegt außerhalb der Karte`);
+    for (const z of [...(st.ankunft || []), st.befreit].filter(Boolean)) {
+      if (!figuren[z.wer]) melde('FEHLER', wo, `unbekannter Sprecher ${z.wer}`);
+      if (z.text && woerter(z.text) > 45) melde('WARNUNG', wo, `Sprechblase hat ${woerter(z.text)} Wörter (Regel: max. 45)`);
+    }
+    if (st.fakt && woerter(st.fakt) > 50) melde('WARNUNG', wo, `fakt hat ${woerter(st.fakt)} Wörter (Regel: max. 50)`);
+    if (st.belohnung && !belohnungen.has(st.belohnung)) melde('FEHLER', wo, `Belohnung ${st.belohnung} fehlt im Katalog (src/stadt/avatar.js)`);
+  });
+  for (const liste of ['prolog', 'finale']) for (const z of hn[liste] || []) if (z.wer !== 'erzaehler' && !figuren[z.wer]) melde('FEHLER', `story/heilbronn/${liste}`, `unbekannter Sprecher ${z.wer}`);
+  for (const r of Object.keys(hn.regionen || {})) if (!['quelle', 'runenmark', 'kaskadia', 'funkenland', 'festgelaende'].includes(r)) melde('FEHLER', 'story/heilbronn/regionen', `unbekannte Region ${r}`);
+} catch (e) {
+  melde('FEHLER', 'story/heilbronn', `heilbronn.json oder karte.json fehlt oder ungültig: ${e.message}`);
+}
 // Spickzettel (konzepte.json): jede Karte hat kurz, beispiel, sprache, merke – Wortlimits
 try {
   const karten = lade(path.join(WURZEL, 'konzepte.json'));
@@ -353,6 +383,35 @@ try {
       const text = fs.readFileSync(path.join(dir, datei), 'utf8');
       const m = text.match(ALT);
       if (m) melde('WARNUNG', `${f}/${datei}`, `alter Turnier-Begriff „${m[0]}“ – Welt ist jetzt Hyperia (Orte, Duell, Ich)`);
+    }
+  }
+}
+// Alte Story-Begriffe (Spinnen-Story SCHATTENNETZ) dürfen in sichtbaren Texten nicht mehr auftauchen.
+// Geprüft werden nur Textwerte; IDs und Schlüssel (seidra, gespinst, wer, rolle …) bleiben aus technischen Gründen.
+{
+  const ALT_STORY = /Spinne|Schattennetz|Gespinst|Netzknoten|Seidra/i;
+  const ID_FELDER = new Set(['_hinweis', 'wer', 'rolle', 'gespinst', 'id', 'chapter', 'region', 'pose', 'bild', 'belohnung', 'block']);
+  const pruefeTexte = (wert, wo, feld = '') => {
+    if (typeof wert === 'string') {
+      if (ID_FELDER.has(feld)) return;
+      const m = wert.match(ALT_STORY);
+      if (m) melde('WARNUNG', wo, `alter Story-Begriff „${m[0]}“ in ${feld || 'Text'} – die Gegnerin heißt jetzt Glitch, ihre Lakaien Bugs`);
+    } else if (Array.isArray(wert)) wert.forEach((w) => pruefeTexte(w, wo, feld));
+    else if (wert && typeof wert === 'object') for (const [k, w] of Object.entries(wert)) pruefeTexte(w, wo, k);
+  };
+  const dateien = ['curriculum.json', 'konzepte.json', 'story/figuren.json', 'story/welt.json', 'story/heilbronn.json'];
+  for (const f of fs.readdirSync(path.join(WURZEL, 'chapters'))) {
+    const dir = path.join(WURZEL, 'chapters', f);
+    if (!fs.statSync(dir).isDirectory()) continue;
+    dateien.push(`chapters/${f}/chapter.json`, `chapters/${f}/pool.json`, `chapters/${f}/boss.json`, ...fs.readdirSync(path.join(dir, 'lessons')).map((l) => `chapters/${f}/lessons/${l}`));
+  }
+  for (const datei of dateien) {
+    const p = path.join(WURZEL, datei);
+    if (!fs.existsSync(p)) continue;
+    try {
+      pruefeTexte(lade(p), datei);
+    } catch {
+      /* ungültiges JSON meldet die jeweilige Prüfung oben */
     }
   }
 }

@@ -3,7 +3,7 @@
 // Sturm vor dem Duell ist freiwillig, und alle Spiele sind jederzeit frei spielbar.
 
 import { loadChapter, loadAlleKapitel, loadKonzepte, ortFuer } from '../content.js';
-import { getState, vergibXp, zaehle, hinterhaltSpeichern, getHinterhalt, meilensteinePruefen, frageGestellt } from '../store.js';
+import { getState, vergibXp, zaehle, hinterhaltSpeichern, getHinterhalt, meilensteinePruefen, frageGestellt, verdiene } from '../store.js';
 import { antwort as leitnerAntwort } from '../gamification/leitner.js';
 import { XP } from '../gamification/xp.js';
 import { renderStep } from '../engine/steps.js';
@@ -16,6 +16,7 @@ import { stimmeFuer, blaseEinhaengen, figur } from '../engine/figuren.js';
 import { sigilSvg, figurBild } from '../engine/sigil.js';
 import { oeffneNachschlagen } from '../engine/nachschlagen.js';
 import { hinterhaltKnotenId } from '../progress.js';
+import { lohnzettel, muenzenFliegen } from '../gamification/geld.js';
 
 export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
   const alle = await loadAlleKapitel();
@@ -27,7 +28,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
   }
   const [kapitel, ort] = await Promise.all([loadChapter(chapterId), ortFuer(chapterId)]);
   const stimme = await stimmeFuer(chapterId);
-  const gespinst = figur(stimme.gespinstId) || { name: 'Das Gespinst' };
+  const gespinst = figur(stimme.gespinstId) || { name: 'Der Bug' };
   const istSturm = knotenId === 'sturm';
   const istKnoten = !!knotenId && !istSturm;
 
@@ -78,7 +79,7 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     buehne.innerHTML = `<section class="schritt auftritt hinterhalt-start">
       <div class="duell-buehne">${sigilSvg(stimme.gespinstId || 'knoten', { groesse: 110, klasse: 'sigil-gross', titel: gespinst.name })}
         <div><h3>${escapeHtml(gespinst.name)} ${escapeHtml(spiel.angriff)}.</h3>
-        <p>${escapeHtml(spiel.text)} <strong>${gesamt} Runden in ${spiel.zeit} Sekunden.</strong> ${istSturm ? 'Nur Aufgaben dieses Ortes, als Warm-up vor dem Duell.' : 'Aufgaben aus allen befreiten Orten, fällige zuerst.'}</p>
+        <p>${escapeHtml(spiel.text)} <strong>${gesamt} Runden in ${spiel.zeit} Sekunden.</strong> ${istSturm ? 'Nur Aufgaben dieser Station, als Warm-up vor dem Duell.' : 'Aufgaben aus allen befreiten Stationen, fällige zuerst.'}</p>
         <p style="color:var(--muted);font-size:0.9rem">Sterne: ab 40 % einer, ab 70 % zwei, ab 90 % drei. ${istKnoten && !schonGespielt ? `XP gibt es für diesen Hinterhalt einmal: ${XP.hinterhalt} + ${XP.hinterhaltStern} je Stern.` : 'Dieser Durchgang bringt Sterne und Rekorde, keine neuen XP.'}</p>
         <div class="schritt-buttons"><button class="btn btn-primaer btn-gross" type="button" id="los">Los →</button></div></div>
       </div></section>`;
@@ -197,6 +198,8 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     }
     let erg = { xp: 0 };
     if (istKnoten && !schonGespielt) erg = vergibXp(XP.hinterhalt + sterne * XP.hinterhaltStern, { key: `${chapterId}#${knotenId}` });
+    const lohnCent = istKnoten && !schonGespielt && sterne > 0 ? verdiene(100 + sterne * 50, { key: `${chapterId}#${knotenId}#lohn`, grund: 'Hinterhalt abgewehrt' }) : 0;
+    const lohn = lohnCent ? { posten: [['Hinterhalt abgewehrt', 100], [`${sterne} Stern${sterne > 1 ? 'e' : ''} × 0,50 €`, sterne * 50]], summe: lohnCent, stimmung: sterne === 3 ? 'freude' : 'sorge', satz: sterne === 3 ? 'Drei Sterne! Der Bug hatte keine Chance.' : 'Abgewehrt, gut so! Mit mehr Sternen gibt’s mehr Geld.' } : null;
     const neu = meilensteinePruefen({ ereignis: 'hinterhalt' });
     const konzepteAlle = await loadKonzepte().catch(() => []);
     const verteidigt = [...konzepte].slice(0, 3).map((id) => konzepteAlle.find((k) => k.id === id)).filter(Boolean);
@@ -206,22 +209,24 @@ export async function renderHinterhalt(app, chapterId, spielId, knotenId) {
     buehne.innerHTML = `<section class="schritt spiel-ergebnis auftritt">
       <div class="sterne-gross">${[1, 2, 3].map((n) => `<span class="stern ${n <= sterne ? '' : 'leer'}">★</span>`).join('')}</div>
       <div class="gross">${richtig} / ${gesamt}</div>
-      <h2>${sterne === 3 ? `${escapeHtml(gespinst.name)} zieht sich zurück!` : sterne >= 1 ? 'Hinterhalt abgewehrt' : 'Das Gespinst hat dich erwischt'}</h2>
+      <h2>${sterne === 3 ? `${escapeHtml(gespinst.name)} zieht sich zurück!` : sterne >= 1 ? 'Hinterhalt abgewehrt' : 'Der Bug hat dich erwischt'}</h2>
       <p style="color:var(--muted)">${punkte} Punkte · ${rest > 0 ? `${rest} Sekunden übrig` : 'Zeit abgelaufen'}${eintrag && eintrag.punkte > punkte ? ` · dein Rekord hier: ${eintrag.punkte}` : ''}</p>
       ${rueckzug ? `<div class="figur-blase figur-blase-spott an" style="--f:${escapeHtml(gespinst.farbe)}">${sigilSvg(stimme.gespinstId, { groesse: 44 })}<div class="figur-blase-text"><b>${escapeHtml(gespinst.name)}</b>${escapeHtml(rueckzug.text)}</div></div>` : ''}
       ${spott ? `<div class="figur-blase figur-blase-spott an" style="--f:${escapeHtml(gespinst.farbe)}">${sigilSvg(stimme.gespinstId, { groesse: 44 })}<div class="figur-blase-text"><b>${escapeHtml(gespinst.name)}</b>${escapeHtml(spott.text)}</div></div>` : ''}
       ${erg.xp ? `<div class="abschluss-xp">+${erg.xp} XP</div>` : ''}
+      ${lohn ? lohnzettel(lohn) : ''}
       ${verteidigt.length ? `<div class="merksaetze"><h3>🛡️ Das hast du verteidigt</h3><ul>${verteidigt.map((k) => `<li><b>${escapeHtml(k.titel)}:</b> ${escapeHtml(k.merke || k.kurz || '')} <button class="btn btn-geist btn-klein nachlesen-konzept" type="button" data-id="${escapeHtml(k.id)}">📖</button></li>`).join('')}</ul></div>` : ''}
       <div class="abschluss-buttons">
-        ${naechsteLektion ? `<a class="btn btn-primaer" href="#/lektion/${chapterId}/${naechsteLektion}">Weiter im Ort →</a>` : istSturm ? `<a class="btn btn-primaer" href="#/duell/${chapterId}">Zum Duell →</a>` : ''}
+        ${naechsteLektion ? `<a class="btn btn-primaer" href="#/lektion/${chapterId}/${naechsteLektion}">Weiter an der Station →</a>` : istSturm ? `<a class="btn btn-primaer" href="#/duell/${chapterId}">Zum Duell →</a>` : ''}
         <a class="btn btn-sekundaer" href="#/hinterhalt/${chapterId}/${spiel.id}${knotenId ? `/${knotenId}` : ''}" onclick="setTimeout(()=>location.reload(),0)">Nochmal</a>
-        <a class="btn btn-geist" href="#/ort/${chapterId}">Zum Ort</a>
+        <a class="btn btn-geist" href="#/ort/${chapterId}">Zur Station</a>
       </div>
     </section>`;
     buehne.querySelectorAll('.nachlesen-konzept').forEach((b) => b.addEventListener('click', () => oeffneNachschlagen({ tab: 'spickzettel', fokus: b.dataset.id, konzeptIds: [b.dataset.id] })));
     if (sterne >= 2) konfetti(sterne === 3 ? 'gross' : 'mittel');
     sound.fanfare();
     verarbeiteXp(erg, buehne);
+    if (lohn) setTimeout(() => muenzenFliegen(buehne.querySelector('.lohn-summe'), lohn.summe), 700);
     meldeMeilensteine(neu);
   }
 
@@ -243,8 +248,8 @@ async function auswahl(app, kapitel, ort, gespinst) {
   app.innerHTML = `
     <div class="auftritt">
       <a class="zurueck" href="#/ort/${kapitel.id}">← ${escapeHtml(ort?.name || kapitel.title)}</a>
-      <h1 style="margin-top:0.5rem">🕸 Hinterhalte</h1>
-      <p style="color:var(--ink-2);max-width:60ch">Fünf kurze Spiele gegen die Uhr, mit Aufgaben aus allen befreiten Orten. Fällige Wiederholungen kommen zuerst. Jederzeit, so oft du willst.</p>
+      <h1 style="margin-top:0.5rem">👾 Hinterhalte</h1>
+      <p style="color:var(--ink-2);max-width:60ch">Fünf kurze Spiele gegen die Uhr, mit Aufgaben aus allen befreiten Stationen. Fällige Wiederholungen kommen zuerst. Jederzeit, so oft du willst.</p>
       <div class="backstage-grid">
         ${SPIELE.map((sp) => `<div class="karte spiel-karte">
           <div class="icon">${sp.icon}</div>

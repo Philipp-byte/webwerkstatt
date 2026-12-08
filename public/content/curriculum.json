@@ -1,6 +1,6 @@
 {
   "title": "WebWerkstatt",
-  "subtitle": "Achtzehn Orte, neun Gespinste, eine Königin – und dabei die Website des FUNKEN-Festivals bauen: erst das Gerüst (HTML), dann Licht und Farbe (CSS), zum Schluss Strom (JavaScript).",
+  "subtitle": "Achtzehn Orte, neun Bugs, eine kaputte KI – und dabei die Website des FUNKEN-Festivals bauen: erst das Gerüst (HTML), dann Licht und Farbe (CSS), zum Schluss Strom (JavaScript).",
   "blocks": [
     {
       "id": "backstage",

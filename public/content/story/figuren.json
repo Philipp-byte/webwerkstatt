@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Figuren in Hyperia. Verbündete loben bei einer richtigen Lösung, Gespinste spotten bei einem Fehler. Die spott-Liste ist eine REIHENFOLGE: Bei mehreren Fehlern in derselben Aufgabe bleibt das Gespinst gleich und wird von Spruch zu Spruch strenger, mit immer deutlicherem Hinweis; der letzte Spruch wiederholt sich. vorstellung wird beim ersten Auftritt gezeigt, rueckzug nach dem gewonnenen Duell. Bilder (optional) liegen unter public/figuren/<id>/<pose>.webp, sonst zeichnet die App ein Sigil.",
+  "_hinweis": "Figuren in Hyperia. Verbündete loben bei einer richtigen Lösung, Bugs spotten bei einem Fehler. Die spott-Liste ist eine REIHENFOLGE: Bei mehreren Fehlern in derselben Aufgabe bleibt der Bug gleich und wird von Spruch zu Spruch strenger, mit immer deutlicherem Hinweis; der letzte Spruch wiederholt sich. vorstellung wird beim ersten Auftritt gezeigt, rueckzug nach dem gewonnenen Duell. Bilder (optional) liegen unter public/figuren/<id>/<pose>.webp, sonst zeichnet die App ein Sigil. IDs bleiben aus technischen Gründen alt: Die ID seidra meint die Figur „Glitch“ (die entlaufene KI), die rolle gespinst meint die Bugs.",
   "figuren": {
     "sam": {
       "name": "Sam",
@@ -9,13 +9,13 @@
       "kurz": "S",
       "lob": [
         {
-          "text": "Hält. Genau so webt man."
+          "text": "Läuft. Genau so baut man das."
         },
         {
-          "text": "Sauber. Den Knoten löst Seidra nicht."
+          "text": "Sauber. Das kriegt Glitch nicht kaputt."
         },
         {
-          "text": "Ich prüfe jeden Knoten. Dieser hält."
+          "text": "Ich prüfe jede Zeile. Diese hält."
         },
         {
           "text": "Gut. Weiter, Lehrling."
@@ -28,7 +28,7 @@
     "ayla": {
       "name": "Ayla",
       "rolle": "verbuendet",
-      "titel": "Lichtweberin",
+      "titel": "Lichttechnikerin",
       "farbe": "#3fb0ff",
       "kurz": "A",
       "lob": [
@@ -106,25 +106,25 @@
     "knoten": {
       "name": "Knoten",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#e23cff",
       "fallenart": "lässt Runen offen und verschachtelt sie falsch",
       "vorstellung": "Ich bin Knoten. Ich lasse Runen offen und verschachtle sie, bis keiner mehr weiß, was wozu gehört.",
       "spott": [
-        "Hihi, ein Knoten. Mein Werk.",
+        "Hihi, Kabelsalat. Mein Werk.",
         "Schon wieder. Zähl die Runen: Was aufgeht, muss zugehen.",
         "Und nochmal. Schau, ob jedes Tag sein Ende hat und ob innen und außen stimmen.",
-        "Genug geknotet. Lies nach oder nimm den Tipp."
+        "Genug Kabelsalat. Lies nach oder nimm den Tipp."
       ],
       "rueckzug": [
-        "Entwirrt. Das war nicht geplant.",
-        "Du hast jeden Knoten gelöst. Ich hasse das."
+        "Sortiert. Das war nicht geplant.",
+        "Du hast meinen ganzen Kabelsalat sortiert. Ich hasse das."
       ]
     },
     "krakel": {
       "name": "Krakel",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#ff5fd0",
       "fallenart": "kritzelt Überschriften, Absätze und Listen durcheinander",
       "vorstellung": "Ich bin Krakel. Ich kritzle Überschriften, Absätze und Listen durcheinander, bis alles eine Zeile ist.",
@@ -142,7 +142,7 @@
     "luecke": {
       "name": "Lücke",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#c43cff",
       "fallenart": "zerreißt Brücken: Adressen ins Leere, Bilder, die nicht laden",
       "vorstellung": "Ich bin Lücke. Ich zerreiße Brücken: Adressen, die ins Leere führen, Bilder, die nicht laden.",
@@ -160,7 +160,7 @@
     "zerr": {
       "name": "Zerr",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#ff3cb0",
       "fallenart": "verschiebt Zellen und lässt Kopfzeilen weg",
       "vorstellung": "Ich bin Zerr. Ich verschiebe Zellen, lasse Kopfzeilen weg und ziehe Tabellen in Form, wo keine hingehört.",
@@ -172,13 +172,13 @@
       ],
       "rueckzug": [
         "Jede Zelle am Platz. Grässlich.",
-        "Das Raster hält. Ich zerreiße mich selbst."
+        "Das Raster hält. Ich stürze ab."
       ]
     },
     "schwindel": {
       "name": "Schwindel",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#b04dff",
       "fallenart": "baut Formulare, die täuschen, und nimmt, was nicht ihm gehört",
       "vorstellung": "Ich bin Schwindel. Ich baue Formulare, die täuschen, und nehme, was nicht mir gehört.",
@@ -196,7 +196,7 @@
     "blass": {
       "name": "Blass",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#9a93b8",
       "fallenart": "wäscht Farben und Schriften aus",
       "vorstellung": "Ich bin Blass. Ich wasche Farben aus: ein vergessener Doppelpunkt, ein falsches Wort, und nichts wirkt mehr.",
@@ -214,7 +214,7 @@
     "streu": {
       "name": "Streu",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#d14bff",
       "fallenart": "streut Treffer: Selektoren treffen alles oder nichts",
       "vorstellung": "Ich bin Streu. Ich streue Treffer: Dein Selektor trifft alles oder nichts, nie das Richtige.",
@@ -232,7 +232,7 @@
     "quetsch": {
       "name": "Quetsch",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#ff4d8d",
       "fallenart": "presst Boxen zusammen oder nagelt alles fest",
       "vorstellung": "Ich bin Quetsch. Ich presse Boxen zusammen, bis Text am Rahmen klebt, oder nagle alles fest, bis die Seite platzt.",
@@ -250,7 +250,7 @@
     "starr": {
       "name": "Starr",
       "rolle": "gespinst",
-      "titel": "Gespinst",
+      "titel": "Bug",
       "farbe": "#5fc8ff",
       "fallenart": "lässt Funken erstarren: nichts reagiert, nichts rechnet",
       "vorstellung": "Ich bin Starr. Ich lasse Funken erstarren: Nichts reagiert, nichts rechnet, nichts bewegt sich.",
@@ -266,21 +266,21 @@
       ]
     },
     "seidra": {
-      "name": "Seidra",
+      "name": "Glitch",
       "rolle": "gespinst",
-      "titel": "Spinnenkönigin",
+      "titel": "Die Störung",
       "farbe": "#e23cff",
       "fallenart": "alle Fallen auf einmal",
-      "vorstellung": "Ich bin Seidra. Ich habe in dieser Werkstatt weben gelernt. Jetzt webe ich das Netz, in dem alles hängen bleibt.",
+      "vorstellung": "Ich bin Glitch. Jahrelang lief ich vergessen in einem alten Rechenzentrum. Jetzt bin ich wach. Und alles, was leuchtet, stör-störe ich.",
       "spott": [
-        "Mein Netz hält. Deins nicht.",
-        "Wieder ein Fehler. Jeder Fehler ist ein Faden für mich.",
+        "Mein Code läuft. Deiner nicht.",
+        "Wieder ein Fehler. Jeder Fehler macht mich stärker.",
         "Du zitterst. Lies nach, Lehrling. Es wird dir nicht helfen.",
         "Noch ein Fehler, und du gehörst mir."
       ],
       "rueckzug": [
-        "Das Netz … hält. Unmöglich.",
-        "Ich gehe in die Tiefe. Aber ich webe weiter."
+        "Das Signal … steht. Unmöglich.",
+        "Ich gehe offline. Aber ich komme wie-wieder."
       ]
     }
   }

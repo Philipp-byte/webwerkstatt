@@ -41,13 +41,14 @@ async function startePreview() {
   return { base, stop };
 }
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 
 const kapitel = process.argv[2] || '';
 const preview = await startePreview();
 
 let exit = 0;
 try {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+  const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   const fehler = [];
   // Fehler aus dem Vorschau-Iframe (absichtlich kaputter Starter-Code bei Fehlerjagden) zählen nicht – nur Fehler der App selbst

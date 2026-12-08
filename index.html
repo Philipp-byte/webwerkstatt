@@ -4,20 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f0c1f" />
-  <meta name="description" content="WebWerkstatt – HTML, CSS und JavaScript lernen: Befreie die achtzehn Orte von Hyperia vom Schattennetz der Spinnenkönigin Seidra und baue dabei die Website des FUNKEN-Festivals." />
-  <title>WebWerkstatt – Schattennetz</title>
+  <meta name="description" content="WebWerkstatt – HTML, CSS und JavaScript lernen: Lauf mit deiner eigenen Figur durch Heilbronn vom Hauptbahnhof zur Schule, bring achtzehn Stationen wieder online, die die entlaufene KI Glitch gestört hat, und baue dabei die Website des FUNKEN-Festivals." />
+  <title>WebWerkstatt – Glitch</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23ff6b35%22/><text x=%2232%22 y=%2243%22 font-size=%2230%22 text-anchor=%22middle%22 font-family=%22monospace%22 font-weight=%22bold%22 fill=%22%231a0d05%22>&lt;/&gt;</text></svg>" />
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#/"><span class="brand-mark">&lt;/&gt;</span><span>WebWerkstatt</span></a>
     <nav class="topbar-nav" id="topbar-nav">
-      <a href="#/" data-route="">Hyperia</a>
+      <a href="#/" data-route="">Heilbronn</a>
+      <a href="#/uebersicht" data-route="uebersicht">Stationen</a>
+      <a href="#/figur" data-route="figur">Figur</a>
       <a href="#/projekt" data-route="projekt">Website</a>
       <a href="#/ich" data-route="ich">Ich</a>
     </nav>
     <div class="topbar-rechts" id="topbar-rechts"></div>
   </header>
+  <nav class="unten-nav" id="unten-nav" aria-label="Hauptnavigation">
+    <a href="#/" data-route=""><span aria-hidden="true">🗺️</span>Heilbronn</a>
+    <a href="#/uebersicht" data-route="uebersicht"><span aria-hidden="true">📍</span>Stationen</a>
+    <a href="#/figur" data-route="figur"><span aria-hidden="true">👕</span>Figur</a>
+    <a href="#/projekt" data-route="projekt"><span aria-hidden="true">🌐</span>Website</a>
+    <a href="#/ich" data-route="ich"><span aria-hidden="true">🙂</span>Ich</a>
+  </nav>
   <main id="app"><p class="laden">Lade …</p></main>
   <footer class="seitenfuss">WebWerkstatt · Lernplattform für HTML, CSS &amp; JavaScript · Ohne Schulserver bleibt dein Spielstand in diesem Browser. Sichere ihn unter „Ich“.</footer>
   <script type="module" src="/src/main.js"></script>

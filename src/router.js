@@ -3,7 +3,10 @@
 // eine langsame ältere Ansicht nie eine neuere (z. B. bei schnellen Klicks).
 
 const routen = {
-  '': () => import('./views/karte-view.js').then((m) => m.renderKarte),
+  '': () => import('./views/stadt-view.js').then((m) => m.renderStadt),
+  stadt: () => import('./views/stadt-view.js').then((m) => m.renderStadt),
+  figur: () => import('./views/figur-view.js').then((m) => m.renderFigur),
+  uebersicht: () => import('./views/karte-view.js').then((m) => m.renderKarte),
   intro: () => import('./views/intro-view.js').then((m) => m.renderIntro),
   ort: () => import('./views/ort-view.js').then((m) => m.renderOrt),
   kapitel: () => import('./views/ort-view.js').then((m) => m.renderOrt),
@@ -62,7 +65,14 @@ async function route() {
   } catch (e) {
     console.error(e);
     if (meine !== navigation) return;
-    wurzel.innerHTML = `<div class="karte gesperrt-karte"><h2>Ups!</h2><p>Diese Seite konnte nicht geladen werden.</p><p><a class="btn btn-sekundaer" href="#/">Zurück nach Hyperia</a></p></div>`;
+    wurzel.innerHTML = `<div class="karte gesperrt-karte"><h2>Ups!</h2><p>Diese Seite konnte nicht geladen werden.</p><p><button class="btn btn-sekundaer" type="button" id="ups-neu">Neu laden</button> <a class="btn btn-geist" href="#/" id="ups-stadt">Zurück in die Stadt</a></p></div>`;
+    // Ein Link auf dieselbe Adresse löst keinen Seitenwechsel aus – deshalb die Seite wirklich neu laden
+    wurzel.querySelector('#ups-neu').addEventListener('click', () => location.reload());
+    wurzel.querySelector('#ups-stadt').addEventListener('click', (ev) => {
+      ev.preventDefault();
+      if (location.hash === '#/' || location.hash === '') location.reload();
+      else location.hash = '#/';
+    });
   }
   window.scrollTo(0, 0);
 }

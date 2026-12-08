@@ -40,6 +40,7 @@ async function startePreview() {
 }
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 import { loeseSchritt, schliesseOverlays } from './lib/spieler.mjs';
 
 const [chapterId, lessonId] = process.argv.slice(2);
@@ -58,7 +59,7 @@ dbg('Vorschau ' + base);
 const lektion = JSON.parse(fs.readFileSync(`public/content/chapters/${chapterId}/lessons/${lessonId}.json`, 'utf8'));
 const etappen = JSON.parse(fs.readFileSync('public/content/projekt/etappen.json', 'utf8')).etappen;
 let exit = 0;
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu'] });
 dbg('Browser gestartet');
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 dbg('Seite offen');
@@ -113,6 +114,15 @@ try {
   const eintrag = gespeichert.lessons[`${chapterId}/${lessonId}`];
   console.log(`✔ ${chapterId}/${lessonId}: ${lektion.steps.length} Schritte, ${sterne} Sterne, Kopfzeile ${xp}, gespeichert: ${JSON.stringify(eintrag)}, XP gesamt ${gespeichert.xp}`);
   if (!eintrag?.done || sterne !== 3 || gespeichert.xp <= 0) throw new Error('Abschluss unvollständig');
+  // Lohn vom Bürgermeister: fehlerfrei = 3 € Lohn + 2 € Prämie zusätzlich zum Startgeld
+  const geld = gespeichert.geld?.cent;
+  console.log(`  Lohn: Guthaben ${geld} Cent, Lohnzettel ${(await page.$('.abschluss .lohnzettel')) ? 'da' : 'FEHLT'}`);
+  if (!(geld >= 800)) throw new Error('Kein Lohn für die fehlerfreie Lektion');
+  const bild = process.argv.find((a) => a.startsWith('--bild='));
+  if (bild) {
+    await page.waitForTimeout(2200);
+    await page.screenshot({ path: bild.slice(7) });
+  }
   if (fehler.length) throw new Error(fehler.join('\n'));
 } catch (e) {
   console.error(`✘ ${chapterId}/${lessonId}:`, e.message);

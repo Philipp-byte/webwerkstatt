@@ -1,7 +1,7 @@
 // Rendert den Vorspann als Video: Das Storyboard (scripts/intro-video/storyboard.html) wird
 // in Chromium geladen, Frame für Frame per seek(t) gestellt und fotografiert; die Bilder
 // gehen direkt an ffmpeg, dazu der synthetische Soundtrack (scripts/intro-video/musik.mjs).
-// Ergebnis: public/intro/schattennetz-intro.mp4 (H.264 + AAC), dazu schattennetz-intro.webm (VP9 + Opus,
+// Ergebnis: public/intro/glitch-intro.mp4 (H.264 + AAC), dazu glitch-intro.webm (VP9 + Opus,
 // Fallback für Browser ohne H.264), ein Poster-Bild und Untertitel (VTT).
 // Aufruf: node scripts/render-intro-video.mjs [--fps 30] [--schnell] [--nur-poster] [--ohne-webm]
 //   --schnell  rendert mit 15 fps und niedrigerer Qualität (zum Ausprobieren)
@@ -13,11 +13,12 @@ import path from 'node:path';
 import net from 'node:net';
 import os from 'node:os';
 import { chromium } from 'playwright';
+import { chromiumPfad } from './lib/chromium.mjs';
 import { erzeugeSoundtrack } from './intro-video/musik.mjs';
 
 const WURZEL = path.join(import.meta.dirname, '..');
 const ZIEL_DIR = path.join(WURZEL, 'public', 'intro');
-const NAME = 'schattennetz-intro';
+const NAME = 'glitch-intro';
 const args = process.argv.slice(2);
 const schnell = args.includes('--schnell');
 const nurPoster = args.includes('--nur-poster');
@@ -69,7 +70,7 @@ const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
 fs.mkdirSync(ZIEL_DIR, { recursive: true });
 const server = await starteServer();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none', '--hide-scrollbars'] });
+const browser = await chromium.launch({ executablePath: chromiumPfad(), args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none', '--hide-scrollbars'] });
 const page = await browser.newPage({ viewport: { width: BREITE, height: HOEHE }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('Seitenfehler:', e.message));
 page.on('console', (m) => m.type() === 'error' && console.error('Konsole:', m.text()));

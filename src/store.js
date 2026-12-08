@@ -30,8 +30,14 @@ function leerer() {
     showtime: { html: null, css: null, js: null, pflichtErfuellt: false },
     solutions: {},
     intro: { seen: false, video: false, komplett: false },
-    // Story: gesehene Orts-Einleitungen, vorgestellte Figuren, Seidras Auftritte
+    // Story: gesehene Orts-Einleitungen, vorgestellte Figuren, Glitchs Auftritte (Schlüssel seidra)
     story: { einleitungen: {}, vorgestellt: {}, seidra: {} },
+    // Die eigene Figur (src/stadt/avatar.js); null = noch nicht erstellt
+    avatar: null,
+    // Heilbronn: Position (Meter), gesehene Szenen, erhaltene Belohnungen
+    // Geld der Stadt Heilbronn (in Cent): verdient mit Aufgaben, ausgegeben für Fahrkarten
+    geld: { cent: 300, verdient: 0, konto: [], einzel: 0, tagBis: null, schwarz: 0, kontrollen: 0, brief: false },
+    stadt: { pos: null, prolog: false, ankunft: {}, befreit: {}, belohnungen: [], finale: false, schritte: 0, knoten: {}, knotenGeloest: 0, entdeckt: {}, pakete: {}, orte: {} },
   };
 }
 
@@ -50,6 +56,12 @@ function migriere(s) {
   out.hinterhalte = { ...basis.hinterhalte, ...(s?.hinterhalte || {}) };
   out.stats = { ...basis.stats, ...(s?.stats || {}) };
   out.story = { ...basis.story, ...(s?.story || {}) };
+  out.stadt = { ...basis.stadt, ...(s?.stadt || {}) };
+  out.geld = { ...basis.geld, ...(s?.geld || {}) };
+  if (!Array.isArray(out.geld.konto)) out.geld.konto = [];
+  if (!Array.isArray(out.stadt.belohnungen)) out.stadt.belohnungen = [];
+  if (!out.stadt.entdeckt || typeof out.stadt.entdeckt !== 'object') out.stadt.entdeckt = {};
+  out.avatar = s?.avatar && typeof s.avatar === 'object' ? s.avatar : null;
   delete out.story.gesehen;
   delete out.story.karten;
   out.version = 3;
@@ -147,6 +159,78 @@ export function vergibXp(betrag, { key = null } = {}) {
   const levelNachher = levelAus(s.xp);
   save();
   return { xp: menge, levelup: levelNachher > levelVorher ? levelNachher : null };
+}
+
+/* ---------- Geld und Fahrkarten ---------- */
+
+export const PREISE = { einzel: 200, tag: 500, strafe: 300 };
+
+export function euro(cent) {
+  return `${(cent / 100).toFixed(2).replace('.', ',')} €`;
+}
+
+// Geld gutschreiben (key = nur einmal, z. B. erste fehlerfreie Lektion). Gibt den Betrag zurück.
+export function verdiene(cent, { key = null, grund = '' } = {}) {
+  const s = load();
+  cent = Math.round(cent);
+  if (!cent || (key && s.granted[`€${key}`])) return 0;
+  s.geld.cent += cent;
+  if (cent > 0) s.geld.verdient += cent;
+  s.geld.konto.unshift({ t: Date.now(), cent, grund });
+  s.geld.konto = s.geld.konto.slice(0, 40);
+  if (key) s.granted[`€${key}`] = true;
+  save();
+  return cent;
+}
+
+export function bezahle(cent, grund = '') {
+  const s = load();
+  if (s.geld.cent < cent) return false;
+  s.geld.cent -= cent;
+  s.geld.konto.unshift({ t: Date.now(), cent: -cent, grund });
+  s.geld.konto = s.geld.konto.slice(0, 40);
+  save();
+  return true;
+}
+
+export function tageskarteGilt() {
+  return load().geld.tagBis === heute();
+}
+
+export function kaufeFahrkarte(art) {
+  const s = load();
+  if (art === 'tag' && tageskarteGilt()) return false;
+  if (!bezahle(PREISE[art], art === 'tag' ? 'Tageskarte Stadtbahn' : 'Einzelfahrt Stadtbahn')) return false;
+  if (art === 'tag') s.geld.tagBis = heute();
+  else s.geld.einzel += 1;
+  save();
+  return true;
+}
+
+// Beim Einsteigen: Tageskarte zeigen oder eine Einzelfahrt entwerten. null = ohne Fahrkarte.
+export function entwerte() {
+  const s = load();
+  if (tageskarteGilt()) return 'tag';
+  if (s.geld.einzel > 0) {
+    s.geld.einzel -= 1;
+    save();
+    return 'einzel';
+  }
+  return null;
+}
+
+export function geldBriefGelesen() {
+  load().geld.brief = true;
+  save();
+}
+
+export function erwischt() {
+  const s = load();
+  s.geld.schwarz += 1;
+  save();
+  const strafe = s.geld.cent >= PREISE.strafe ? PREISE.strafe : 0;
+  if (strafe) bezahle(strafe, 'Strafe: ohne Fahrkarte erwischt');
+  return strafe;
 }
 
 /* ---------- Statistik ---------- */
@@ -382,4 +466,85 @@ export function importSpielstand(daten) {
 export function spielstandLoeschen() {
   state = leerer();
   save();
+}
+
+/* ---------- Figur und Stadt (Heilbronn) ---------- */
+
+export function getAvatar() {
+  return load().avatar;
+}
+
+export function setAvatar(cfg) {
+  load().avatar = { ...cfg };
+  save();
+}
+
+export function getStadt() {
+  return load().stadt;
+}
+
+// Position wird oft geändert: nur gelegentlich (und beim Verlassen) speichern
+let posTimer = null;
+export function setStadtPos(x, y, { sofort = false } = {}) {
+  const st = load().stadt;
+  st.pos = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  clearTimeout(posTimer);
+  if (sofort) save();
+  else posTimer = setTimeout(save, 8000);
+}
+
+export function addStadtSchritte(meter) {
+  load().stadt.schritte = (load().stadt.schritte || 0) + meter;
+}
+
+export function setStadtFlag(bereich, key, wert = true) {
+  const st = load().stadt;
+  if (bereich === 'prolog' || bereich === 'finale' || bereich === 'roller') st[bereich] = wert;
+  else st[bereich] = { ...(st[bereich] || {}), [key]: wert };
+  save();
+}
+
+// Liefert true, wenn die Belohnung neu ist
+export function belohnungErhalten(id) {
+  const st = load().stadt;
+  if (st.belohnungen.includes(id)) return false;
+  st.belohnungen.push(id);
+  save();
+  return true;
+}
+
+// Störstellen auf dem Weg zu einer Station (Schlüssel heißt aus Kompatibilität knoten): [{ x, y, geloest }]
+export function setStadtKnoten(stationId, liste) {
+  const st = load().stadt;
+  st.knoten = { ...(st.knoten || {}), [stationId]: liste };
+  save();
+}
+
+// Entdeckung (benannter Ort in der Stadt) gefunden: true, wenn sie neu ist
+export function entdecken(name) {
+  const st = load().stadt;
+  if (st.entdeckt[name]) return false;
+  st.entdeckt[name] = Date.now();
+  save();
+  return true;
+}
+
+// Gesammeltes in der Stadt (Datenpakete, Stempel im Orte-Album): true, wenn es neu ist
+export function stadtSammeln(bereich, key) {
+  const st = load().stadt;
+  if (!st[bereich] || typeof st[bereich] !== 'object') st[bereich] = {};
+  if (st[bereich][key]) return false;
+  st[bereich][key] = 1;
+  save();
+  return true;
+}
+
+export function knotenLoesen(stationId, index) {
+  const st = load().stadt;
+  const l = st.knoten?.[stationId];
+  if (!l?.[index] || l[index].geloest) return false;
+  l[index].geloest = true;
+  st.knotenGeloest = (st.knotenGeloest || 0) + 1;
+  save();
+  return true;
 }

@@ -460,3 +460,58 @@ body.intro-aktiv #app {
     animation: none;
   }
 }
+
+/* Onboarding nach dem Vorspann (aus der alten story.css übernommen) */
+.intro-onboarding {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  position: relative;
+}
+.intro-onboarding .karte {
+  max-width: 640px;
+  width: 100%;
+  position: relative;
+  background: rgba(15, 12, 31, 0.9);
+  color: #eef1f8;
+}
+.intro-regeln {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+.intro-regel {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  font-size: 0.95rem;
+  color: #c9cfdd;
+}
+.intro-regel b {
+  color: #eef1f8;
+}
+.intro-regel .nr {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--spark), var(--spark-2));
+  color: #1a0d05;
+}
+.intro-name {
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef1f8;
+}

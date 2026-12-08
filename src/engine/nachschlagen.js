@@ -36,7 +36,7 @@ export function konzeptKarteHtml(k, { hervor = false } = {}) {
 
 export function ortRegelHtml(o) {
   return `<article class="konzept-karte ort-regel-karte" style="--farbe:${escapeHtml(o.regionFarbe || 'var(--spark)')}">
-    <div class="konzept-kopf">${sigilSvg(o.gespinst, { groesse: 36, titel: o.gespinstName })}<h4>Ort ${o.nr} · ${escapeHtml(o.name)}</h4></div>
+    <div class="konzept-kopf">${sigilSvg(o.gespinst, { groesse: 36, titel: o.gespinstName })}<h4>Station ${o.nr} · ${escapeHtml(o.name)}</h4></div>
     <p><b>${escapeHtml(o.gespinstName)}</b> ${escapeHtml(o.fallenart)}</p>
     <p>${escapeHtml(o.regel)}</p>
     ${o.beispiel ? `<pre class="codeblock lang-${escapeHtml(o.sprache || 'text')}"><code>${escapeHtml(o.beispiel)}</code></pre>` : ''}
@@ -96,7 +96,7 @@ export async function oeffneNachschlagen(optionen = {}) {
     <div class="nachschlagen-tabs" role="tablist">
       ${lektion ? `<button type="button" role="tab" data-tab="lektion" class="${tab === 'lektion' ? 'aktiv' : ''}">Diese Lektion</button>` : ''}
       <button type="button" role="tab" data-tab="spickzettel" class="${tab === 'spickzettel' ? 'aktiv' : ''}">Spickzettel</button>
-      <button type="button" role="tab" data-tab="orte" class="${tab === 'orte' ? 'aktiv' : ''}">Befreite Orte <span class="chip">${befreit.length}</span></button>
+      <button type="button" role="tab" data-tab="orte" class="${tab === 'orte' ? 'aktiv' : ''}">Befreite Stationen <span class="chip">${befreit.length}</span></button>
     </div>
     <div class="nachschlagen-inhalt">
       ${lektion ? `<div class="nachschlagen-tab" data-tab="lektion" ${tab === 'lektion' ? '' : 'hidden'}>
@@ -114,7 +114,7 @@ export async function oeffneNachschlagen(optionen = {}) {
         <p class="nachschlagen-leer" style="margin-top:1rem">Alle Karten auf einer Seite: <a href="#/spickzettel">Spickzettel öffnen</a></p>
       </div>
       <div class="nachschlagen-tab" data-tab="orte" ${tab === 'orte' ? '' : 'hidden'}>
-        ${befreit.length ? `<p class="nachschlagen-leer">Jeder befreite Ort hat dir eine Regel gegeben: der Fehler des Gespinsts und was stattdessen gilt.</p>${befreit.map(ortRegelHtml).join('')}` : '<p class="nachschlagen-leer">Noch kein Ort befreit – die erste Regel gibt es nach dem ersten gewonnenen Duell.</p>'}
+        ${befreit.length ? `<p class="nachschlagen-leer">Jede befreite Station hat dir eine Regel gegeben: der Fehler des Bugs und was stattdessen gilt.</p>${befreit.map(ortRegelHtml).join('')}` : '<p class="nachschlagen-leer">Noch keine Station befreit – die erste Regel gibt es nach dem ersten gewonnenen Duell.</p>'}
       </div>
     </div>`;
   document.body.appendChild(drawer);

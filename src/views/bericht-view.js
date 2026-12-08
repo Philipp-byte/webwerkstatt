@@ -36,9 +36,9 @@ export async function renderBericht(app) {
           <div class="stat-kachel"><strong>${Object.values(s.boss).filter((b) => b.passed).length}/${kapitel.length}</strong><small>Abnahmen</small></div>
           <div class="stat-kachel"><strong>${sicher}/${konzepte.length}</strong><small>Konzepte sicher</small></div>
         </div>
-        <h2>Orte</h2>
+        <h2>Stationen</h2>
         <table class="pruef-tabelle bericht-tabelle">
-          <thead><tr><th>Ort</th><th>Lektionen</th><th>Sterne</th><th>Duell</th></tr></thead>
+          <thead><tr><th>Station</th><th>Lektionen</th><th>Sterne</th><th>Duell</th></tr></thead>
           <tbody>
             ${kapitel.map((k, i) => {
               const done = k.lessons.filter((l) => s.lessons[`${k.id}/${l}`]?.done).length;

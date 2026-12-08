@@ -1,0 +1,222 @@
+{
+  "_hinweis": "GLITCH in Heilbronn: der Weg vom Hauptbahnhof zur Johann-Jakob-Widmann-Schule. Jede Station gehört zu einem Kapitel (gleiche Reihenfolge wie das Curriculum) und überschreibt Name, Einleitung und Befreiungs-Satz des Ortes aus welt.json; Bug (Feld gespinst), Regel und Beispiel kommen weiter aus welt.json. IDs bleiben aus technischen Gründen alt: Die ID seidra (z. B. in wer) meint die Figur „Glitch“, gespinst meint die Bugs. pos = [x, y] in Karteneinheiten (0,5 m, Ursprung Nordwestecke von public/heilbronn/karte.json). Fakten bitte vor dem Unterricht gegenlesen.",
+  "titel": "GLITCH · Heilbronn",
+  "ziel": "Johann-Jakob-Widmann-Schule",
+  "start": [1486, 3540],
+  "ankunft": {
+    "_hinweis": "Erster Start: Die Figur steigt am Bahnsteig neben dem Gleis aus (Karteneinheiten wie pos). Der Regionalzug steht auf zug (Gleis aus OpenStreetMap), Spitze bei zugSpitze (Anteil der Strecke), und fährt nach 6 s ab. Am Bahnhofsvorplatz (28 m um Station 1) geht der Prolog ab der zweiten Zeile weiter.",
+    "pos": [1244, 3495],
+    "zug": [[1931, 3075], [1604, 3309], [1340, 3436], [910, 3643], [891, 3673]],
+    "zugSpitze": 0.741,
+    "zeilen": [
+      { "wer": "erzaehler", "text": "Montag, 7:42 Uhr. Dein Zug hält in Heilbronn Hauptbahnhof. Dein erster Tag an der Johann-Jakob-Widmann-Schule." },
+      { "wer": "erzaehler", "text": "Steig aus und lauf zum Bahnhofsvorplatz. Die goldene Spur zeigt dir den Weg.", "hinweis": "⌨️ Pfeiltasten oder WASD · 📱 auf die Karte tippen" }
+    ]
+  },
+  "regionen": {
+    "quelle": { "name": "Ankunft", "text": "Der Hauptbahnhof: Hier kommst du an, hier beginnt die Störung." },
+    "runenmark": { "name": "Neckar & Markt", "text": "Vom Neckarbogen über die Brücken bis zum Marktplatz: das Gerüst der Stadt – HTML." },
+    "kaskadia": { "name": "Altstadt", "text": "Kirchen, Türme, Museen: Licht, Farbe und Form – CSS." },
+    "funkenland": { "name": "An der Allee", "text": "Stadtbahn und Theater: Hier fließt der Strom – JavaScript." },
+    "festgelaende": { "name": "Die Schule", "text": "Die Johann-Jakob-Widmann-Schule. Sams Werkstatt. Glitchs letztes Signal." }
+  },
+  "prolog": [
+    { "wer": "erzaehler", "text": "Montag, 7:42 Uhr. Heilbronn Hauptbahnhof. Dein erster Tag an der Johann-Jakob-Widmann-Schule." },
+    { "wer": "erzaehler", "text": "Kaum stehst du auf dem Bahnhofsvorplatz, flackern die Anzeigetafeln. Magentafarbenes Bildrauschen frisst sich über jeden Bildschirm." },
+    { "wer": "robby", "text": "Psst! Hier unten, in deinem Handy! Ich bin Robby, der Funke aus Sams Werkstatt." },
+    { "wer": "robby", "text": "Das ist Glitch, eine entlaufene KI. Sie stört die ganze Stadt. Achtzehn Orte zwischen hier und deiner Schule sind offline – an jedem sitzt ein Bug." },
+    { "wer": "sam", "text": "Hier ist Sam. Wir sitzen in der Werkstatt an deiner Schule fest. Komm zu uns – und bring unterwegs jeden Ort wieder online. Was du lernst, repariert die Stadt." },
+    { "wer": "robby", "text": "Folge der goldenen Spur. Wo es glüht, wartet eine Station. Die erste ist gleich hier am Bahnhof. Los!" }
+  ],
+  "finale": [
+    { "wer": "seidra", "text": "Das Signal … steht. Achtzehn Orte, und an jedem hast du einen Fehler behoben, den ich nicht wieder kaputt kriege." },
+    { "wer": "sam", "text": "Du kannst nur stören, Glitch. Hier baut jemand, der versteht, was jede Zeile tut." },
+    { "wer": "seidra", "text": "Ich gehe offline. Aber irgendwo liegt noch ein Back-Backup von mir. Bis zum nächsten Absturz." },
+    { "wer": "robby", "text": "Alle Bildschirme an! Vom Hauptbahnhof bis zur Schule – Heilbronn leuchtet!" },
+    { "wer": "sam", "text": "Die Werkstatt hat Verstärkung. Deine Website ist online. Zeig sie allen." }
+  ],
+  "stationen": [
+    {
+      "nr": 1, "chapter": "01-wie-das-web-funktioniert", "id": "hbf", "name": "Hauptbahnhof", "art": "Bahnhof", "pos": [1486, 3540], "wahrzeichen": [1442, 3470],
+      "fakt": "Der Hauptbahnhof liegt westlich des Neckars am Willy-Brandt-Platz. Von hier fährt die Stadtbahn S4 quer durch die Innenstadt – Richtung Karlsruhe in die eine und Richtung Öhringen in die andere Richtung.",
+      "ankunft": [
+        { "wer": "luecke", "text": "Hihi. Alle Anzeigetafeln zeigen „Verbindung fehlgeschlagen“. Du tippst eine Adresse – und deine Anfrage landet im Nichts." },
+        { "wer": "robby", "text": "Lücke hat die Leitung zwischen Browser und Server gekappt. Wer versteht, wie eine Seite vom Server zu dir kommt, kann sie flicken." },
+        { "wer": "sam", "text": "Erste Lektion, Lehrling: Browser fragt, Server antwortet. Adresse, Anfrage, Antwort. Fang an." }
+      ],
+      "befreit": { "wer": "sam", "text": "Die Tafeln laufen wieder. Anfrage raus, Antwort rein – genau so funktioniert das Web. Weiter zum Neckarbogen!" },
+      "belohnung": "schaffnermuetze"
+    },
+    {
+      "nr": 2, "chapter": "02-html-erste-schritte", "id": "neckarbogen", "name": "Neckarbogen", "art": "Stadtquartier", "pos": [1442, 2440], "wahrzeichen": [1442, 2400],
+      "fakt": "Der Neckarbogen ist ein junges Stadtquartier am Neckar. Er entstand zur Bundesgartenschau 2019 auf einer früheren Industrie- und Bahnfläche – mit Wohnhäusern, Gärten und Seen.",
+      "ankunft": [
+        { "wer": "knoten", "text": "Neue Häuser? Ich mache Kabelsalat aus ihren Bauteilen. Ein Tag offen, einer falsch geschachtelt – und das ganze Quartier wackelt." },
+        { "wer": "jonas", "text": "Ich bin Jonas, der Brückenbauer. Jedes Haus hier steht auf einem sauberen Fundament. Bei Webseiten heißt das Fundament HTML." },
+        { "wer": "jonas", "text": "Öffnen, schließen, richtig verschachteln. Dann kriegt Knoten nichts mehr zu fassen." }
+      ],
+      "befreit": { "wer": "jonas", "text": "Fundament steht. Jedes Tag hat seinen Partner. Ab zum Bildungscampus!" },
+      "belohnung": "blumenkranz"
+    },
+    {
+      "nr": 3, "chapter": "03-text", "id": "bildungscampus", "name": "Bildungscampus", "art": "Hochschulen", "pos": [2470, 2290], "wahrzeichen": [2405, 2242],
+      "fakt": "Auf dem Bildungscampus lernen und forschen Tausende Studierende – unter anderem an der Hochschule Heilbronn, der DHBW und der Technischen Universität München.",
+      "ankunft": [
+        { "wer": "krakel", "text": "Überschriften, Absätze, alles ein Brei! Ich kritzle über jede Seite, bis keiner mehr weiß, was wichtig ist." },
+        { "wer": "ayla", "text": "Ich bin Ayla, die Lichttechnikerin. An einer Hochschule wird viel gelesen. Text braucht Ordnung: eine Hauptüberschrift, Unterüberschriften, Absätze." }
+      ],
+      "befreit": { "wer": "ayla", "text": "Lesbar. Gegliedert. Krakel hat keine Chance mehr. Weiter zum Hagenbucher." },
+      "belohnung": "campushoodie"
+    },
+    {
+      "nr": 4, "chapter": "04-listen", "id": "hagenbucher", "name": "Hagenbucher", "art": "Altes Lagerhaus", "pos": [2440, 3200], "wahrzeichen": [2406, 3248],
+      "fakt": "Der Hagenbucher ist ein altes Lagerhaus am Neckar. Früher wurden hier Waren gelagert; 2009 eröffnete in dem Gebäude die erste experimenta.",
+      "ankunft": [
+        { "wer": "krakel", "text": "Ein Lager ohne Liste ist mein Paradies. Schrauben neben Socken neben Pokalen – ich schreib alles in eine endlose Zeile." },
+        { "wer": "robby", "text": "In einem Lagerhaus zählt Ordnung. Für Aufzählungen gibt es Listen: mit Punkten, wenn die Reihenfolge egal ist, mit Nummern, wenn sie zählt." }
+      ],
+      "befreit": { "wer": "robby", "text": "Alles in Reih und Glied – sogar nummeriert. Jetzt zur Friedrich-Ebert-Brücke!" },
+      "belohnung": "latzhose"
+    },
+    {
+      "nr": 5, "chapter": "05-links", "id": "bruecke", "name": "Friedrich-Ebert-Brücke", "art": "Neckarbrücke", "pos": [2487, 3572], "wahrzeichen": [2487, 3572],
+      "fakt": "Die Friedrich-Ebert-Brücke verbindet den Bahnhofsbereich mit der Innenstadt. Über sie rollen Autos, Fahrräder und die Stadtbahn über den Neckar.",
+      "ankunft": [
+        { "wer": "luecke", "text": "Eine Brücke, die im Nichts endet – mein Meisterwerk. Ein Link ohne Ziel, und alle stehen ratlos am Geländer." },
+        { "wer": "jonas", "text": "Hör zu, ich baue Brücken: Ein Link ist eine Brücke. Er braucht ein Ziel und einen Text, der sagt, wohin es geht." }
+      ],
+      "befreit": { "wer": "jonas", "text": "Die Brücke trägt wieder. Jeder Link führt irgendwohin. Zurück ans Ufer zur experimenta!" },
+      "belohnung": "brueckenschal"
+    },
+    {
+      "nr": 6, "chapter": "06-bilder-und-medien", "id": "experimenta", "name": "experimenta", "art": "Science Center", "pos": [2300, 3060], "wahrzeichen": [2364, 3113],
+      "fakt": "Die experimenta ist eines der größten Science Center Deutschlands. Der Neubau von 2019 hat eine Rampe, die sich außen um das Gebäude windet, und den Science Dome für Shows und Sternenhimmel.",
+      "ankunft": [
+        { "wer": "luecke", "text": "Bildschirme ohne Bild! Jedes Foto zeigt nur ein graues Kästchen, und niemand weiß, was drauf sein sollte. Hihi." },
+        { "wer": "ayla", "text": "Ein Bild braucht eine Quelle und einen Alternativtext. Der alt-Text erzählt, was drauf ist – auch wenn das Bild nicht lädt." }
+      ],
+      "befreit": { "wer": "ayla", "text": "Der Dome leuchtet! Bilder, Ton und Film sind zurück. Über den Neckar zum Bollwerksturm." },
+      "belohnung": "laborbrille"
+    },
+    {
+      "nr": 7, "chapter": "07-tabellen", "id": "bollwerksturm", "name": "Bollwerksturm", "art": "Stadtmauer-Turm", "pos": [2800, 2900], "wahrzeichen": [2820, 2825],
+      "fakt": "Der Bollwerksturm ist ein Rest der mittelalterlichen Stadtbefestigung. Früher schützten Mauern und Türme Heilbronn – heute steht er zwischen Neckar und Innenstadt.",
+      "ankunft": [
+        { "wer": "zerr", "text": "Gerade Mauern sind langweilig. Ich schiebe die Steine – ein Feld nach links, eine Zeile nach oben – bis keine Reihe mehr zur Spalte passt." },
+        { "wer": "sam", "text": "Eine Mauer ist ein Raster aus Reihen und Spalten – wie eine Tabelle. Zeilen, Zellen, Kopfzeile: Dann steht sie Jahrhunderte." }
+      ],
+      "befreit": { "wer": "sam", "text": "Reihe für Reihe, Spalte für Spalte. Die Tabelle steht wie der Turm. Auf zum Marktplatz, zum Käthchenhaus!" },
+      "belohnung": "turmhelm"
+    },
+    {
+      "nr": 8, "chapter": "08-struktur-und-attribute", "id": "kaethchenhaus", "name": "Käthchenhaus", "art": "Bürgerhaus am Marktplatz", "pos": [2880, 3600], "wahrzeichen": [2847, 3625],
+      "fakt": "Das Käthchenhaus am Marktplatz ist ein gotisches Bürgerhaus mit auffälligem Erker. Es ist nach dem „Käthchen von Heilbronn“ benannt, einem Theaterstück von Heinrich von Kleist.",
+      "ankunft": [
+        { "wer": "knoten", "text": "Kopf, Mitte, Fuß – wozu? Ich stopfe alles in eine einzige Kiste. Bei mir gibt es kein oben und kein unten." },
+        { "wer": "ayla", "text": "Ein Haus hat Dach, Stockwerke und Keller. Eine Seite hat header, nav, main und footer. Struktur macht sie verständlich – auch für Screenreader." }
+      ],
+      "befreit": { "wer": "ayla", "text": "Jede Zone an ihrem Platz. Nächster Halt: das Rathaus gleich nebenan." },
+      "belohnung": "erkerweste"
+    },
+    {
+      "nr": 9, "chapter": "09-formulare", "id": "rathaus", "name": "Rathaus mit Kunstuhr", "art": "Rathaus", "pos": [2930, 3540], "wahrzeichen": [2897, 3498],
+      "fakt": "An der Fassade des Rathauses hängt die astronomische Kunstuhr aus dem 16. Jahrhundert. Zur vollen Stunde bewegen sich ihre Figuren.",
+      "ankunft": [
+        { "wer": "schwindel", "text": "Formulare! Mein Lieblingsspiel. Felder ohne Beschriftung, Knöpfe, die lügen – und am Ende weiß niemand, wofür er unterschrieben hat." },
+        { "wer": "sam", "text": "Im Rathaus füllt man Anträge aus. Ein gutes Formular sagt bei jedem Feld, was hinein gehört: Beschriftung, passender Typ, ein ehrlicher Knopf." }
+      ],
+      "befreit": { "wer": "sam", "text": "Jedes Feld beschriftet, jeder Knopf ehrlich. Die Kunstuhr schlägt. Weiter zur Kilianskirche!" },
+      "belohnung": "zylinder"
+    },
+    {
+      "nr": 10, "chapter": "10-css-grundlagen", "id": "kilianskirche", "name": "Kilianskirche", "art": "Kirche", "pos": [3000, 3640], "wahrzeichen": [3041, 3735],
+      "fakt": "Der Westturm der Kilianskirche entstand von 1508 bis 1529 und gilt als einer der ersten großen Renaissancebauten nördlich der Alpen. Ganz oben steht eine Figur, das „Männle“.",
+      "ankunft": [
+        { "wer": "blass", "text": "Bunte Glasfenster? Langweilig. Ich wasche jede Farbe aus, bis alles grau ist wie ein Montagmorgen." },
+        { "wer": "ayla", "text": "Jetzt wird's mein Ort. Mit CSS gibst du Farbe, Hintergrund und Abstände. Eine Regel: Selektor, geschweifte Klammern, Eigenschaft und Wert." }
+      ],
+      "befreit": { "wer": "ayla", "text": "Die Fenster leuchten wieder in allen Farben. Weiter zum Deutschhof." },
+      "belohnung": "maennlefahne"
+    },
+    {
+      "nr": 11, "chapter": "11-selektoren", "id": "deutschhof", "name": "Deutschhof", "art": "Städtische Museen", "pos": [2800, 3880], "wahrzeichen": [2754, 3950],
+      "fakt": "Der Deutschhof war früher Sitz des Deutschen Ordens in Heilbronn. Heute sind hier die Städtischen Museen untergebracht.",
+      "ankunft": [
+        { "wer": "streu", "text": "Ich streu meine Treffer: Mal leuchtet jedes Ausstellungsstück, mal gar keins. Zielen? Wozu!" },
+        { "wer": "ayla", "text": "Im Museum strahlt der Scheinwerfer genau ein Stück an. Selektoren zielen genauso: auf Elemente, auf Klassen oder auf eine einzelne id." }
+      ],
+      "befreit": { "wer": "ayla", "text": "Jeder Spot trifft sein Ziel. Jetzt runter zum Götzenturm am Neckar." },
+      "belohnung": "ordensumhang"
+    },
+    {
+      "nr": 12, "chapter": "12-schrift-und-text", "id": "goetzenturm", "name": "Götzenturm", "art": "Stadtmauer-Turm am Neckar", "pos": [2470, 4120], "wahrzeichen": [2412, 4159],
+      "fakt": "Der Götzenturm gehörte zur alten Stadtmauer am Neckar. Er ist nach dem Ritter Götz von Berlichingen benannt, der der Überlieferung nach in Heilbronn gefangen gehalten wurde.",
+      "ankunft": [
+        { "wer": "blass", "text": "Schrift ist mein zweites Opfer. Winzig, blass, alles gleich – irgendwann liest keiner mehr." },
+        { "wer": "robby", "text": "Götz hatte eine eiserne Hand – die kannst du hier gewinnen. Aber erst Schrift: Schriftart, Größe, Zeilenabstand und Ausrichtung machen Text lesbar." }
+      ],
+      "befreit": { "wer": "robby", "text": "Klar lesbar bis zum Neckarufer. Weiter zum Hafenmarktturm." },
+      "belohnung": "eisenhand"
+    },
+    {
+      "nr": 13, "chapter": "13-box-modell", "id": "hafenmarktturm", "name": "Hafenmarktturm", "art": "Mittelalterlicher Turm", "pos": [3200, 3470], "wahrzeichen": [3238, 3512],
+      "fakt": "Der Hafenmarktturm ist der Rest einer mittelalterlichen Klosterkirche. Heute steht er frei zwischen neueren Häusern an der Sülmerstraße.",
+      "ankunft": [
+        { "wer": "quetsch", "text": "Ich presse alles zusammen: Text klebt am Rand, Kästen kleben aneinander. Luft? Gibt's bei mir nicht." },
+        { "wer": "jonas", "text": "Jedes Element ist eine Box: Inhalt, Innenabstand, Rahmen, Außenabstand. Gib den Boxen Luft, dann kriegt Quetsch sie nicht klein." }
+      ],
+      "befreit": { "wer": "jonas", "text": "Die Kästen atmen. Rüber zur Kunsthalle." },
+      "belohnung": "kutte"
+    },
+    {
+      "nr": 14, "chapter": "14-flexbox", "id": "kunsthalle", "name": "Kunsthalle Vogelmann", "art": "Kunstmuseum", "pos": [3540, 3440], "wahrzeichen": [3582, 3463],
+      "fakt": "Die Kunsthalle Vogelmann ist ein Museum für moderne Kunst. Durch die große Glasfront sieht man von der Straße bis in die Ausstellung.",
+      "ankunft": [
+        { "wer": "quetsch", "text": "Bilder in einer Reihe? Ich nagle sie fest – eins über das andere, kreuz und quer." },
+        { "wer": "ayla", "text": "Mit Flexbox ordnest du Elemente in einer Reihe oder Spalte, mit Abständen und Ausrichtung. Wie Bilder an einer Galeriewand." }
+      ],
+      "befreit": { "wer": "ayla", "text": "Die Galerie hängt gerade. Nebenan wartet die Harmonie." },
+      "belohnung": "barett"
+    },
+    {
+      "nr": 15, "chapter": "15-recht-im-web", "id": "harmonie", "name": "Harmonie", "art": "Konzert- und Kongresszentrum", "pos": [3560, 3600], "wahrzeichen": [3613, 3570],
+      "fakt": "Die Harmonie ist Heilbronns Konzert- und Kongresszentrum an der Allee. Hier finden Konzerte, Kongresse und große Feiern statt.",
+      "ankunft": [
+        { "wer": "schwindel", "text": "Musik vom Konzert? Fotos vom Plakat? Ich nehme alles mit und stelle es auf meine Seite. Fragen? Nö." },
+        { "wer": "sam", "text": "Wer Bilder, Musik oder Texte von anderen nutzt, braucht eine Erlaubnis und nennt die Quelle. Und jede Website braucht ein Impressum." }
+      ],
+      "befreit": { "wer": "sam", "text": "Alles mit Quelle und Erlaubnis. Schwindel ist erledigt. Zur Stadtbahn – jetzt kommt Strom!" },
+      "belohnung": "fliege"
+    },
+    {
+      "nr": 16, "chapter": "16-javascript-start", "id": "stadtbahn", "name": "Haltestelle Theater", "art": "Stadtbahn", "pos": [3448, 2740], "wahrzeichen": [3448, 2719],
+      "fakt": "Die Stadtbahn fährt mitten durch die Innenstadt. Sie kann auf Straßenbahngleisen und auf normalen Eisenbahnstrecken fahren – so kommt man ohne Umsteigen bis nach Karlsruhe.",
+      "ankunft": [
+        { "wer": "starr", "text": "Keine Bahn fährt. Keine Anzeige zählt. Ich habe jeden Funken eingefroren – Seiten, die nichts tun, sind meine liebsten." },
+        { "wer": "robby", "text": "Jetzt bin ich dran: JavaScript ist der Funke. Variablen merken sich Werte, die Konsole zeigt dir, was im Skript passiert." }
+      ],
+      "befreit": { "wer": "robby", "text": "Strom fließt! Die Anzeige zählt die Minuten wieder. Gleich daneben: das Theater." },
+      "belohnung": "kopfhoerer"
+    },
+    {
+      "nr": 17, "chapter": "17-javascript-dom", "id": "theater", "name": "Theater Heilbronn", "art": "Theater", "pos": [3420, 2860], "wahrzeichen": [3483, 2848],
+      "fakt": "Das Große Haus des Theaters Heilbronn steht am Berliner Platz. Auf der Bühne wechseln Licht, Kulissen und Musik – alles auf Kommando.",
+      "ankunft": [
+        { "wer": "starr", "text": "Vorhang zu, Licht aus, kein Knopf tut was. Die Vorstellung fällt aus – für immer!" },
+        { "wer": "jonas", "text": "Mit JavaScript reagiert die Seite: Element holen, auf einen Klick hören, Text oder Klasse ändern. Wie Licht und Vorhang auf Kommando." }
+      ],
+      "befreit": { "wer": "jonas", "text": "Applaus! Die Bühne reagiert auf jeden Klick. Nur noch ein Weg: zur Schule." },
+      "belohnung": "glitzerjacke"
+    },
+    {
+      "nr": 18, "chapter": "18-showtime", "id": "jjws", "name": "Johann-Jakob-Widmann-Schule", "art": "Deine Schule", "pos": [3470, 2140], "wahrzeichen": [3486, 2080],
+      "fakt": "Die Johann-Jakob-Widmann-Schule in der Sichererstraße ist deine Schule. Hier hat Sam die Werkstatt eingerichtet – und hier geht heute die FUNKEN-Website live.",
+      "ankunft": [
+        { "wer": "seidra", "text": "Du bist also der Lehrling, der meine Bugs repariert. Hier, mitten in deiner eigenen Schule, schalte ich das letzte Licht aus." },
+        { "wer": "sam", "text": "Da bist du ja! Zeig ihr, was du gelernt hast: Bau deine eigene Seite – Gerüst, Licht und Strom. Dann ist die Störung vorbei." }
+      ],
+      "befreit": { "wer": "sam", "text": "Die Störung ist vorbei. Heilbronn leuchtet wieder – und deine Website ist online. Willkommen in der Werkstatt." },
+      "belohnung": "funkenkrone"
+    }
+  ]
+}

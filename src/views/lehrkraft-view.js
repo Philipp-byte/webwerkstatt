@@ -17,7 +17,7 @@ export async function renderLehrkraft(app) {
       <a class="zurueck" href="#/ich">← Ich</a>
       <div class="karte" style="margin-top:0.75rem">
         <h1>🔑 Lehrkraft-Modus</h1>
-        <p style="color:var(--ink-2)">Schaltet alle Orte, Lektionen und Duelle frei – praktisch, um im Unterricht direkt an eine Stelle zu springen. Der Lernstand bleibt unverändert. Das ist ein Sichtschutz, keine Sicherheit: Die App läuft komplett im Browser.</p>
+        <p style="color:var(--ink-2)">Schaltet alle Stationen, Lektionen und Duelle frei – praktisch, um im Unterricht direkt an eine Stelle zu springen. Der Lernstand bleibt unverändert. Das ist ein Sichtschutz, keine Sicherheit: Die App läuft komplett im Browser.</p>
         ${an ? `<p><strong>Der Modus ist aktiv.</strong></p><button class="btn btn-sekundaer" type="button" id="aus">Modus beenden</button>`
           : `<form class="lehrkraft-form" id="form"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" aria-label="Passwort"><button class="btn btn-primaer" type="submit">Freischalten</button></form>
              <p style="color:var(--muted);font-size:0.85rem;margin-top:0.75rem">Passwort ändern: <code>node scripts/lehrkraft-passwort.mjs "neues Passwort"</code> – im Repo liegt nur der Hash.</p>`}
