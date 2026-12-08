@@ -18,6 +18,7 @@ import { baueSchiffe, zeichneBoot, wasserBei, landBei, anderesUfer } from '../st
 import { charakterFuer, MUSIK, FUNDSACHEN, woText, WETTER_SPRUECHE, SCHNEEBALL } from '../stadt/leute.js';
 import { baueWetter, weihnachtsmarkt, zeichneBude, zeichneBaum, istAdvent } from '../stadt/wetter.js';
 import { HUNDE, zeichneHund, zeichneKatze } from '../stadt/tiere.js';
+import { baueHalte, zeichneHaltestelle, zeichneBahn } from '../stadt/bahn.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
 import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln } from '../store.js';
 import { renderStep } from '../engine/steps.js';
@@ -131,6 +132,15 @@ export async function renderStadt(app) {
     if (echteOrte) tipps.push(`Jeder echte Ort, an dem du vorbeiläufst, kommt ins Orte-Album (im Stadtplan). Schon ${anzahlOrte()} von ${echteOrte.punkte.length}!`);
     if (!roller) tipps.push('Zu weit zu Fuß? Drück R (oder den Roller-Knopf rechts) – mit dem E-Roller bist du ruckzuck da.');
     tipps.push('Sprich Leute in der Stadt an – manche wissen echt was über Heilbronn.');
+    let hNah = null, hd = 250;
+    for (const h of halte) {
+      const d = Math.hypot(h.sx - spieler.x, h.sy - spieler.y);
+      if (d < hd) {
+        hd = d;
+        hNah = h;
+      }
+    }
+    if (hNah && !bahnFahrt) tipps.push(`Die Haltestelle „${hNah.name}“ ist ganz nah (grünes H). Wenn dort eine Stadtbahn hält: E drücken und mitfahren!`);
     return tipps[robbyTippNr++ % tipps.length];
   }
 
@@ -169,7 +179,7 @@ export async function renderStadt(app) {
       <div class="hud-dialog" id="dialog" hidden></div>
       <div class="stadt-panel" id="panel" hidden></div>
       <div class="stadt-plan" id="plan" hidden></div>
-      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · B = Boot · E = Station/Reden · Q = Schneeball (bei Schnee) · M = Stadtplan</div>
+      <div class="hud-hilfe" id="hilfe">WASD/Pfeile laufen (halten = schneller) · R = E-Roller · B = Boot · E = Station/Reden/Einsteigen · Q = Schneeball (bei Schnee) · M = Stadtplan</div>
       <div class="hud-quelle">Karte © OpenStreetMap-Mitwirkende</div>
     </div>`;
   const wurzel = app.querySelector('#stadt');
@@ -457,14 +467,38 @@ export async function renderStadt(app) {
   }
   const bahnen = [];
   if (tram.xs.length > 10) {
-    for (let b = 0; b < 4; b++) {
+    for (let b = 0; b < 5; b++) {
       const k = Math.floor(zufall(b * 9.7 + 1) * tram.xs.length);
-      bahnen.push({ von: k, nach: tram.nb[k][0] ?? k, x: tram.xs[k], y: tram.ys[k], spur: [], halt: 0 });
+      bahnen.push({ nr: b, von: k, nach: tram.nb[k][0] ?? k, x: tram.xs[k], y: tram.ys[k], spur: [], halt: 0, haltBei: null, letzterHalt: null });
     }
   }
+  // Abstand zum nächsten Stadtbahngleis (für Buden u. a., die nicht auf den Schienen stehen sollen)
+  function gleisAbstand(x, y) {
+    let best = Infinity;
+    for (let a = 0; a < tram.xs.length; a++) {
+      const ax = tram.xs[a], ay = tram.ys[a];
+      if (Math.abs(ax - x) > 300 || Math.abs(ay - y) > 300) continue;
+      for (const b of tram.nb[a]) {
+        const lx = tram.xs[b] - ax, ly = tram.ys[b] - ay, l2 = lx * lx + ly * ly || 1;
+        const k = Math.max(0, Math.min(1, ((x - ax) * lx + (y - ay) * ly) / l2));
+        best = Math.min(best, Math.hypot(ax + lx * k - x, ay + ly * k - y));
+      }
+    }
+    return best;
+  }
+  // Echte Haltestellen (OSM) auf dem Gleis; dort halten die Bahnen, man kann ein- und aussteigen
+  const halte = tram.xs.length > 10 ? baueHalte(W, tram) : [];
+  let bahnFahrt = null; // { b, ab } solange du mitfährst
   function bahnWeiter(b) {
+    // Weichen: nur Gleise nehmen, die ungefähr geradeaus weiterführen (keine Haarnadelkurven)
+    const ax = tram.xs[b.nach] - tram.xs[b.von], ay = tram.ys[b.nach] - tram.ys[b.von];
+    const al = Math.hypot(ax, ay) || 1;
     const nb = tram.nb[b.nach].filter((n) => n !== b.von);
-    const liste = nb.length ? nb : tram.nb[b.nach];
+    const gerade = nb.filter((n) => {
+      const cx = tram.xs[n] - tram.xs[b.nach], cy = tram.ys[n] - tram.ys[b.nach];
+      return (ax * cx + ay * cy) / (al * (Math.hypot(cx, cy) || 1)) > 0.5;
+    });
+    const liste = gerade.length ? gerade : nb.length ? nb : tram.nb[b.nach];
     b.von = b.nach;
     b.nach = liste[Math.floor(zufall(b.von * 2.3 + t) * liste.length)] ?? b.von;
   }
@@ -484,9 +518,18 @@ export async function renderStadt(app) {
     if (!istAdvent()) return null;
     const st = stationen.find((x) => x.nr === 9) || stationen[8];
     if (!st) return null;
-    const [mx, my] = freierPunkt(W, st.wx - 6, st.wy + 42, 40);
+    const [mx, my] = freierPunkt(W, st.wx - 6, st.wy + 34, 40);
     const m = weihnachtsmarkt(mx, my);
-    m.buden = m.buden.filter((b) => !gebaeudeBei(W, b.x, b.y) && !imWasser(W, b.x, b.y) && !gebaeudeBei(W, b.x, b.y - 5));
+    // Buden auf freie Plätze rund um den Baum verteilen (nicht in Häuser, Wasser oder auf die Schienen)
+    const frei = (x, y) => !gebaeudeBei(W, x, y) && !gebaeudeBei(W, x - 4, y) && !gebaeudeBei(W, x + 4, y) && !imWasser(W, x, y) && !gebaeudeBei(W, x, y - 5) && gleisAbstand(x, y) > 6;
+    const plaetze = [];
+    for (const dy of [-12, 12, 0, -24, 24])
+      for (const dx of [-11, 11, -22, 22, -33, 33, -44, 44]) {
+        const x = mx + dx, y = my + dy;
+        if (frei(x, y) && plaetze.every(([px, py]) => Math.abs(px - x) > 10 || Math.abs(py - y) > 9)) plaetze.push([x, y]);
+      }
+    plaetze.sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
+    m.buden = m.buden.slice(0, plaetze.length).map((b, i) => ({ ...b, x: plaetze[i][0], y: plaetze[i][1] }));
     return m;
   })();
   const marktBlock = (x, y) => !!markt && (Math.hypot(x - markt.baum.x, y - markt.baum.y) < 3 || markt.buden.some((b) => Math.abs(x - b.x) < 4.2 && y > b.y - 1.8 && y < b.y + 0.6));
@@ -627,8 +670,52 @@ export async function renderStadt(app) {
     robby.sagtBis = t + 5;
     meldeMeilensteine(meilensteinePruefen({ ereignis: 'baden' }));
   }
+  /* ------------------------------------------------------------ Stadtbahn fahren */
+  function bahnEinsteigen(b) {
+    if (bahnFahrt || boot || unter) return;
+    if (roller) {
+      roller = false;
+      setStadtFlag('roller', null, false);
+      elRoller.setAttribute('aria-pressed', 'false');
+      elRoller.classList.remove('an');
+    }
+    bahnFahrt = { b, ab: t };
+    b.halt = Math.min(Math.max(b.halt, 1.5), 2.5); // Türen schließen sich gleich
+    pfad = null;
+    tippZiel = null;
+    leit = null;
+    tasten.clear();
+    sound.bimmel?.();
+    zaehle('bahnfahrten');
+    const erg = vergibXp(5, { key: 'erste-bahnfahrt' });
+    if (erg) verarbeiteXp(erg);
+    toast({ titel: 'Einsteigen bitte! 🚋', text: `Du fährst ab ${b.haltBei || 'hier'} mit der Stadtbahn. An der nächsten Haltestelle kannst du mit E aussteigen.`, icon: '🚋', art: 'ok', dauer: 3600 });
+    meldeMeilensteine(meilensteinePruefen({ ereignis: 'bahn' }));
+  }
+  function bahnAussteigen() {
+    if (!bahnFahrt) return;
+    const b = bahnFahrt.b;
+    const h = halte.find((h) => h.name === b.haltBei);
+    const [ax, ay] = h ? [h.sx, h.sy + 1.5] : [b.x + 3, b.y + 3];
+    [spieler.x, spieler.y] = freierPunkt(W, ax, ay, 25);
+    robby.x = spieler.x + 3;
+    robby.y = spieler.y - 1;
+    spieler.dir = 'vorne';
+    bahnFahrt = null;
+    sound.klick?.();
+    if (b.haltBei) toast({ titel: b.haltBei, text: 'Ausgestiegen. Danke, dass du mit der Stadtbahn gefahren bist!', icon: '🚏', art: 'ok', dauer: 2600 });
+  }
+  function bahnInDerNaehe() {
+    for (const b of bahnen) {
+      if (!(b.halt > 0.8) || !b.haltBei) continue;
+      for (const [sx, sy] of b.spur) if (Math.abs(sx - spieler.x) < 6 && Math.abs(sy - spieler.y) < 6 && Math.hypot(sx - spieler.x, sy - spieler.y) < 6) return b;
+      if (Math.hypot(b.x - spieler.x, b.y - spieler.y) < 6) return b;
+    }
+    return null;
+  }
+
   function einsteigen() {
-    if (boot || unter) return;
+    if (boot || unter || bahnFahrt) return;
     const w = wasserBei(W, spieler.x, spieler.y, 9);
     if (!w) {
       toast({ titel: 'Hier ist kein Wasser', text: 'Ein Boot gibt’s am Neckarufer – geh nah ans Wasser und drück B.', icon: '⛵', art: 'ok', dauer: 2600 });
@@ -783,7 +870,7 @@ export async function renderStadt(app) {
       e.preventDefault();
       aktion.tun();
     }
-    if (k === 'b') {
+    if (k === 'b' && !bahnFahrt) {
       if (boot) aussteigen();
       else einsteigen();
     }
@@ -889,6 +976,8 @@ export async function renderStadt(app) {
         }
       }
     }
+    // In der Stadtbahn: Tippen bewegt dich nicht (Aussteigen geht über den Knopf)
+    if (bahnFahrt) return;
     // Im Boot: zum angetippten Punkt fahren (am Ufer wird ausgestiegen)
     if (boot) {
       bootZiel = [wx, wy];
@@ -918,7 +1007,7 @@ export async function renderStadt(app) {
   });
 
   // Nur im Entwicklungsserver: Zugriff für Tests
-  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, schneeball, baelle, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
+  if (import.meta.env?.DEV) window.__stadt = { W, passanten, entdeckungen, wetter, schneeball, baelle, get markt() { return markt; }, get auftrag() { return auftrag; }, set bitteSperre(v) { bitteSperre = v; }, schiffe, get boot() { return boot; }, get unter() { return unter; }, bahnen, halte, get bahnFahrt() { return bahnFahrt; }, bahnEinsteigen, bahnAussteigen, get aktion() { return aktion; }, einsteigen, aussteigen, rede, leben, licht, pakete, stationen, welt2bild, spieler, kamera, robby, get dpr() { return dpr; }, get t() { return t; } };
 
   function laufeZu(x, y) {
     const [zx, zy] = freierPunkt(W, x, y, 25);
@@ -1129,6 +1218,7 @@ export async function renderStadt(app) {
         if (stat !== 'gesperrt' || istLehrkraft()) {
           boot = false;
           unter = null;
+          bahnFahrt = null;
           bootZiel = null;
           spieler.x = st.px;
           spieler.y = st.py + 4;
@@ -1295,7 +1385,7 @@ export async function renderStadt(app) {
     t += dt;
     elAktion.style.visibility = dialogAktiv || panelOffen ? 'hidden' : '';
     let vx = 0, vy = 0;
-    if (!dialogAktiv && !panelOffen && elPlan.hidden && !unter) {
+    if (!dialogAktiv && !panelOffen && elPlan.hidden && !unter && !bahnFahrt) {
       if (tasten.has('arrowleft') || tasten.has('a')) vx -= 1;
       if (tasten.has('arrowright') || tasten.has('d')) vx += 1;
       if (tasten.has('arrowup') || tasten.has('w')) vy -= 1;
@@ -1416,7 +1506,7 @@ export async function renderStadt(app) {
     }
     redePartner = null;
     let hundNah = null, hundD = 3.5;
-    if (!boot && !unter) {
+    if (!boot && !unter && !bahnFahrt) {
       for (const p of passanten) {
         if (!p.hund) continue;
         const d = Math.hypot(p.hund.x - spieler.x, p.hund.y - spieler.y);
@@ -1426,7 +1516,7 @@ export async function renderStadt(app) {
         }
       }
     }
-    if (!boot && !unter && !(spieler.laeuft && (spieler.tempo || 0) > TEMPO + 1)) {
+    if (!boot && !unter && !bahnFahrt && !(spieler.laeuft && (spieler.tempo || 0) > TEMPO + 1)) {
       let nd = 5;
       for (const p of passanten) {
         const d = Math.hypot(p.x - spieler.x, p.y - spieler.y);
@@ -1441,13 +1531,20 @@ export async function renderStadt(app) {
         if (Math.hypot(p.x - spieler.x, p.y - spieler.y) < 5) redePartner = p;
       }
     }
+    const bahnNah = !bahnFahrt && !boot && !unter ? bahnInDerNaehe() : null;
     let neu = null;
     if (dialogAktiv || unter) neu = null;
-    else if (nah) {
+    else if (nah && !bahnFahrt) {
       const stat = status(nah);
       const st = nah;
       neu = { key: `st${nah.i}${stat}`, taste: 'e', gesperrt: stat === 'gesperrt', klang: stat === 'aktuell', tun: () => stationBetreten(st),
         html: stat === 'gesperrt' ? `📡 ${escapeHtml(nah.name)} – noch offline` : `<kbd>E</kbd> ${stat === 'befreit' ? '✨' : '⚔️'} ${escapeHtml(nah.name)} betreten` };
+    } else if (bahnFahrt) {
+      const b = bahnFahrt.b;
+      neu = b.halt > 0.6 && b.haltBei && t - bahnFahrt.ab > 3 ? { key: `raus${b.haltBei}`, taste: 'e', tun: bahnAussteigen, html: `<kbd>E</kbd> 🚏 Aussteigen: ${escapeHtml(b.haltBei)}` } : { key: 'bahnfahrt', gesperrt: true, html: '🚋 Gute Fahrt! Aussteigen an der nächsten Haltestelle' };
+    } else if (bahnNah) {
+      const b = bahnNah;
+      neu = { key: `rein${b.nr}${b.haltBei}`, taste: 'e', tun: () => bahnEinsteigen(b), klang: true, html: `<kbd>E</kbd> 🚋 Einsteigen (${escapeHtml(b.haltBei)})` };
     } else if (boot) {
       const land = landBei(W, spieler.x, spieler.y, 9);
       neu = land ? { key: 'aus', taste: 'b', tun: aussteigen, html: '<kbd>B</kbd> ⚓ Aussteigen' } : { key: 'fahrt', gesperrt: true, html: '⛵ Ahoi! Zum Aussteigen ans Ufer fahren' };
@@ -1618,26 +1715,70 @@ export async function renderStadt(app) {
     }
     // Stadtbahnen
     for (const b of bahnen) {
+      const mit = bahnFahrt?.b === b;
       if (b.halt > 0) {
         b.halt -= dt;
+        if (b.halt <= 0) {
+          b.abfahrt = t;
+          if (mit || Math.hypot(b.x - spieler.x, b.y - spieler.y) < 40) sound.bimmel?.();
+        }
+        if (mit) [spieler.x, spieler.y] = [b.x, b.y];
         continue;
       }
       const zx = tram.xs[b.nach], zy = tram.ys[b.nach];
       const dx = zx - b.x, dy = zy - b.y;
       const d = Math.hypot(dx, dy);
+      // Steht jemand vorne auf dem Gleis? Dann bremsen und klingeln.
+      if (!mit && d > 0.01) {
+        const fx = b.x + (dx / d) * 6, fy = b.y + (dy / d) * 6;
+        if (Math.hypot(fx - spieler.x, fy - spieler.y) < 4.5 && !boot && !unter) {
+          b.wartet = (b.wartet || 0) + dt;
+          if (!(b.warnBimmel > t)) {
+            b.warnBimmel = t + 3.5;
+            sound.bimmel?.();
+          }
+          continue;
+        }
+      }
+      b.wartet = 0;
       // Klingeln, wenn die Bahn nah an dir vorbeifährt
-      if (!(b.bimmel > t) && Math.hypot(b.x - spieler.x, b.y - spieler.y) < 30) {
+      if (!mit && !(b.bimmel > t) && Math.hypot(b.x - spieler.x, b.y - spieler.y) < 30) {
         b.bimmel = t + 25;
         sound.bimmel?.();
       }
+      // An einer echten Haltestelle angekommen? Dann halten (nicht zweimal hintereinander an derselben)
+      const h = halte.find((h) => Math.abs(h.x - b.x) < 2.2 && Math.abs(h.y - b.y) < 2.2);
+      if (h && h.name !== b.letzterHalt) {
+        b.halt = mit ? 9 : 7;
+        b.haltBei = h.name;
+        b.letzterHalt = h.name;
+        if (mit) {
+          sound.gong?.();
+          toast({ titel: h.name, text: 'Haltestelle – drück E oder tippe auf „Aussteigen“. Sitzen bleiben fährt weiter.', icon: '🚏', art: 'ok', dauer: 3200 });
+        }
+        continue;
+      }
+      if (!h) {
+        const lh = b.letzterHalt && halte.find((x) => x.name === b.letzterHalt);
+        if (lh && Math.hypot(b.x - lh.x, b.y - lh.y) > 40) b.letzterHalt = null;
+        b.haltBei = null;
+      }
       if (d < 0.6) {
         bahnWeiter(b);
-        if (zufall(b.nach + t) < 0.004) b.halt = 4;
       } else {
-        const v = Math.min(d, 8.5 * dt);
+        // sanft anfahren und vor Haltestellen bremsen
+        const anfahr = Math.min(1, 0.3 + (t - (b.abfahrt || 0)) * 0.35);
+        let bremse = 1;
+        for (const h of halte) {
+          if (h.name === b.letzterHalt) continue;
+          const hd = Math.hypot(h.x - b.x, h.y - b.y);
+          if (hd < 25 && (h.x - b.x) * dx + (h.y - b.y) * dy > 0) bremse = Math.min(bremse, Math.max(0.25, hd / 25));
+        }
+        const v = Math.min(d, 8.5 * anfahr * bremse * dt);
         b.x += (dx / d) * v;
         b.y += (dy / d) * v;
       }
+      if (mit) [spieler.x, spieler.y] = [b.x, b.y];
       const l = b.spur[b.spur.length - 1];
       if (!l || Math.hypot(l[0] - b.x, l[1] - b.y) > 1.5) {
         b.spur.push([b.x, b.y]);
@@ -1811,29 +1952,13 @@ export async function renderStadt(app) {
       ctx.stroke();
     }
 
-    // Stadtbahnen (von oben, als Schlange entlang der Spur)
+    // Stadtbahnen (von oben, als Zug entlang der Spur)
     for (const b of bahnen) {
       if (b.spur.length < 2) continue;
       if (b.x < x0 - 60 || b.x > x1 + 60 || b.y < y0 - 60 || b.y > y1 + 60) continue;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      const linie = (breiteM, farbe) => {
-        ctx.beginPath();
-        b.spur.forEach(([sx, sy], i) => {
-          const [px, py] = welt2bild(sx, sy);
-          if (i) ctx.lineTo(px, py);
-          else ctx.moveTo(px, py);
-        });
-        const [px, py] = welt2bild(b.x, b.y);
-        ctx.lineTo(px, py);
-        ctx.strokeStyle = farbe;
-        ctx.lineWidth = breiteM * z;
-        ctx.stroke();
-      };
-      linie(3.3, 'rgba(30,20,40,0.35)');
-      linie(2.7, '#f4f1ea');
-      linie(1.1, '#e8a317');
-      linie(0.35, '#c0392b');
+      const punkte = b.spur.map(([sx, sy]) => welt2bild(sx, sy));
+      punkte.push(welt2bild(b.x, b.y));
+      zeichneBahn(ctx, punkte, z, { nacht: zeit.dunkel, t: t + b.nr, halt: b.halt > 0, mitfahrer: bahnFahrt?.b === b });
     }
 
     // Leitlinie
@@ -2121,6 +2246,15 @@ export async function renderStadt(app) {
     leben.dinge(ansicht, t, schiebe);
     licht.dinge(ansicht, t, schiebe, zeit.dunkel);
     schiffe.dinge(ansicht, t, schiebe);
+    // Haltestellen der Stadtbahn
+    for (const h of halte) {
+      if (h.sx < x0 - 10 || h.sx > x1 + 10 || h.sy < y0 - 5 || h.sy > y1 + 15) continue;
+      const kommt = bahnen.some((b) => b.halt <= 0 && Math.hypot(b.x - h.x, b.y - h.y) < 120);
+      dinge.push({ y: h.sy, zeichne: () => {
+        const [px, py] = welt2bild(h.sx, h.sy);
+        zeichneHaltestelle(ctx, px, py, z, h.name, { mitName: kamera.zoom >= 2.4, dpr, wartet: kommt });
+      } });
+    }
     for (const p of pakete) {
       if (p.x < x0 - 5 || p.x > x1 + 5 || p.y < y0 - 5 || p.y > y1 + 10 || paketDa(p)) continue;
       dinge.push({ y: p.y, zeichne: () => zeichnePaket(p, z) });
@@ -2159,7 +2293,7 @@ export async function renderStadt(app) {
         }
       } });
     }
-    dinge.push({ y: spieler.y, zeichne: () => {
+    if (!bahnFahrt) dinge.push({ y: spieler.y, zeichne: () => {
       const [px, py] = welt2bild(spieler.x, spieler.y);
       const sf = FIGUR * 1.05 * z;
       if (unter) {
@@ -2283,6 +2417,15 @@ export async function renderStadt(app) {
         const ox = -Math.sin(a.w) * 1.7 + Math.cos(a.w) * 8, oy = Math.cos(a.w) * 1.7 + Math.sin(a.w) * 8;
         quellen.push({ x: a.x + ox, y: a.y + oy, r: 9, stark: 0.75, farbe: '255,240,200' });
       }
+      // Stadtbahnen: warm leuchtende Fenster und Scheinwerfer
+      for (const b of bahnen) {
+        if (b.x < x0 - 40 || b.x > x1 + 40 || b.y < y0 - 40 || b.y > y1 + 40 || b.spur.length < 3) continue;
+        for (let i = 1; i < b.spur.length; i += 5) quellen.push({ x: b.spur[i][0], y: b.spur[i][1], r: 9, stark: 0.7, farbe: '255,226,150' });
+        const [vx, vy] = b.spur[b.spur.length - 1];
+        const d = Math.hypot(b.x - vx, b.y - vy) || 1;
+        quellen.push({ x: b.x + ((b.x - vx) / d) * 7, y: b.y + ((b.y - vy) / d) * 7, r: 12, stark: 0.8, farbe: '255,244,210' });
+      }
+      for (const h of halte) if (h.sx > x0 - 20 && h.sx < x1 + 20 && h.sy > y0 - 20 && h.sy < y1 + 20) quellen.push({ x: h.sx, y: h.sy, r: 8, stark: 0.6, farbe: '120,255,170' });
       if (markt) {
         quellen.push({ x: markt.baum.x, y: markt.baum.y - 8, r: 22, stark: 0.9, farbe: '255,220,140' });
         for (const b of markt.buden) quellen.push({ x: b.x, y: b.y - 3, r: 12, stark: 0.7, farbe: '255,214,120' });

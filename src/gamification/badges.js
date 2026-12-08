@@ -22,6 +22,7 @@ export const MEILENSTEINE = [
   { id: 'helfer-10', icon: '🦸', titel: 'Held von Heilbronn', text: 'Zehn Fundsachen zurückgebracht – die ganze Stadt kennt dich.', check: (s) => (s.stats.auftraege || 0) >= 10 },
   { id: 'schneeball-10', icon: '☃️', titel: 'Schneeballschlacht', text: 'Zehn Schneebälle ins Ziel gebracht. Wer hat angefangen?', check: (s) => (s.stats.schneeball || 0) >= 10 },
   { id: 'hundefreund-5', icon: '🐶', titel: 'Hundefreund', text: 'Fünfmal einen Hund gestreichelt. Wuff!', check: (s) => (s.stats.streicheln || 0) >= 5 },
+  { id: 'bahn-5', icon: '🚋', titel: 'Stammgast der Stadtbahn', text: 'Fünfmal mit der Stadtbahn durch Heilbronn gefahren. Bitte nicht hinauslehnen!', check: (s) => (s.stats.bahnfahrten || 0) >= 5 },
   { id: 'baden-3', icon: '🛟', titel: 'Wasserratte', text: 'Dreimal in den Neckar gefallen. Vielleicht doch lieber das Boot (B)?', check: (s) => (s.stats.baden || 0) >= 3 },
   { id: 'wanderer-5', icon: '👟', titel: 'Fünf Kilometer', text: '5 km zu Fuß durch Heilbronn gelaufen.', check: (s) => (s.stadt?.schritte || 0) >= 5000 },
   { id: 'soundcheck-100', icon: '🎚️', titel: 'Hundert Mal sicher', text: '100 Soundcheck-Fragen richtig beantwortet.', check: (s) => (s.stats.soundcheckCorrect || 0) >= 100 },

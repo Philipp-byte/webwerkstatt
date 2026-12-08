@@ -55,7 +55,9 @@ function renderTopbar() {
 function markiereNav() {
   const teil = location.hash.replace(/^#\/?/, '').split('/')[0] || '';
   const gruppe = ['ort', 'kapitel', 'lektion', 'duell', 'abnahme', 'hinterhalt', 'backstage', 'stadt'].includes(teil) ? '' : ['keycard', 'lehrkraft', 'bericht', 'spickzettel', 'klasse'].includes(teil) ? 'ich' : teil;
-  document.querySelectorAll('#topbar-nav a').forEach((a) => {
+  // Seite merken: In der Stadt (Karte im Vollbild) blendet das CSS die Leiste unten aus.
+  document.body.dataset.seite = teil === '' || teil === 'stadt' ? 'stadt' : teil;
+  document.querySelectorAll('#topbar-nav a, #unten-nav a').forEach((a) => {
     a.classList.toggle('aktiv', a.dataset.route === gruppe);
   });
 }

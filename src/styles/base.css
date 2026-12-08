@@ -719,3 +719,66 @@ button {
     padding: 1rem 1.05rem;
   }
 }
+/* Navigationsleiste unten (nur schmale Bildschirme) */
+
+.unten-nav {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .unten-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: space-around;
+    gap: 0.2rem;
+    padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    background: var(--topbar);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border-top: 1px solid var(--line);
+  }
+  .unten-nav a {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    min-width: 0;
+    padding: 0.25rem 0.1rem;
+    border-radius: 12px;
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 0.7rem;
+    line-height: 1.1;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s, color 0.2s;
+  }
+  .unten-nav a span {
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform 0.2s;
+  }
+  .unten-nav a.aktiv {
+    background: rgba(127, 127, 160, 0.16);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .unten-nav a.aktiv span {
+    transform: translateY(-2px) scale(1.12);
+  }
+  body:not([data-seite='stadt']):not(.intro-aktiv) #app {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body:not([data-seite='stadt']):not(.intro-aktiv) .seitenfuss {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body[data-seite='stadt'] .unten-nav,
+  body.intro-aktiv .unten-nav {
+    display: none;
+  }
+}
