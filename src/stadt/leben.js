@@ -6,8 +6,8 @@
 import { imWasser, aufBruecke, gesperrt, zufall } from './welt.js';
 import { drawAvatar, passant } from './avatar.js';
 
-const AUTO_LAENGE = 7;
-const AUTO_BREITE = 3.2;
+const AUTO_LAENGE = 8.2;
+const AUTO_BREITE = 3.7;
 const AUTO_FARBEN = ['#e94f37', '#2f8fe0', '#f6c445', '#ffffff', '#3c3c4a', '#1fa66a', '#9aa3ad', '#7c5cf0', '#f0862a', '#c7d3dd'];
 
 export function baueLeben(W, { sound } = {}) {
@@ -421,7 +421,7 @@ export function baueLeben(W, { sound } = {}) {
 
   // Fahrrad in der Schrägansicht: von der Seite, wenn es quer fährt, sonst schmal von vorn/hinten
   function zeichneRad(ctx, r, [px, py], z, t) {
-    const s = 0.138 * z; // wie die Figuren (FIGUR · 0.92)
+    const s = 0.0874 * z; // wie die Figuren (FIGUR · 0.92)
     const c = Math.cos(r.w), quer = Math.abs(c) > 0.45, sg = c >= 0 ? 1 : -1;
     const rr = 7.5 * s;
     ctx.save();
@@ -449,7 +449,8 @@ export function baueLeben(W, { sound } = {}) {
         ctx.stroke();
       }
     };
-    const fahrer = () => drawAvatar(ctx, r.cfg, { x: px - sg * 2 * s * (quer ? 1 : 0), y: py - 12 * s, s, dir: quer ? (sg > 0 ? 'rechts' : 'links') : Math.sin(r.w) > 0 ? 'vorne' : 'hinten', frame: r.v > 0.3 ? Math.floor(r.tritt) % 4 : -1 });
+    // Der Fahrer sitzt: Hüfte auf dem Sattel, Füße auf den Pedalen am Tretlager (Kurbel dreht mit r.tritt)
+    const fahrer = () => drawAvatar(ctx, r.cfg, { x: px - sg * 1 * s * (quer ? 1 : 0), y: py - (quer ? 7 : 16) * s, s, dir: quer ? (sg > 0 ? 'rechts' : 'links') : Math.sin(r.w) > 0 ? 'vorne' : 'hinten', schatten: false, sitzen: r.tritt * 1.6 });
     if (quer) {
       const hx = px - sg * 12 * s, vx = px + sg * 12 * s, ry = py - rr;
       rad(hx, ry, rr);
@@ -522,7 +523,7 @@ export function baueLeben(W, { sound } = {}) {
   }
 
   function zeichneAuto(ctx, a, [px, py], z, t) {
-    const L = (a.lang ? 9 : AUTO_LAENGE) * z, B = AUTO_BREITE * z;
+    const L = (a.lang ? 10.5 : AUTO_LAENGE) * z, B = AUTO_BREITE * z;
     const hub = 1.1 * z; // Dach liegt in der Schrägansicht etwas höher
     ctx.save();
     // Schatten

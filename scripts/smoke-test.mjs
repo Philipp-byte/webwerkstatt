@@ -104,10 +104,17 @@ try {
   await shot('figur');
   await page.click('#fertig');
   await page.waitForSelector('.stadt', { timeout: 15000 });
-  await page.waitForSelector('#dialog:not([hidden])', { timeout: 10000 });
+  // Erster Start am Bahnsteig: Erzählzeilen blockieren nicht; der Knopf „Zum Bahnhofsvorplatz laufen“ führt hin,
+  // dort geht der Prolog weiter, danach kommt der Brief vom Rathaus
+  await page.waitForSelector('#dialog.dialog-frei:not([hidden])', { timeout: 10000 });
   await page.waitForTimeout(500);
   await shot('stadt-prolog');
+  await page.waitForSelector('#aktion:not([hidden])', { timeout: 8000 });
+  await page.keyboard.press('e');
+  await page.waitForSelector('#dialog:not([hidden]):not(.dialog-frei)', { timeout: 40000 });
   await dialogeWeg();
+  await page.waitForSelector('#brief:not([hidden])', { timeout: 8000 });
+  await page.click('#brief-ok');
   const st = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   if (st.name !== 'Testlehrling') throw new Error(`Onboarding: Name nicht gespeichert (${st.name})`);
   if (!st.intro.komplett) throw new Error('Vorspann nicht als komplett gesehen markiert');

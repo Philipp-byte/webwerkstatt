@@ -191,7 +191,8 @@ const KOPF_R = 14;
  * drawAvatar(ctx, cfg, { x, y, s, dir, frame, schatten })
  * dir: 'vorne' | 'hinten' | 'links' | 'rechts'; frame 0–3 (Laufen), -1 = stehen
  */
-export function drawAvatar(ctx, cfgRoh, { x = 0, y = 0, s = 1, dir = 'vorne', frame = -1, schatten = true, alpha = 1 } = {}) {
+// sitzen: Kurbelwinkel (Radfahrer) – dann sitzt die Figur und tritt in die Pedale statt zu stehen
+export function drawAvatar(ctx, cfgRoh, { x = 0, y = 0, s = 1, dir = 'vorne', frame = -1, schatten = true, alpha = 1, sitzen = null } = {}) {
   const c = { ...STANDARD, ...cfgRoh };
   ctx.save();
   ctx.translate(x, y);
@@ -217,14 +218,14 @@ export function drawAvatar(ctx, cfgRoh, { x = 0, y = 0, s = 1, dir = 'vorne', fr
 
   if (dir === 'rechts') ctx.scale(-1, 1);
   const seite = dir === 'links' || dir === 'rechts';
-  if (seite) zeichneSeite(ctx, c, swing, bob);
-  else zeichneFrontal(ctx, c, swing, bob, dir === 'hinten');
+  if (seite) zeichneSeite(ctx, c, swing, bob, sitzen);
+  else zeichneFrontal(ctx, c, swing, bob, dir === 'hinten', sitzen);
   ctx.restore();
 }
 
 /* ---------- frontal (vorne / hinten) ---------- */
 
-function zeichneFrontal(ctx, c, swing, bob, hinten) {
+function zeichneFrontal(ctx, c, swing, bob, hinten, sitzen = null) {
   ctx.save();
   ctx.translate(0, bob);
   const lang = ['kutte', 'mantel'].includes(c.oberteil);
@@ -237,8 +238,9 @@ function zeichneFrontal(ctx, c, swing, bob, hinten) {
   }
 
   // Beine und Schuhe
-  beineFrontal(ctx, c, swing);
-  if (lang) robe(ctx, c);
+  if (sitzen !== null) beineSitzend(ctx, c, sitzen, true, hinten);
+  else beineFrontal(ctx, c, swing);
+  if (lang && sitzen === null) robe(ctx, c);
 
   // Oberkörper
   torsoFrontal(ctx, c, hinten);
@@ -1017,7 +1019,7 @@ function fahne(ctx, px) {
 
 /* ---------- Seitenansicht (nach links) ---------- */
 
-function zeichneSeite(ctx, c, swing, bob) {
+function zeichneSeite(ctx, c, swing, bob, sitzen = null) {
   ctx.save();
   ctx.translate(0, bob);
   const lang = ['kutte', 'mantel'].includes(c.oberteil);
@@ -1036,10 +1038,15 @@ function zeichneSeite(ctx, c, swing, bob) {
   }
   // hinteres Bein und Arm
   const hBein = swing * 3.2;
-  bein(ctx, c, -hBein - 0.5, true);
-  arm(ctx, c, swing * 3, true);
-  bein(ctx, c, hBein - 0.5, false);
-  if (lang) {
+  if (sitzen !== null) {
+    beineSitzend(ctx, c, sitzen, false);
+    arm(ctx, c, 0, true, 1.15);
+  } else {
+    bein(ctx, c, -hBein - 0.5, true);
+    arm(ctx, c, swing * 3, true);
+    bein(ctx, c, hBein - 0.5, false);
+  }
+  if (lang && sitzen === null) {
     poly(ctx, [-7, -30, 7, -30, 9, -6, -9, -6]);
     form(ctx, c.oberteilFarbe);
   }
@@ -1076,7 +1083,7 @@ function zeichneSeite(ctx, c, swing, bob) {
     poly(ctx, [-6, -32, -9.5, -34, -9.5, -30]);
     form(ctx, '#1d1d24');
   }
-  arm(ctx, c, -swing * 3, false);
+  arm(ctx, c, sitzen !== null ? 0 : -swing * 3, false, sitzen !== null ? 1.05 : 0);
 
   // Kopf
   const y = KOPF_Y;
@@ -1195,6 +1202,72 @@ function zeichneSeite(ctx, c, swing, bob) {
   ctx.restore();
 }
 
+// Sitzende Beine am Fahrrad: Hüfte auf dem Sattel, Füße auf den Pedalen (Kurbel dreht mit a).
+// Seitenansicht: Blick nach links (−x = vorn), Tretlager liegt vor und unter der Hüfte.
+// Frontal: beide Beine nach unten, die Pedale gehen abwechselnd hoch und runter.
+function beineSitzend(ctx, c, a, frontal, hinten = false) {
+  const hoseF = c.hoseFarbe;
+  const kurz = c.hose === 'shorts' || c.hose === 'rock';
+  const segment = (x1, y1, x2, y2, farbe, breite) => {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = RAND;
+    ctx.lineWidth = breite + 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = breite;
+    ctx.stroke();
+    ctx.restore();
+  };
+  const fuss = (x, y) => {
+    rr(ctx, x - 3.2, y - 2.2, 6.4, 3.6, 1.6);
+    form(ctx, c.schuhFarbe);
+  };
+  // Zwei Segmente (Oberschenkel, Unterschenkel) – das Knie knickt nach vorn bzw. außen
+  const zweiGlied = (hx, hy, fx, fy, knieRichtung, dunkel) => {
+    const L = 9.2;
+    const dx = fx - hx, dy = fy - hy;
+    const d = Math.min(Math.hypot(dx, dy), 2 * L - 0.01);
+    const mx = hx + dx / 2, my = hy + dy / 2;
+    const h = Math.sqrt(Math.max(0, L * L - (d / 2) * (d / 2)));
+    const nx = -dy / (Math.hypot(dx, dy) || 1), ny = dx / (Math.hypot(dx, dy) || 1);
+    const kx = mx + nx * h * knieRichtung, ky = my + ny * h * knieRichtung;
+    const oben = dunkel ? dunkler(hoseF, 0.12) : hoseF;
+    segment(hx, hy, kx, ky, c.hose === 'rock' ? c.haut : oben, 5.4);
+    segment(kx, ky, fx, fy, kurz ? c.haut : oben, 4.8);
+    fuss(fx, fy + 0.8);
+  };
+  if (!frontal) {
+    // Tretlager vorn unten, Kurbelradius 3,5
+    const tx = -1, ty = -0.5, kr = 3.5;
+    const f1 = [tx + Math.cos(a) * kr, ty + Math.sin(a) * kr];
+    const f2 = [tx - Math.cos(a) * kr, ty - Math.sin(a) * kr];
+    zweiGlied(0.5, -15, f2[0], f2[1], 1, true);
+    zweiGlied(0.5, -15, f1[0], f1[1], 1, false);
+    if (c.hose === 'rock') {
+      poly(ctx, [-7, -18, 7, -18, 4, -10, -9, -11]);
+      form(ctx, hoseF);
+    }
+    return;
+  }
+  // frontal: Pedale gehen abwechselnd hoch und runter
+  const h1 = Math.sin(a) * 3, h2 = -h1;
+  for (const [hx, fx, dh] of [[-4, -4.5, h1], [4, 4.5, h2]]) {
+    const fy = 9 + dh;
+    const kx = hx + Math.sign(hx) * 2.2, ky = -6 + dh * 0.6;
+    segment(hx, -15, kx, ky, hoseF, 5.4);
+    segment(kx, ky, fx, fy, kurz ? c.haut : hoseF, 4.8);
+    if (!hinten) fuss(fx, fy + 0.8);
+  }
+  if (c.hose === 'rock') {
+    poly(ctx, [-9, -16, 9, -16, 11, -9, -11, -9]);
+    form(ctx, hoseF);
+  }
+}
+
 function bein(ctx, c, dx, hinten) {
   const top = -16;
   const unten = -3;
@@ -1222,11 +1295,17 @@ function bein(ctx, c, dx, hinten) {
   ctx.restore();
 }
 
-function arm(ctx, c, dx, hinten) {
+function arm(ctx, c, dx, hinten, vor = 0) {
   const kurz = c.oberteil === 'tshirt';
   const aermel = c.oberteil === 'erkerweste' ? c.akzentFarbe : c.oberteilFarbe;
   ctx.save();
   ctx.translate(dx * 0.6, 0);
+  // vor: Arm um die Schulter nach vorn drehen (Radfahrer greift zum Lenker)
+  if (vor) {
+    ctx.translate(0, -31);
+    ctx.rotate(vor);
+    ctx.translate(0, 31);
+  }
   ctx.rotate((dx / 3) * 0.25);
   rr(ctx, -2.2, -32, 4.4, 14, 2);
   form(ctx, kurz ? c.haut : hinten ? dunkler(aermel, 0.12) : aermel);

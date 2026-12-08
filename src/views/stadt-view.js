@@ -18,7 +18,7 @@ import { baueSchiffe, zeichneBoot, wasserBei, landBei, anderesUfer } from '../st
 import { charakterFuer, MUSIK, FUNDSACHEN, woText, WETTER_SPRUECHE, SCHNEEBALL } from '../stadt/leute.js';
 import { baueWetter, weihnachtsmarkt, zeichneBude, zeichneBaum, istAdvent } from '../stadt/wetter.js';
 import { HUNDE, zeichneHund, zeichneKatze } from '../stadt/tiere.js';
-import { baueHalte, zeichneHaltestelle, zeichneBahn, zeichneAutomat } from '../stadt/bahn.js';
+import { baueHalte, zeichneHaltestelle, zeichneBahn, REGIO, zeichneAutomat } from '../stadt/bahn.js';
 import { muenzenFliegen, lohnzettel, AUTOMAT_BILD, KONTROLLEUR_BILD, bild as bildBM, BUERGERMEISTER } from '../gamification/geld.js';
 import { loadHeilbronn, loadAlleKapitel, alleOrte, loadFiguren, poolFuer } from '../content.js';
 import { getState, getAvatar, getStadt, setStadtPos, setStadtFlag, belohnungErhalten, istLehrkraft, setEinleitungGesehen, addStadtSchritte, setStadtKnoten, knotenLoesen, vergibXp, frageGestellt, zaehle, entdecken, meilensteinePruefen, stadtSammeln, verdiene, euro, kaufeFahrkarte, entwerte, erwischt, tageskarteGilt, PREISE, geldBriefGelesen } from '../store.js';
@@ -34,8 +34,9 @@ import { sound } from '../gamification/sound.js';
 import { toast } from '../gamification/celebrate.js';
 
 const ZOOM_MIN = 1.2;
-const ZOOM_MAX = 8;
-const FIGUR = 0.15; // Figurengröße je Pixel/Meter
+const ZOOM_MAX = 11;
+// Figurengröße je Pixel/Meter: eine Figur ist rund 6,8 m hoch – comichaft groß, aber kleiner als ein Auto lang ist
+const FIGUR = 0.095;
 const TEMPO = 9; // m/s, Gehen (bewusst flott – die Stadt ist 2,5 km groß)
 const RENNEN = 17; // Rennen: Umschalt, lange Tipp-Wege oder nach einer Sekunde Taste halten
 const ROLLER = 28; // E-Roller (Taste R oder 🛴)
@@ -202,11 +203,13 @@ export async function renderStadt(app) {
 
   /* ------------------------------------------------------------ Zustand */
   const st0 = getStadt();
-  const start = st0.pos || [hn.start[0] * E, hn.start[1] * E];
+  // Erster Start: Du steigst am Bahnsteig aus dem Regionalzug und läufst erst zum Bahnhofsvorplatz
+  const ankunftModus = !st0.prolog && !!hn.ankunft;
+  const start = ankunftModus ? [hn.ankunft.pos[0] * E, hn.ankunft.pos[1] * E] : st0.pos || [hn.start[0] * E, hn.start[1] * E];
   const [sx0, sy0] = freierPunkt(W, start[0], start[1]);
   const spieler = { x: sx0, y: sy0, dir: 'vorne', frame: -1, phase: 0, laeuft: false };
   const robby = { x: sx0 + 3, y: sy0 - 2, bild: bild('figuren/robby/hallo-winken.png') };
-  const kamera = { x: sx0, y: sy0, zoom: window.innerWidth < 700 ? 3.4 : 4 };
+  const kamera = { x: sx0, y: sy0, zoom: window.innerWidth < 700 ? 4.6 : 5.4 };
   let pfad = null; // Tipp-Ziel
   let tippZiel = null;
   let leit = null; // Leitlinie zur aktuellen Station
@@ -214,6 +217,7 @@ export async function renderStadt(app) {
   let leitZeit = 0;
   const tasten = new Set();
   let dialogAktiv = false;
+  let vorplatzErreicht = null; // erster Start: wartet, bis du am Bahnhofsvorplatz bist
   let panelOffen = false;
   let t = 0;
   let laufend = true;
@@ -994,6 +998,9 @@ export async function renderStadt(app) {
       if ([' ', 'Enter', 'e', 'E', 'Escape'].includes(e.key)) {
         e.preventDefault();
         dialogWeiter();
+      } else if (/^(Arrow|[wasdWASD]$)/.test(e.key)) {
+        e.preventDefault();
+        dialogStupsen();
       }
       return;
     }
@@ -1165,12 +1172,98 @@ export async function renderStadt(app) {
     tippZiel = [zx, zy];
   }
 
+  /* ------------------------------------------------------------ Ankunftszug */
+  let zug = null;
+  if (ankunftModus && hn.ankunft.zug?.length > 1) {
+    const weg = hn.ankunft.zug.map(([x, y]) => [x * E, y * E]);
+    const laengen = [0];
+    for (let i = 1; i < weg.length; i++) laengen.push(laengen[i - 1] + Math.hypot(weg[i][0] - weg[i - 1][0], weg[i][1] - weg[i - 1][1]));
+    zug = { weg, laengen, s: (hn.ankunft.zugSpitze || 0.8) * laengen[laengen.length - 1], v: 0, ab: 6, LAENGE: 68, pfiff: false };
+  }
+  function zugPunkt(s) {
+    const { weg, laengen } = zug;
+    const n = weg.length;
+    if (s <= 0) return weg[0];
+    if (s >= laengen[n - 1]) {
+      // hinter dem Kartenende geradeaus weiter
+      const [ax, ay] = weg[n - 2], [bx, by] = weg[n - 1];
+      const l = Math.hypot(bx - ax, by - ay) || 1, ueber = s - laengen[n - 1];
+      return [bx + ((bx - ax) / l) * ueber, by + ((by - ay) / l) * ueber];
+    }
+    let i = 1;
+    while (laengen[i] < s) i++;
+    const k = (s - laengen[i - 1]) / (laengen[i] - laengen[i - 1] || 1);
+    return [weg[i - 1][0] + (weg[i][0] - weg[i - 1][0]) * k, weg[i - 1][1] + (weg[i][1] - weg[i - 1][1]) * k];
+  }
+  function zugBewegen(dt) {
+    if (!zug || t < zug.ab) return;
+    if (!zug.pfiff) {
+      zug.pfiff = true;
+      sound.pfiff?.();
+    }
+    zug.v = Math.min(22, zug.v + 1.6 * dt);
+    zug.s += zug.v * dt;
+    if (zug.s - zug.LAENGE > zug.laengen[zug.laengen.length - 1] + 80) zug = null;
+  }
+  function zugZeichnen(z) {
+    if (!zug) return;
+    const ende = zug.laengen[zug.laengen.length - 1];
+    const punkte = [];
+    for (let s = zug.s - zug.LAENGE; s <= zug.s + 0.01; s += 2) punkte.push(welt2bild(...zugPunkt(s)));
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, 1 - (zug.s - zug.LAENGE - ende) / 80));
+    zeichneBahn(ctx, punkte, z, { nacht: zeit.dunkel, t, halt: t < zug.ab, farben: REGIO, wagen: 23 });
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------ Dialoge */
   let dialogZeilen = [];
   let dialogIndex = 0;
   let dialogFertig = null;
   let tipp = null;
+  let untertitelUhr = null;
+  let untertitelAktiv = false;
+  // Erzählzeilen, die nicht blockieren: Man kann dabei laufen, sie blättern von selbst weiter
+  function untertitel(zeilen) {
+    let i = 0;
+    untertitelAktiv = true;
+    const naechste = () => {
+      clearTimeout(untertitelUhr);
+      if (!untertitelAktiv || dialogAktiv) return;
+      const z = zeilen[i++];
+      if (!z) {
+        untertitelAktiv = false;
+        elDialog.hidden = true;
+        elDialog.innerHTML = '';
+        return;
+      }
+      elDialog.hidden = false;
+      elDialog.className = 'hud-dialog dialog-erzaehler-zeile dialog-frei';
+      elDialog.innerHTML = `<div class="dialog-bild">${portrait(z.wer)}</div>
+      <div class="dialog-text"><div class="dialog-wer" style="color:#ffc53d">${z.wer === 'robby' ? 'Robby' : 'Heilbronn'}</div><p>${escapeHtml(z.text)}</p>${z.hinweis ? `<small class="dialog-hinweis">${z.hinweis}</small>` : ''}</div>`;
+      elDialog.onclick = naechste;
+      untertitelUhr = setTimeout(naechste, Math.max(4500, z.text.length * 65));
+    };
+    naechste();
+  }
+  function untertitelWeg() {
+    untertitelAktiv = false;
+    clearTimeout(untertitelUhr);
+  }
+  let stupsZeit = 0;
+  function dialogStupsen() {
+    const knopf = elDialog.querySelector('#dialog-weiter');
+    if (!knopf) return;
+    knopf.classList.remove('stups');
+    void knopf.offsetWidth;
+    knopf.classList.add('stups');
+    if (performance.now() - stupsZeit > 6000) {
+      stupsZeit = performance.now();
+      toast({ titel: 'Erst weiterlesen', text: 'Leertaste, Enter oder E – oder antippen. Danach kannst du wieder laufen.', icon: '💬' });
+    }
+  }
   function dialog(zeilen) {
+    untertitelWeg();
     return new Promise((resolve) => {
       dialogZeilen = zeilen.filter(Boolean);
       dialogIndex = 0;
@@ -1731,8 +1824,16 @@ export async function renderStadt(app) {
       const hilfe = p.bitte && !auftrag;
       neu = { key: `p${p.id}${zurueck ? 'z' : hilfe ? 'h' : ''}`, taste: 'e', tun: () => rede(p), html: zurueck ? `<kbd>E</kbd> 🎁 ${escapeHtml(auftrag.ding.name)} zurückgeben` : hilfe ? `<kbd>E</kbd> ❗ ${escapeHtml(p.name)} braucht Hilfe` : `<kbd>E</kbd> 💬 Mit ${escapeHtml(p.name)} reden` };
     } else if (wasserNah && !pfad) neu = { key: 'boot', taste: 'b', tun: einsteigen, html: '<kbd>B</kbd> ⛵ Boot nehmen' };
+    // Erster Start: Wer nicht weiß, wohin, lässt die Figur per Knopf zum Bahnhofsvorplatz laufen
+    if (!neu && vorplatzErreicht && !pfad && !dialogAktiv && stationen[0]) neu = { key: 'vorplatz', taste: 'e', tun: () => laufeZu(stationen[0].px, stationen[0].py), html: '<kbd>E</kbd> 🚶 Zum Bahnhofsvorplatz laufen' };
     setzeAktion(neu);
 
+    zugBewegen(dt);
+    if (vorplatzErreicht && stationen[0] && Math.hypot(stationen[0].px - spieler.x, stationen[0].py - spieler.y) < 28) {
+      const fertig = vorplatzErreicht;
+      vorplatzErreicht = null;
+      fertig();
+    }
     // Leitlinie zur aktuellen Station
     const a = aktuelle();
     leitZeit -= dt;
@@ -1970,7 +2071,7 @@ export async function renderStadt(app) {
     }
     if (rauswurf && t - rauswurf.ab > 4) rauswurf = null;
     // Brief vom Bürgermeister beim ersten Besuch seit dem Geldsystem
-    if (!getState().geld.brief && elBrief.hidden && !dialogAktiv && !panelOffen && t > 3) briefZeigen();
+    if (!getState().geld.brief && elBrief.hidden && !dialogAktiv && !panelOffen && t > 3 && getStadt().prolog && !untertitelAktiv) briefZeigen();
 
     // Autos, Enten, Tauben
     leben.update(dt, t, spieler);
@@ -2138,6 +2239,7 @@ export async function renderStadt(app) {
       ctx.stroke();
     }
 
+    zugZeichnen(z);
     // Stadtbahnen (von oben, als Zug entlang der Spur)
     for (const b of bahnen) {
       if (b.spur.length < 2) continue;
@@ -2438,7 +2540,10 @@ export async function renderStadt(app) {
       const kommt = bahnen.some((b) => b.halt <= 0 && Math.hypot(b.x - h.x, b.y - h.y) < 120);
       dinge.push({ y: h.sy, zeichne: () => {
         const [px, py] = welt2bild(h.sx, h.sy);
-        zeichneHaltestelle(ctx, px, py, z, h.name, { mitName: kamera.zoom >= 2.4, dpr, wartet: kommt });
+        if (h.nahStation === undefined) h.nahStation = stationen.some((s) => Math.hypot(s.wx - h.sx, s.wy - h.sy) < 45);
+        // Steht direkt dahinter ein Wahrzeichen, zeigt das Haltestellenschild seinen Namen nur, wenn du daneben stehst oder mitfährst
+        const nahDran = Math.hypot(h.sx - spieler.x, h.sy - spieler.y) < 14 || !!bahnFahrt;
+        zeichneHaltestelle(ctx, px, py, z, h.name, { mitName: kamera.zoom >= 2.4 && (!h.nahStation || nahDran), dpr, wartet: kommt });
       } });
       const [ax, ay] = automatPos(h);
       dinge.push({ y: ay, zeichne: () => {
@@ -2580,7 +2685,7 @@ export async function renderStadt(app) {
     dinge.push({ y: robby.y, zeichne: () => {
       if (!robby.bild.complete || !robby.bild.naturalWidth) return;
       const [px, py] = welt2bild(robby.x, robby.y);
-      const h = 5.2 * z;
+      const h = 3.6 * z;
       const w = (h * robby.bild.naturalWidth) / robby.bild.naturalHeight;
       const schweben = Math.sin(t * 3) * 0.4 * z;
       ctx.globalAlpha = 0.25;
@@ -2961,34 +3066,88 @@ export async function renderStadt(app) {
     const mz = z * 0.8;
     zeichneWahrzeichen(ctx, st.id, px, py, mz, { t, grau: stat === 'gesperrt' });
     const hoch = (HOEHE[st.id] || 25) * mz;
-    // Glitchs Störung über Orten, die noch offline sind: Bildrauschen, verrutschte Streifen, Pixelblöcke
+    // Glitchs Störung über Orten, die noch offline sind. Damit sie als Absicht lesbar ist und nicht wie ein
+    // Grafikfehler aussieht: Warnschild „OFFLINE“ über dem Dach, Stromblitze am Gebäude, violetter Schein am
+    // Boden – und nur in kurzen Stößen (alle paar Sekunden) verrutschte Farbstreifen.
     if (stat !== 'befreit') {
-      const breiteW = 58 * mz, x0w = px - breiteW / 2, y0w = py - hoch * 1.08;
+      const aktuellSt = stat === 'aktuell';
+      const breiteW = 58 * mz, x0w = px - breiteW / 2, y0w = py - hoch * 1.02;
       ctx.save();
-      ctx.globalAlpha = stat === 'aktuell' ? 1 : 0.6;
-      // Scanlines
-      ctx.fillStyle = 'rgba(30,8,60,0.16)';
-      for (let y = y0w; y < py; y += Math.max(2, 0.55 * z)) ctx.fillRect(x0w, y, breiteW, Math.max(1, 0.2 * z));
-      // verrutschte Farbstreifen (wechseln mehrmals pro Sekunde)
-      const takt = Math.floor(t * (stat === 'aktuell' ? 9 : 4));
-      for (let k = 0; k < 4; k++) {
-        const r1 = zufall(takt * 3.1 + k * 7 + st.i), r2 = zufall(takt * 5.7 + k * 3 + st.i);
-        if (r1 < 0.35) continue;
-        const sy = y0w + r2 * hoch, sh = (0.4 + r1 * 1.3) * z, versatz = (r1 - 0.6) * 9 * z;
-        ctx.fillStyle = k % 2 ? 'rgba(47,230,255,0.55)' : 'rgba(255,60,176,0.55)';
-        ctx.fillRect(x0w + versatz, sy, breiteW * (0.5 + r2 * 0.5), sh);
+      ctx.globalAlpha = aktuellSt ? 1 : 0.65;
+      // violetter Schein am Boden
+      const puls = 0.5 + 0.5 * Math.sin(t * 2.4 + st.i);
+      const g = ctx.createRadialGradient(px, py, 0, px, py, breiteW * 0.75);
+      g.addColorStop(0, `rgba(193,60,255,${0.16 + puls * 0.12})`);
+      g.addColorStop(1, 'rgba(193,60,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(px, py, breiteW * 0.75, breiteW * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // kurzer Glitch-Stoß: alle ~2,6 s für 0,3 s
+      const zyklus = (t + st.i * 0.37) % (aktuellSt ? 2.6 : 4.2);
+      if (zyklus < 0.3) {
+        const takt = Math.floor(t * 20);
+        for (let k = 0; k < 3; k++) {
+          const r1 = zufall(takt * 3.1 + k * 7 + st.i), r2 = zufall(takt * 5.7 + k * 3 + st.i);
+          const sy = y0w + r2 * hoch * 0.9, sh = (0.6 + r1 * 1.4) * z, versatz = (r1 - 0.5) * 6 * z;
+          ctx.fillStyle = k % 2 ? 'rgba(47,230,255,0.6)' : 'rgba(255,60,176,0.6)';
+          ctx.fillRect(x0w + versatz, sy, breiteW, sh);
+        }
+        stoerPixel(x0w, y0w, breiteW, hoch, st.i * 13 + takt, 6, 0.9);
+        ctx.globalAlpha = aktuellSt ? 1 : 0.65;
       }
-      stoerPixel(x0w, y0w, breiteW, hoch, st.i * 13 + takt, stat === 'aktuell' ? 14 : 7, 0.8);
+      // Stromblitze am Dach: kurze Zickzacklinien
+      const blitzTakt = Math.floor(t * 2.2 + st.i);
+      if ((t * 2.2 + st.i) % 1 < 0.18 && aktuellSt) {
+        ctx.save();
+        ctx.strokeStyle = '#bff6ff';
+        ctx.shadowColor = '#2fe6ff';
+        ctx.shadowBlur = 10 * dpr;
+        ctx.lineWidth = Math.max(1.2, 0.35 * z);
+        const bx = x0w + zufall(blitzTakt * 1.7 + st.i) * breiteW, by = y0w + zufall(blitzTakt * 2.3) * hoch * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        for (let k = 1; k <= 4; k++) ctx.lineTo(bx + (zufall(blitzTakt + k * 9) - 0.5) * 3 * z, by - k * 1.4 * z);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Warnschild „OFFLINE“ über dem Dach, mit Bildrauschen und leichtem Flackern
+      const fs = Math.max(11 * dpr, 2.1 * z) * (aktuellSt ? 1 : 0.8);
+      ctx.font = `800 ${fs}px 'Unbounded Variable', sans-serif`;
+      const text = '⚠ OFFLINE';
+      const sw = ctx.measureText(text).width + fs * 1.4, sh = fs * 1.9;
+      const sx = px - sw / 2, sy = py - hoch - sh - 1.5 * z;
+      const flacker = zufall(Math.floor(t * 12) + st.i) < 0.07 ? 0.45 : 1;
+      ctx.globalAlpha *= flacker;
+      ctx.fillStyle = 'rgba(22,10,40,0.92)';
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, sw, sh, fs * 0.45);
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      const rausch = Math.floor(t * 14);
+      for (let k = 0; k < 18; k++) {
+        ctx.fillStyle = k % 3 ? 'rgba(255,60,176,0.22)' : 'rgba(47,230,255,0.22)';
+        ctx.fillRect(sx + zufall(rausch + k * 3.3) * sw, sy + zufall(rausch * 1.7 + k) * sh, fs * 0.35, fs * 0.12);
+      }
       ctx.restore();
-      // Der Bug schwebt darüber
+      ctx.strokeStyle = '#ff3cb0';
+      ctx.lineWidth = Math.max(1.5, 0.2 * z);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd1ec';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, px, sy + sh / 2 + fs * 0.05);
+      ctx.restore();
+      // Der Bug schwebt über dem Schild
       const img = sigille[st.gespinst];
-      if (img?.complete && stat === 'aktuell') {
-        const gr = Math.max(26 * dpr, 7 * z);
+      if (img?.complete && aktuellSt) {
+        const gr = Math.max(26 * dpr, 6 * z);
         const schw = Math.sin(t * 2.2 + st.i) * 0.8 * z;
         ctx.save();
         ctx.shadowColor = '#c13cff';
         ctx.shadowBlur = 18 * dpr;
-        ctx.drawImage(img, px - gr / 2, py - hoch - gr - 2 * z + schw, gr, gr);
+        ctx.drawImage(img, px - gr / 2, sy - gr - 0.6 * z + schw, gr, gr);
         ctx.restore();
       }
     } else {
@@ -3133,7 +3292,11 @@ export async function renderStadt(app) {
   (async () => {
     const st = getStadt();
     if (!st.prolog) {
-      await dialog(hn.prolog);
+      if (ankunftModus) {
+        untertitel(hn.ankunft.zeilen || []);
+        await new Promise((r) => (vorplatzErreicht = r));
+        await dialog(hn.prolog.slice(1));
+      } else await dialog(hn.prolog);
       setStadtFlag('prolog', null, true);
     }
     // Neu befreite Stationen feiern (z. B. direkt nach dem Duell)

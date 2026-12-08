@@ -3,6 +3,16 @@
   "titel": "GLITCH · Heilbronn",
   "ziel": "Johann-Jakob-Widmann-Schule",
   "start": [1486, 3540],
+  "ankunft": {
+    "_hinweis": "Erster Start: Die Figur steigt am Bahnsteig neben dem Gleis aus (Karteneinheiten wie pos). Der Regionalzug steht auf zug (Gleis aus OpenStreetMap), Spitze bei zugSpitze (Anteil der Strecke), und fährt nach 6 s ab. Am Bahnhofsvorplatz (28 m um Station 1) geht der Prolog ab der zweiten Zeile weiter.",
+    "pos": [1244, 3495],
+    "zug": [[1931, 3075], [1604, 3309], [1340, 3436], [910, 3643], [891, 3673]],
+    "zugSpitze": 0.741,
+    "zeilen": [
+      { "wer": "erzaehler", "text": "Montag, 7:42 Uhr. Dein Zug hält in Heilbronn Hauptbahnhof. Dein erster Tag an der Johann-Jakob-Widmann-Schule." },
+      { "wer": "erzaehler", "text": "Steig aus und lauf zum Bahnhofsvorplatz. Die goldene Spur zeigt dir den Weg.", "hinweis": "⌨️ Pfeiltasten oder WASD · 📱 auf die Karte tippen" }
+    ]
+  },
   "regionen": {
     "quelle": { "name": "Ankunft", "text": "Der Hauptbahnhof: Hier kommst du an, hier beginnt die Störung." },
     "runenmark": { "name": "Neckar & Markt", "text": "Vom Neckarbogen über die Brücken bis zum Marktplatz: das Gerüst der Stadt – HTML." },

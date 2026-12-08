@@ -732,3 +732,43 @@
     padding: 0.3rem 0.5rem;
   }
 }
+
+/* Erzählzeilen, die nicht blockieren (erster Start am Bahnsteig) */
+.hud-dialog.dialog-frei {
+  pointer-events: auto;
+  cursor: pointer;
+  animation: einblenden 0.35s ease;
+}
+.hud-dialog .dialog-hinweis {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 197, 61, 0.16);
+  color: #ffc53d;
+  font-size: 0.78rem;
+}
+/* Wer bei offenem Dialog laufen will, sieht, wo es weitergeht */
+.dialog-weiter.stups {
+  animation: stups 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 2;
+}
+@keyframes stups {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.35); box-shadow: 0 0 0 8px rgba(255, 197, 61, 0.35); }
+}
+/* Die nicht blockierende Erzählzeile sitzt über dem Aktionsknopf, damit „Zum Bahnhofsvorplatz laufen“ frei bleibt */
+.hud-dialog.dialog-frei {
+  bottom: 84px;
+  width: min(640px, calc(100% - 28px));
+  padding: 10px 14px;
+}
+.hud-dialog.dialog-frei .dialog-bild,
+.hud-dialog.dialog-frei .dialog-bild img {
+  width: 48px;
+  height: 48px;
+}
+@media (max-width: 720px) {
+  .hud-dialog.dialog-frei {
+    bottom: 78px;
+  }
+}

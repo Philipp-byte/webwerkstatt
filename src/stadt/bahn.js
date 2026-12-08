@@ -54,7 +54,8 @@ export function baueHalte(W, tram) {
 }
 
 // Haltestellenschild: Mast, grüner Kreis mit gelbem H (wie überall in Deutschland), darunter der Name
-export function zeichneHaltestelle(ctx, px, py, z, name, { mitName = true, dpr = 1, wartet = false } = {}) {
+// nameUnten: Namensschild unter dem Mast (wenn direkt dahinter ein Wahrzeichen steht)
+export function zeichneHaltestelle(ctx, px, py, z, name, { mitName = true, dpr = 1, wartet = false, nameUnten = false } = {}) {
   const s = Math.max(0.6, z * 0.25);
   // Bahnsteigkante
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -96,7 +97,7 @@ export function zeichneHaltestelle(ctx, px, py, z, name, { mitName = true, dpr =
   if (!mitName) return;
   ctx.font = `700 ${Math.round(10.5 * dpr)}px 'Atkinson Hyperlegible', sans-serif`;
   const w = ctx.measureText(name).width + 10 * dpr;
-  const ny = cy - r - 12 * dpr;
+  const ny = nameUnten ? py + 11 * dpr : cy - r - 12 * dpr;
   ctx.fillStyle = 'rgba(10,138,58,0.92)';
   const h = 15 * dpr;
   ctx.beginPath();
@@ -109,7 +110,11 @@ export function zeichneHaltestelle(ctx, px, py, z, name, { mitName = true, dpr =
 }
 
 // Die Bahn als Zug entlang ihrer Spur. punkte = [[px,py], …] in Bildpixeln, letzter Punkt = Spitze.
-export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mitfahrer = false } = {}) {
+// Farben der Stadtbahn; der Regionalzug am Hauptbahnhof bekommt eigene (frei erfunden, kein echtes Unternehmen)
+export const STADTBAHN = { sockel: '#4b4f5c', wand: '#d8d1c1', dach: '#f4f1ea', band: '#e8a317', zier: '#c0392b', front: '#e8a317' };
+export const REGIO = { sockel: '#3a4150', wand: '#e9edf2', dach: '#cfd6de', band: '#2a9d8f', zier: '#1d6f66', front: '#2a9d8f' };
+
+export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mitfahrer = false, farben = STADTBAHN, wagen = 9 } = {}) {
   if (punkte.length < 2) return;
   ctx.save();
   ctx.lineCap = 'round';
@@ -127,7 +132,7 @@ export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mi
     ctx.stroke();
   };
   // 2,5D wie die Häuser: Schatten am Boden, Seitenwand mit Fenstern, darüber das Dach
-  const BREITE = 3.4, H = 2.4; // m (Höhe wie bei den Häusern gestaucht)
+  const BREITE = 4, H = 2.9; // m (Höhe wie bei den Häusern gestaucht)
   ctx.save();
   ctx.translate(0.8 * z, 0.6 * z);
   strich(BREITE + 0.6, 'rgba(20,15,35,0.3)');
@@ -159,7 +164,7 @@ export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mi
   for (let k = 0; k < H * z; k += schritt) {
     ctx.save();
     ctx.translate(0, -k);
-    strich(BREITE, k < 0.35 * z ? '#4b4f5c' : '#d8d1c1');
+    strich(BREITE, k < 0.35 * z ? farben.sockel : farben.wand);
     ctx.restore();
   }
   // Fensterband: dunkel am Tag, warm leuchtend nachts (sitzt oben in der Seitenwand)
@@ -174,9 +179,9 @@ export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mi
   ctx.restore();
   // Dach: weiß mit gelbem Band (Stadtbahn-Farbe) und roter Zierlinie
   ctx.translate(0, -H * z);
-  strich(BREITE, '#f4f1ea');
-  strich(BREITE * 0.42, '#e8a317');
-  strich(0.22, '#c0392b');
+  strich(BREITE, farben.dach);
+  strich(BREITE * 0.42, farben.band);
+  strich(0.22, farben.zier);
   // Gelenke alle ~9 m: dunkle Querstriche
   ctx.setLineDash([]);
   let lauf = 0;
@@ -187,7 +192,7 @@ export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mi
     const l = Math.hypot(bx - ax, by - ay);
     const alt = lauf;
     lauf += l;
-    const stueck = 9 * z;
+    const stueck = wagen * z;
     for (let g = Math.ceil(alt / stueck) * stueck; g < lauf; g += stueck) {
       if (g < 1) continue;
       const k = (g - alt) / (l || 1);
@@ -207,7 +212,7 @@ export function zeichneBahn(ctx, punkte, z, { nacht = 0, t = 0, halt = false, mi
   rx /= rl;
   ry /= rl;
   const nx = -ry, ny = rx;
-  ctx.fillStyle = '#e8a317';
+  ctx.fillStyle = farben.front;
   ctx.beginPath();
   ctx.arc(hx, hy, 1.6 * z, 0, Math.PI * 2);
   ctx.fill();
